@@ -1,5 +1,7 @@
 # Piloto, semana 2
 
+> Written for the retired Python runner (`ds run`, removed 2026-12-08). The commands below no longer exist; the platform replaces them (see `docs/PLATFORM-STATUS.md`). Kept until this page is rewritten for the platform.
+
 Correr el sistema entero una vez, a mano, para ver la calidad y descubrir los
 límites de los conectores antes de dejarlo solo.
 
@@ -14,7 +16,7 @@ límites de los conectores antes de dejarlo solo.
        viva.
 4. [ ] `ds run week`. Mirar los PNG uno por uno y leer los textos.
 5. [ ] Anotar el feedback en cada archivo, bajo "Notas / feedback de José".
-6. [ ] Ajustar `brand/voice.md` y las plantillas con ese feedback.
+6. [ ] Ajustar `marketing/brand/voice.md` y las plantillas con ese feedback.
 7. [ ] Aprobar **una sola pieza** (`estado: approved`) y correr
        `ds run publish`. Comprobar en Metricool que llegó bien: texto,
        imagen, red, hora.
@@ -33,6 +35,6 @@ límites de los conectores antes de dejarlo solo.
 ## Para pasar a Fase 2
 
 - [ ] José aprobaría al menos 4 de cada 5 piezas con cambios menores.
-- [ ] Ninguna afirmación salió de fuera de `facts/`.
+- [ ] Ninguna afirmación salió de fuera de `marketing/facts/`.
 - [ ] Las incógnitas 1 y 2 tienen respuesta.
 - [ ] El artículo de la incógnita 3 se publicó sin reescribirlo entero.

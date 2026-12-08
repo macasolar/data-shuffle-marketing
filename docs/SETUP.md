@@ -1,5 +1,7 @@
 # SETUP, para José
 
+> Written for the retired Python runner (`ds run`, removed 2026-12-08). The commands below no longer exist; the platform replaces them (see `docs/PLATFORM-STATUS.md`). Kept until this page is rewritten for the platform.
+
 Una sola vez. Marca cada casilla al terminar.
 
 ## 1. Python y el repo
@@ -74,11 +76,11 @@ Prueba cada uno con algo de solo lectura:
 
 - [ ] Canva Pro (el autofill de Brand Templates lo necesita).
 - [ ] Brand Kit "Data-Shuffle" con los colores y tipografías de
-      `brand/visual.md` y el logo de `brand/templates/_logo.svg`.
-- [ ] Las dos plantillas de `brand/canva-templates.md`, y pegar sus IDs ahí.
+      `marketing/brand/visual.md` y el logo de `marketing/brand/templates/_logo.svg`.
+- [ ] Las dos plantillas de `marketing/brand/canva-templates.md`, y pegar sus IDs ahí.
 
 ## 6. Lo que falta de información
 
-- [ ] Contestar `facts/QUESTIONNAIRE.md`, aunque sea por nota de voz, y
+- [ ] Contestar `marketing/facts/QUESTIONNAIRE.md`, aunque sea por nota de voz, y
       pasarlo por el skill `add-fact`. Son 13 preguntas: el sitio ya contestó
       el resto.

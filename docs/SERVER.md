@@ -1,5 +1,7 @@
 # El servidor (Compute Engine, Docker)
 
+> Written for the retired Python runner (`ds run`, removed 2026-12-08). The commands below no longer exist; the platform replaces them (see `docs/PLATFORM-STATUS.md`). Kept until this page is rewritten for the platform.
+
 Las corridas en producción salen de un contenedor en la VM de Google Compute
 Engine. El contenedor no queda prendido: cada corrida es un
 `docker compose run --rm ds ...` que arranca, hace su trabajo y se apaga. Quien
@@ -8,7 +10,7 @@ adelante el sitio de administración propio (otro repo), que lanza y sigue las
 corridas.
 
 El repo **no** va dentro de la imagen: se monta en `/app`. Las corridas
-escriben en `content/` y confirman ahí, y esos cambios tienen que quedar en el
+escriben en `marketing/content/` y confirman ahí, y esos cambios tienen que quedar en el
 checkout de la VM, no en una capa del contenedor que desaparece.
 
 ## Una sola vez
