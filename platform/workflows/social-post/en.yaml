@@ -1,0 +1,12 @@
+# English display text for the portal, every version. Not hashed: it sits outside the vN folders.
+title: Social media posts
+description: >-
+  A topic, a fact or an offer, turned into one post per network with its
+  branded image and a trackable link, reviewed, approved and sent to
+  Metricool as a draft.
+fields:
+  tema: { label: Topic }
+  redes: { label: Networks }
+  enlace: { label: Site page to link to (path) }
+  busqueda: { label: "Phrase people search for you on Google (only if Metricool does not provide them yet)" }
+  notas: { label: Notes }

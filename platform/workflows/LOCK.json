@@ -1,0 +1,15 @@
+{
+  "blog-article/v1": "3e8db1bdbc4745b91f273073029130b86a8ce809b84e761757cd084b8f4a07c3",
+  "blog-article/v2": "f3505c58162628dbef7efa210cd5056d0fb2de4a2a0e4a0653f4f2eb995d4329",
+  "from-article/v1": "e8e38ddf49478f79eb23271f00eefa03cb9d9d4a70193c25ec76a6541825b6b2",
+  "from-article/v2": "2b95ee72917573c3f698aa86ce9d395fe5f32e16a8d27d6098e30394e4451f6e",
+  "from-article/v3": "1f52c7c6f83d3bd5377a1621f404e797b65d6a923ac2796c5cef00f13ca18d74",
+  "presence-audit/v1": "c9b73689049a048046ced03d46a04769efc2beefeebf13555e6d58eca87902c5",
+  "presence-audit/v2": "ad0609f8f67f63b720d07167b4f43bd9ed124f8a79ee649872e926a1e656de8e",
+  "social-post/v1": "1a27a22781dd15ca1efd70bc20d0f34f2abf4060bd91dadb223761857a2063a4",
+  "social-post/v2": "14a763a221ef513dcf6e101be98f0f5d38905cde969939bc8a4db9f4ffd25226",
+  "social-post/v3": "d1d1c92838891fbd96ede6fbe6fa4be89ded9d4560c422365add94b105396c60",
+  "weekly-batch/v1": "c526b5443337cd79accabbba1d529a21f8b2ac698617fbb55361f0a7b03023a1",
+  "weekly-batch/v2": "879c37ddbed5b7ad6361d36a2d7126eb7181f40b8a23e177b33e74d0ffede83e",
+  "weekly-batch/v3": "be318e578a945594d563eae00dd91e376b24d627ac8d1d58bccb8be7836507e7"
+}

@@ -1,0 +1,13 @@
+# English display text for the portal, every version. Not hashed: it sits outside the vN folders.
+title: Online presence check
+description: >-
+  A technical check of a business's website, email and Google Business
+  Profile: a score from a fixed rule, findings with evidence, a step-by-step
+  guide for each, and a delivery message that opens the conversation,
+  reviewed by a person before it is sent.
+fields:
+  negocio: { label: Business name }
+  sitio: { label: Website }
+  whatsapp: { label: Contact WhatsApp }
+  sector: { label: What the business does }
+  notas: { label: Notes }

@@ -1,0 +1,40 @@
+id: presence-audit
+version: 1
+title: Chequeo de presencia en internet
+description: >-
+  Un chequeo técnico del sitio, el correo y el Perfil de Empresa en Google de
+  un negocio: puntaje, hallazgos con evidencia y una guía paso a paso para
+  cada uno, revisado por una persona antes de enviarlo.
+input:
+  fields:
+    - { name: negocio, label: Nombre del negocio, type: text, required: true }
+    - { name: sitio, label: Sitio web, type: text, required: true }
+    - { name: whatsapp, label: WhatsApp de contacto, type: text }
+    - { name: sector, label: A qué se dedica, type: text }
+    - { name: notas, label: Notas, type: textarea }
+steps:
+  - id: data
+    kind: audit-fetch
+  - id: facts
+    kind: kb-retrieve
+    query: "servicios oferta diagnóstico contacto plazos"
+  - id: audit
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/auditar.md
+    output: AuditOutput
+    model: default-writer
+    max_output_tokens: 8000
+  - id: checks
+    kind: check
+    target: audit
+    checks: [em-dash, banned-phrases]
+  - id: review
+    kind: llm-review
+    target: audit
+    prompt: prompts/revisar.md
+    output: ReviewOutput
+    model: default-reviewer
+  - id: approve
+    kind: approval
+    target: audit

@@ -1,0 +1,37 @@
+# English display text for the portal, every version. Not hashed: it sits outside the vN folders.
+title: Blog article
+description: >-
+  Free-text context, plus links if there are any, turned into an article with
+  its case, its FAQs and its header image, with a voice pass and a review,
+  proposed to the site as a post/<slug> branch that a person reviews and merges.
+fields:
+  contexto: { label: "Context: what it is about, and whatever you know (a project, a client's question, figures, what must not be said)" }
+  fuentes: { label: Reference or example links (one per line) }
+  tema: { label: Topic }
+  intencion:
+    label: Intent
+    options: { informativa: Informational, comercial: Commercial }
+  pilar:
+    label: Pillar
+    options:
+      software-apis-integraciones: Software, APIs and integrations
+      datos: Data
+      automatizacion: Automation
+      linux-cloud: Linux and cloud
+  caso:
+    label: Case
+    options: { real: Real, real-datos-cambiados: "Real, details changed" }
+  nombrar_cliente:
+    label: Name the client (only with written permission)
+    options: { "no": "No", "sí": "Yes" }
+  pregunta_cliente: { label: "The client's question" }
+  para_quien: { label: Who it is for }
+  proyecto_real: { label: "The real project: industry and size, the problem before, what was done, the result, how long it took" }
+  cifras: { label: "Figures (one per line, with where each comes from)" }
+  lo_que_dijo_el_cliente: { label: What the client said }
+  detalle_local: { label: The local detail }
+  opinion: { label: Our opinion }
+  tecnologias: { label: Technologies used }
+  imagenes: { label: Images (idea for the header) }
+  lo_que_no_se_dice: { label: What is not said }
+  notas: { label: Notes }

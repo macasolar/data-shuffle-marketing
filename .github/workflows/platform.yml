@@ -1,0 +1,48 @@
+name: Platform CI
+
+# Typecheck, lint, test and build of the marketing platform (platform/back and platform/front). Tests never touch a database here: backend DB tests
+# run only when PGDATABASEDEV, PGUSERDEV and PGPASSWORDDEV are set (a dev database on the same server).
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  back:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform/back
+    env:
+      JWT_SECRET: ci-only-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: platform/back/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - run: npm run workflows:check
+
+  front:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform/front
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: platform/front/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test

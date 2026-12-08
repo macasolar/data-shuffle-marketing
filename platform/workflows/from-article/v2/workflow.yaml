@@ -1,0 +1,57 @@
+id: from-article
+version: 2
+title: Piezas desde un artículo publicado
+description: >-
+  Un artículo ya publicado en el sitio y lo que dice, convertido en una pieza
+  por red que lleva gente a leerlo o a escribir por WhatsApp, revisada,
+  aprobada y enviada a Metricool como borrador.
+input:
+  fields:
+    - { name: url, label: URL del artículo publicado, type: text, required: true }
+    - { name: redes, label: Redes, type: multiselect,
+        options: [linkedin, instagram, facebook, gbp], required: true }
+    - { name: sintoma, label: "El problema del lector, con sus palabras (la cita o el primer párrafo del artículo)", type: textarea, required: true }
+    - { name: caso, label: "El caso del artículo, si tiene: sector, qué pasaba, qué se hizo, cómo quedó", type: textarea }
+    - { name: preguntas, label: "Una o dos preguntas frecuentes del artículo, con su respuesta", type: textarea }
+    - { name: opinion, label: "La postura del artículo, si toma una", type: textarea }
+    - { name: busqueda, label: "Frase con la que te buscan en Google (para la pieza de Google)", type: text }
+    - { name: notas, label: Notas, type: textarea }
+steps:
+  - id: facts
+    kind: kb-retrieve
+    query: "{{input.url}} {{input.sintoma}} {{input.caso}} diagnóstico gratis WhatsApp"
+    limit: 30
+  - id: posts
+    kind: site-list
+  # Kept for its side effect (clicks for /results); its output is not given to the writer.
+  - id: metrics
+    kind: metrics-fetch
+  - id: write
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/escribir.md
+    output: SocialPostsOutput
+    model: default-writer
+    max_output_tokens: 6000
+  - id: checks
+    kind: check
+    target: write
+    checks: [em-dash, word-limits, banned-phrases, citations]
+  - id: review
+    kind: llm-review
+    target: write
+    prompt: prompts/revisar.md
+    output: ReviewOutput
+    model: default-reviewer
+  - id: images
+    kind: render
+    target: write
+  - id: approve
+    kind: approval
+    target: write
+  - id: proposals
+    kind: kb-propose
+    target: write
+  - id: schedule
+    kind: metricool-schedule
+    target: write

@@ -1,0 +1,56 @@
+id: blog-article
+version: 2
+title: Artículo para el blog
+description: >-
+  Un contexto en texto libre, y enlaces si los hay, convertido en un artículo con su caso, sus preguntas frecuentes y
+  su imagen de cabecera, con pasada de voz y revisión, propuesto al sitio
+  como una rama post/<slug> que una persona revisa y mezcla.
+input:
+  fields:
+    - { name: contexto, label: "Contexto: de qué va, y lo que sepas (un proyecto, una pregunta de un cliente, cifras, lo que no se debe decir)", type: textarea, required: true }
+    - { name: fuentes, label: Enlaces de referencia o de ejemplo (uno por línea), type: textarea }
+steps:
+  - id: facts
+    kind: kb-retrieve
+    query: "{{input.contexto}}"
+  - id: refs
+    kind: url-fetch
+  - id: posts
+    kind: site-list
+  - id: write
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/escribir.md
+    output: ArticleOutput
+    model: default-writer
+    max_output_tokens: 16000
+  - id: voice
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/voz.md
+    output: ArticleOutput
+    model: default-writer
+    max_output_tokens: 16000
+  - id: checks
+    kind: check
+    target: voice
+    checks: [em-dash, banned-phrases, citations]
+  - id: review
+    kind: llm-review
+    target: voice
+    prompt: prompts/revisar.md
+    output: ReviewOutput
+    model: default-reviewer
+  - id: images
+    kind: image-generate
+    target: voice
+    model: default-image
+  - id: approve
+    kind: approval
+    target: voice
+  - id: proposals
+    kind: kb-propose
+    target: voice
+  - id: propose
+    kind: site-propose
+    target: voice

@@ -1,0 +1,198 @@
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { setToken } from './api/client.ts'
+import type { JobDetail, SocialPostsOutput } from './api/types.ts'
+import { todayPa } from './format.ts'
+import { localizeFields } from './logic.ts'
+import { meAs, mockApi, renderAt } from './test-utils.tsx'
+
+afterEach(() => {
+  cleanup() // RTL auto-cleanup needs vitest globals, which are off
+  vi.unstubAllGlobals()
+  setToken(null)
+  localStorage.clear()
+})
+
+const home = (extra: Record<string, unknown> = {}) => ({
+  'GET /jobs?tenantId=t1&status=awaiting_approval': [],
+  'GET /jobs?tenantId=t1': [],
+  [`GET /costs?tenantId=t1&from=${todayPa().slice(0, 8)}01&to=${todayPa()}&groupBy=day`]: { groupBy: 'day', totalUsd: 1.5, rows: [] },
+  ...extra,
+})
+const navNames = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map((a) => a.textContent)
+
+test('without a session, private pages redirect to login', async () => {
+  mockApi({})
+  renderAt('/trabajos')
+  expect(await screen.findByRole('button', { name: 'Ingresar' })).toBeInTheDocument()
+})
+
+test('switching to English changes the labels and is remembered', async () => {
+  mockApi({})
+  renderAt('/login')
+  fireEvent.click(await screen.findByRole('button', { name: 'EN' }))
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+  expect(localStorage.getItem('dsm.lang')).toBe('en')
+  await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+  cleanup()
+  renderAt('/login')
+  expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+})
+
+test('workflow fields take the en.yaml text in English and keep the Spanish otherwise', () => {
+  const fields = [{ name: 'caso', label: 'Caso', type: 'select' as const, options: ['real', 'otro'] }, { name: 'notas', label: 'Notas', type: 'textarea' as const }]
+  const en = { title: 'Blog', fields: { caso: { label: 'Case', options: { real: 'Real' } } } }
+  expect(localizeFields(fields, en, 'es')).toBe(fields)
+  expect(localizeFields(fields, en, 'en')).toEqual([{ ...fields[0], label: 'Case', options: [{ value: 'real', label: 'Real' }, 'otro'] }, fields[1]])
+})
+
+test('a reviewer sees no admin screens and no tenant switcher', async () => {
+  setToken('t')
+  mockApi({ 'GET /me': meAs('reviewer'), ...home() })
+  renderAt('/')
+  expect(await screen.findByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
+  expect(navNames()).toEqual(['Inicio', 'Nuevo trabajo', 'Trabajos', 'Contactos', 'Resultados', 'Costos', 'Flujos', 'Conocimiento'])
+  expect(screen.queryByLabelText('Cliente')).not.toBeInTheDocument()
+  expect(screen.getByText('Acme')).toBeInTheDocument()
+  expect(await screen.findByText('US$ 1.50')).toBeInTheDocument()
+})
+
+test('a tenant admin gets connections and users but not the live screen', async () => {
+  setToken('t')
+  mockApi({ 'GET /me': meAs('tenant_admin'), ...home() })
+  renderAt('/')
+  await screen.findByRole('navigation', { name: 'Principal' })
+  expect(navNames()).toContain('Conexiones')
+  expect(navNames()).toContain('Clientes y usuarios')
+  expect(navNames()).not.toContain('En vivo')
+})
+
+test('the platform admin sees everything and switches tenant', async () => {
+  setToken('t')
+  const spy = mockApi({
+    'GET /me': meAs('platform_admin'),
+    'GET /tenants': [meAs('reviewer').tenant],
+    'GET /jobs?status=awaiting_approval': [],
+    'GET /jobs': [],
+    ...home(),
+  })
+  renderAt('/')
+  await screen.findByRole('navigation', { name: 'Principal' })
+  expect(navNames()).toContain('En vivo')
+  const picker = await screen.findByLabelText('Cliente')
+  await screen.findByRole('option', { name: 'Acme' })
+  fireEvent.change(picker, { target: { value: 't1' } })
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/jobs?tenantId=t1&status=awaiting_approval', expect.anything()))
+  expect(localStorage.getItem('dsm.tenant')).toBe('t1')
+})
+
+const posts: SocialPostsOutput = {
+  posts: [
+    {
+      network: 'linkedin',
+      postType: 'dato',
+      hookOptions: ['Gancho uno', 'Gancho dos', 'Gancho tres'],
+      text: 'Gancho uno\nCuerpo del post.',
+      cta: 'Escríbanos por WhatsApp',
+      hashtags: ['datos'],
+      template: 'linkedin',
+      templateFields: {},
+      altText: 'Gráfico de facturas',
+      slides: [{ title: 'Uno', body: 'Primera' }],
+      claims: [],
+    },
+  ],
+  gaps: [],
+  kbProposals: [],
+  questionsForReviewer: [],
+}
+const step = (stepId: string, kind: string, status: string, output: unknown, target?: string) => ({
+  id: `s-${stepId}`, jobId: 'j1', stepId, kind, status, attempt: 1, workerId: null, output, error: null,
+  startedAt: null, finishedAt: null, target,
+})
+const detail: JobDetail = {
+  job: {
+    id: 'j1', tenantId: 't1', workflowId: 'social-post', workflowVersion: 1, workflowHash: 'abc', input: { tema: 'PDF' },
+    status: 'awaiting_approval', createdBy: 'u1', totalCostUsd: 0.0123, error: null, createdAt: '2026-12-05T10:00:00Z', updatedAt: '2026-12-05T10:01:00Z',
+  },
+  steps: [step('write', 'llm', 'succeeded', posts), step('approve', 'approval', 'awaiting_approval', null, 'write')] as JobDetail['steps'],
+  llmCalls: [
+    { id: 'c1', stepId: 'write', provider: 'google', model: 'gemini-x', promptPath: 'prompts/escribir.md', promptHash: 'h', tokensIn: 1200, tokensOut: 800, costUsd: 0.0123, latencyMs: 2300, createdAt: '' },
+  ],
+  artifacts: [{ id: 'a1', ref: 'K7M2QX', stepId: 'images', kind: 'image', network: 'linkedin', content: null, mediaUrl: 'https://media.example/x.png', externalId: null, status: 'ready', createdAt: '' }],
+}
+
+test('approval: pick another hook, edit the text and approve sends the edited output', async () => {
+  setToken('t')
+  const spy = mockApi({ 'GET /me': meAs('reviewer'), 'GET /jobs/j1': detail, 'POST /jobs/j1/steps/approve/decision': {} })
+  renderAt('/trabajos/j1')
+  // The writer's output shows its image, slides and the model call cost.
+  expect(await screen.findByAltText('Gráfico de facturas')).toHaveAttribute('src', 'https://media.example/x.png')
+  expect(screen.getByLabelText('Diapositivas del carrusel')).toHaveTextContent('Primera')
+  expect(screen.getByText('google/gemini-x')).toBeInTheDocument()
+
+  fireEvent.click(screen.getByLabelText('Gancho dos'))
+  const text = screen.getByLabelText('Texto para LinkedIn')
+  expect(text).toHaveValue('Gancho dos\nCuerpo del post.')
+  fireEvent.change(text, { target: { value: 'Gancho dos\nCuerpo corregido.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }))
+
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/jobs/j1/steps/approve/decision', expect.objectContaining({ method: 'POST' })))
+  const call = spy.mock.calls.find((c) => c[0] === '/api/jobs/j1/steps/approve/decision')!
+  const body = JSON.parse(call[1]!.body as string)
+  expect(body.decision).toBe('approve')
+  expect(body.edits.posts[0].text).toBe('Gancho dos\nCuerpo corregido.')
+  expect(body.edits.posts[0].cta).toBe('Escríbanos por WhatsApp')
+})
+
+test('approval: approving untouched sends no edits', async () => {
+  setToken('t')
+  const spy = mockApi({ 'GET /me': meAs('reviewer'), 'GET /jobs/j1': detail, 'POST /jobs/j1/steps/approve/decision': {} })
+  renderAt('/trabajos/j1')
+  fireEvent.click(await screen.findByRole('button', { name: 'Aprobar' }))
+  await waitFor(() =>
+    expect(spy).toHaveBeenCalledWith('/api/jobs/j1/steps/approve/decision', expect.objectContaining({ body: '{"decision":"approve"}' })),
+  )
+})
+
+test('approval: rejecting needs a comment', async () => {
+  setToken('t')
+  const spy = mockApi({ 'GET /me': meAs('reviewer'), 'GET /jobs/j1': detail, 'POST /jobs/j1/steps/approve/decision': {} })
+  renderAt('/trabajos/j1')
+  fireEvent.click(await screen.findByRole('button', { name: 'Rechazar' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('escriba un comentario')
+  expect(spy).not.toHaveBeenCalledWith('/api/jobs/j1/steps/approve/decision', expect.anything())
+
+  fireEvent.change(screen.getByLabelText('Comentario (obligatorio para rechazar)'), { target: { value: 'Falta el dato de la DGI' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Rechazar' }))
+  await waitFor(() =>
+    expect(spy).toHaveBeenCalledWith(
+      '/api/jobs/j1/steps/approve/decision',
+      expect.objectContaining({ body: '{"decision":"reject","comment":"Falta el dato de la DGI"}' }),
+    ),
+  )
+})
+
+test('Inicio warns when the tenant has no monthly limit, and only then', async () => {
+  setToken('t')
+  const me = meAs('reviewer')
+  mockApi({ 'GET /me': { ...me, tenant: { ...me.tenant!, monthlyLimitUsd: null } }, ...home() })
+  renderAt('/')
+  expect(await screen.findByRole('alert')).toHaveTextContent('no tiene límite mensual')
+  cleanup()
+  mockApi({ 'GET /me': meAs('reviewer'), ...home() })
+  renderAt('/')
+  await screen.findByText('US$ 1.50')
+  expect(screen.queryByText(/no tiene límite mensual/)).not.toBeInTheDocument()
+})
+
+test('the platform admin sets a tenant monthly limit with PATCH /tenants/:id', async () => {
+  setToken('t')
+  const tenant = { ...meAs('reviewer').tenant!, monthlyLimitUsd: null }
+  const spy = mockApi({ 'GET /me': meAs('platform_admin'), 'GET /tenants': [tenant], 'PATCH /tenants/t1': { ...tenant, monthlyLimitUsd: 40 } })
+  renderAt('/clientes')
+  const field = await screen.findByLabelText(/Límite mensual de Acme/)
+  fireEvent.change(field, { target: { value: '40' } })
+  fireEvent.click(screen.getByRole('button', { name: /Guardar/ }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/tenants/t1', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ monthlyLimitUsd: 40 }) })))
+})

@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+.git
+.claude
+.github
+CURRENT_WORK.md
+.env
+.env.*

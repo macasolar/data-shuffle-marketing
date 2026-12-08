@@ -1,0 +1,73 @@
+id: blog-article
+version: 1
+title: Artículo para el blog
+description: >-
+  Un brief convertido en un artículo con su caso, sus preguntas frecuentes y
+  su imagen de cabecera, con pasada de voz y revisión, propuesto al sitio
+  como una rama post/<slug> que una persona revisa y mezcla.
+input:
+  fields:
+    - { name: tema, label: Tema, type: text, required: true }
+    - { name: intencion, label: Intención, type: select,
+        options: [informativa, comercial] }
+    - { name: pilar, label: Pilar, type: select,
+        options: [software-apis-integraciones, datos, automatizacion, linux-cloud] }
+    - { name: caso, label: Caso, type: select,
+        options: [real, real-datos-cambiados] }
+    - { name: nombrar_cliente, label: Nombrar al cliente (solo con permiso escrito), type: select,
+        options: ["no", "sí"] }
+    - { name: pregunta_cliente, label: La pregunta del cliente, type: textarea }
+    - { name: para_quien, label: Para quién es, type: textarea }
+    - { name: proyecto_real, label: "El proyecto real: sector y tamaño, el problema antes, lo que se hizo, el resultado, cuánto tomó", type: textarea }
+    - { name: cifras, label: Cifras (una por línea, con de dónde sale), type: textarea }
+    - { name: lo_que_dijo_el_cliente, label: Lo que dijo el cliente, type: textarea }
+    - { name: detalle_local, label: El detalle de aquí, type: textarea }
+    - { name: opinion, label: Lo que opinamos, type: textarea }
+    - { name: tecnologias, label: Tecnologías usadas, type: textarea }
+    - { name: fuentes, label: Fuentes (URLs), type: textarea }
+    - { name: imagenes, label: Imágenes (idea para la cabecera), type: textarea }
+    - { name: lo_que_no_se_dice, label: Lo que no se dice, type: textarea }
+    - { name: notas, label: Notas, type: textarea }
+steps:
+  - id: facts
+    kind: kb-retrieve
+    query: "{{input.tema}}"
+  - id: posts
+    kind: site-list
+  - id: write
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/escribir.md
+    output: ArticleOutput
+    model: default-writer
+    max_output_tokens: 16000
+  - id: voice
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/voz.md
+    output: ArticleOutput
+    model: default-writer
+    max_output_tokens: 16000
+  - id: checks
+    kind: check
+    target: voice
+    checks: [em-dash, banned-phrases, citations]
+  - id: review
+    kind: llm-review
+    target: voice
+    prompt: prompts/revisar.md
+    output: ReviewOutput
+    model: default-reviewer
+  - id: images
+    kind: image-generate
+    target: voice
+    model: default-image
+  - id: approve
+    kind: approval
+    target: voice
+  - id: proposals
+    kind: kb-propose
+    target: voice
+  - id: propose
+    kind: site-propose
+    target: voice

@@ -1,0 +1,53 @@
+# Marketing platform, local stack (pattern from repcom). Postgres is external: the shared database or
+# a dev one (DSM_DB_TARGET=dev with the *DEV variables), so laptops never write to the production tables.
+# Production runs deploy/cloud/compose.yml on the VM (env_file /opt/dsm/back.env), not this file.
+# Up: docker compose up -d --build   ->  http://localhost:${DSM_PORT:-8320}
+services:
+  back:
+    build:
+      context: ./back
+      additional_contexts:
+        workflows: ./workflows
+    env_file: ./back/.env
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      # Client IPs come from nginx's X-Forwarded-For (login rate limit).
+      TRUST_PROXY: "1"
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./back
+      additional_contexts:
+        workflows: ./workflows
+    command: ["node", "dist/worker.js"]
+    env_file: ./back/.env
+    environment:
+      NODE_ENV: production
+    # Same image as back: its API health check does not apply to the worker.
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  renderer:
+    build:
+      context: ./back
+      dockerfile: renderer.Dockerfile
+      additional_contexts:
+        brand: ../marketing/brand
+        workflows: ./workflows
+    # Only what a render needs, not every secret of back/.env (see deploy/README.md, renderer.env).
+    env_file: ./back/renderer.env
+    # Chromium needs shared memory; a sized /dev/shm instead of the host's IPC namespace.
+    shm_size: 1gb
+    restart: unless-stopped
+
+  front:
+    build: ./front
+    ports:
+      - "127.0.0.1:${DSM_PORT:-8320}:80"
+    depends_on:
+      back:
+        condition: service_healthy
+    restart: unless-stopped

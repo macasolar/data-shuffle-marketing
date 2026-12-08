@@ -1,0 +1,382 @@
+// Every table carries the dsm_ prefix: the database is shared with repcom and the scraper.
+import { sql } from "drizzle-orm";
+import {
+  bigserial,
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const usd = (name: string) => numeric(name, { precision: 14, scale: 6, mode: "number" });
+const inList = (col: unknown, values: readonly string[]) =>
+  sql`${col} in (${sql.raw(values.map((v) => `'${v}'`).join(","))})`;
+
+export const ROLES = ["platform_admin", "tenant_admin", "reviewer"] as const;
+export const JOB_STATUSES = [
+  "queued",
+  "running",
+  "awaiting_approval",
+  "succeeded",
+  "failed",
+  "cancelled",
+  "over_budget",
+  "waiting_budget",
+] as const;
+export const STEP_STATUSES = ["pending", "running", "awaiting_approval", "succeeded", "failed", "skipped"] as const;
+export const COST_KINDS = ["llm", "image", "places", "storage"] as const;
+export const ARTIFACT_KINDS = ["social_post", "article", "image", "audit", "plan"] as const;
+// Artifact life: pending -> sending -> scheduled (Metricool) / proposed (site PR), or failed.
+// needs_attention: sent, outcome unknown (no id back); a person checks the external service before a retry.
+export const ARTIFACT_STATUSES = ["pending", "sending", "scheduled", "proposed", "failed", "needs_attention"] as const;
+export const LEAD_CHANNELS = ["whatsapp", "form", "call", "audit", "other"] as const;
+export const LEAD_STATUSES = ["new", "talking", "won", "lost"] as const;
+
+export type Role = (typeof ROLES)[number];
+export type JobStatus = (typeof JOB_STATUSES)[number];
+export type StepStatus = (typeof STEP_STATUSES)[number];
+export type CostKind = (typeof COST_KINDS)[number];
+export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
+export type ArtifactStatus = (typeof ARTIFACT_STATUSES)[number];
+
+/**
+ * Free-form JSON, passed whole to the prompts as {{tenant.settings}} (inside a data block).
+ * Keys the code reads: siteUrl, domains, whatsapp, whatsappMessage, metricool.
+ * Optional keys the v1 prompts read: voiceGuide, pillars, targetMix, audiences, cadence,
+ * postingTimes, services, allowedHashtags. Any other key is kept and passed along.
+ */
+export type TenantSettings = {
+  siteUrl?: string; // base for linkTarget paths
+  domains?: string[]; // the tenant's own domains: links and the audit stay inside them
+  whatsapp?: string; // digits with country code, for wa.me links
+  whatsappMessage?: string; // prefilled text; {ref} is replaced by the piece's ref
+  // reviewers: comma-separated emails Metricool notifies in "review" mode (createScheduledPostForReview).
+  metricool?: { brandId?: string; mode?: "draft" | "review"; reviewers?: string };
+  // The site connector (connectors/site/github.ts GitHubSiteSettings): owner, repo, baseBranch, tokenEnv GITHUB_TOKEN_*.
+  // Validated there, so it stays unknown here.
+  site?: unknown;
+  voiceGuide?: unknown;
+  pillars?: unknown;
+  targetMix?: unknown;
+  audiences?: unknown;
+  cadence?: unknown;
+  postingTimes?: unknown;
+  services?: unknown;
+  allowedHashtags?: unknown;
+  [key: string]: unknown;
+};
+
+export const tenants = pgTable("dsm_tenants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  settings: jsonb("settings").$type<TenantSettings>().notNull().default({}),
+  // null = no limit. POST /tenants requires a value, so only a deliberate edit makes it unlimited.
+  monthlyLimitUsd: usd("monthly_limit_usd"),
+  paused: boolean("paused").notNull().default(false),
+  createdAt: createdAt(),
+});
+
+export const users = pgTable(
+  "dsm_users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").references(() => tenants.id),
+    email: text("email").notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").$type<Role>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("dsm_users_role", inList(t.role, ROLES)),
+    // Only a platform admin has no tenant.
+    check("dsm_users_tenant", sql`(${t.role} = 'platform_admin') = (${t.tenantId} is null)`),
+  ],
+);
+
+export const tenantWorkflows = pgTable(
+  "dsm_tenant_workflows",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    workflowId: text("workflow_id").notNull(),
+    activeVersion: integer("active_version"),
+    enabled: boolean("enabled").notNull().default(true),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.workflowId] })],
+);
+
+export const jobs = pgTable(
+  "dsm_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    workflowId: text("workflow_id").notNull(),
+    workflowVersion: integer("workflow_version").notNull(),
+    workflowHash: text("workflow_hash").notNull(),
+    input: jsonb("input").$type<Record<string, unknown>>().notNull(),
+    status: text("status").$type<JobStatus>().notNull().default("queued"),
+    createdBy: uuid("created_by").references(() => users.id),
+    totalCostUsd: usd("total_cost_usd").notNull().default(0),
+    error: text("error"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("dsm_jobs_status", inList(t.status, JOB_STATUSES)),
+    index("dsm_jobs_tenant_status").on(t.tenantId, t.status),
+    index("dsm_jobs_workflow").on(t.workflowId, t.workflowVersion),
+  ],
+);
+
+export const jobSteps = pgTable(
+  "dsm_job_steps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    // Position in workflow.yaml; steps run in this order.
+    position: integer("position").notNull(),
+    stepId: text("step_id").notNull(),
+    kind: text("kind").notNull(),
+    status: text("status").$type<StepStatus>().notNull().default("pending"),
+    attempt: integer("attempt").notNull().default(0),
+    workerId: text("worker_id"),
+    output: jsonb("output"),
+    error: text("error"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("dsm_job_steps_status", inList(t.status, STEP_STATUSES)),
+    uniqueIndex("dsm_job_steps_job_step").on(t.jobId, t.stepId),
+  ],
+);
+
+export const approvals = pgTable(
+  "dsm_approvals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    jobStepId: uuid("job_step_id")
+      .notNull()
+      .references(() => jobSteps.id, { onDelete: "cascade" }),
+    decidedBy: uuid("decided_by").references(() => users.id),
+    decision: text("decision").$type<"approve" | "reject">().notNull(),
+    edits: jsonb("edits"),
+    comment: text("comment"),
+    createdAt: createdAt(),
+  },
+  (t) => [check("dsm_approvals_decision", inList(t.decision, ["approve", "reject"])), index("dsm_approvals_job_step").on(t.jobStepId)],
+);
+
+export const llmCalls = pgTable(
+  "dsm_llm_calls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "cascade" }),
+    stepId: text("step_id"),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    promptPath: text("prompt_path"),
+    promptHash: text("prompt_hash"),
+    tokensIn: integer("tokens_in"),
+    tokensOut: integer("tokens_out"),
+    // null when the price of the model is not known (never guessed).
+    costUsd: usd("cost_usd"),
+    latencyMs: integer("latency_ms"),
+    prompt: text("prompt"),
+    response: text("response"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("dsm_llm_calls_job").on(t.jobId)],
+);
+
+export const costs = pgTable(
+  "dsm_costs",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    kind: text("kind").$type<CostKind>().notNull(),
+    amountUsd: usd("amount_usd").notNull(),
+    ref: text("ref"),
+    createdAt: createdAt(),
+  },
+  (t) => [check("dsm_costs_kind", inList(t.kind, COST_KINDS)), index("dsm_costs_tenant_created").on(t.tenantId, t.createdAt)],
+);
+
+export const modelPrices = pgTable(
+  "dsm_model_prices",
+  {
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    validFrom: date("valid_from").notNull(),
+    usdPerMtokIn: usd("usd_per_mtok_in"),
+    usdPerMtokOut: usd("usd_per_mtok_out"),
+    usdPerImage: usd("usd_per_image"),
+    sourceUrl: text("source_url").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.model, t.validFrom] })],
+);
+
+export const workers = pgTable("dsm_workers", {
+  id: text("id").primaryKey(),
+  queues: text("queues").array().notNull(),
+  codeVersion: text("code_version").notNull(),
+  lastHeartbeat: timestamp("last_heartbeat", { withTimezone: true }).notNull().defaultNow(),
+  currentStepId: uuid("current_step_id"),
+});
+
+export const artifacts = pgTable(
+  "dsm_artifacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    stepId: text("step_id"),
+    kind: text("kind").$type<ArtifactKind>().notNull(),
+    network: text("network"),
+    // Position of the piece inside the step output (posts[i]), so a re-run finds its own row.
+    itemIndex: integer("item_index").notNull().default(0),
+    content: jsonb("content").notNull(),
+    mediaUrl: text("media_url"),
+    externalId: text("external_id"),
+    status: text("status").$type<ArtifactStatus>().notNull().default("pending"),
+    // Attribution code carried by every link and WhatsApp message of this piece.
+    ref: text("ref").notNull(),
+    // Filled by metrics-fetch from Metricool; null until measured.
+    clicks: integer("clicks"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("dsm_artifacts_kind", inList(t.kind, ARTIFACT_KINDS)),
+    check("dsm_artifacts_status", inList(t.status, ARTIFACT_STATUSES)),
+    uniqueIndex("dsm_artifacts_tenant_ref").on(t.tenantId, t.ref),
+    index("dsm_artifacts_job").on(t.jobId),
+  ],
+);
+
+export const connections = pgTable(
+  "dsm_connections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    provider: text("provider").notNull(),
+    scope: text("scope").$type<"read" | "write">().notNull(),
+    tokenEnc: text("token_enc"),
+    refreshEnc: text("refresh_enc"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    clientInfo: jsonb("client_info"),
+  },
+  (t) => [
+    check("dsm_connections_scope", inList(t.scope, ["read", "write"])),
+    uniqueIndex("dsm_connections_tenant_provider_scope").on(t.tenantId, t.provider, t.scope),
+  ],
+);
+
+export const kbProposals = pgTable(
+  "dsm_kb_proposals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    source: text("source").notNull(),
+    content: text("content").notNull(),
+    reason: text("reason"),
+    status: text("status").$type<"proposed" | "confirmed" | "rejected">().notNull().default("proposed"),
+    kbEntryId: text("kb_entry_id"),
+    decidedBy: uuid("decided_by").references(() => users.id),
+    // Set by the person who confirms: kind decides freshness (price 90 days, legal 180), confirmedAt starts it.
+    kind: text("kind").$type<"price" | "legal" | "general">(),
+    confirmedAt: date("confirmed_at", { mode: "string" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("dsm_kb_proposals_status", inList(t.status, ["proposed", "confirmed", "rejected"])),
+    check("dsm_kb_proposals_kind", sql`${t.kind} is null or ${t.kind} in ('price','legal','general')`),
+    // kbSync's query: confirmed proposals not yet written to the knowledge base.
+    index("dsm_kb_proposals_to_sync").on(t.createdAt).where(sql`${t.status} = 'confirmed' and ${t.kbEntryId} is null`),
+  ],
+);
+
+export const kbEvals = pgTable("dsm_kb_evals", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  jobId: uuid("job_id")
+    .notNull()
+    .references(() => jobs.id, { onDelete: "cascade" }),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenants.id),
+  coverage: numeric("coverage", { precision: 5, scale: 4, mode: "number" }),
+  gaps: jsonb("gaps"),
+  staleCited: integer("stale_cited").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+export const kbEntryStats = pgTable(
+  "dsm_kb_entry_stats",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    entryId: text("entry_id").notNull(),
+    cited: integer("cited").notNull().default(0),
+    corrected: integer("corrected").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.entryId] })],
+);
+
+export const leads = pgTable(
+  "dsm_leads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    ref: text("ref"),
+    artifactId: uuid("artifact_id").references(() => artifacts.id, { onDelete: "set null" }),
+    channel: text("channel").$type<(typeof LEAD_CHANNELS)[number]>().notNull(),
+    contact: text("contact"),
+    notes: text("notes"),
+    status: text("status").$type<(typeof LEAD_STATUSES)[number]>().notNull().default("new"),
+    valueUsd: numeric("value_usd", { precision: 14, scale: 2, mode: "number" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("dsm_leads_channel", inList(t.channel, LEAD_CHANNELS)),
+    check("dsm_leads_status", inList(t.status, LEAD_STATUSES)),
+    index("dsm_leads_tenant").on(t.tenantId, t.createdAt),
+    index("dsm_leads_artifact").on(t.artifactId),
+  ],
+);
+
+// Platform-wide switches (the global kill switch). Key "paused" -> true/false.
+export const settings = pgTable("dsm_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+});

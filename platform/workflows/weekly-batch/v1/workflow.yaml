@@ -1,0 +1,57 @@
+id: weekly-batch
+version: 1
+title: La semana de publicaciones
+description: >-
+  Un plan de la semana según la cadencia y los pilares de la empresa, y una
+  pieza por cada espacio del plan, revisadas, aprobadas y enviadas a
+  Metricool como borrador.
+input:
+  fields:
+    - { name: semana, label: Lunes de la semana (AAAA-MM-DD), type: text, required: true }
+    - { name: articulo, label: Artículo que se publica esa semana (ruta), type: text }
+    - { name: enfoque, label: Enfoque de la semana, type: textarea }
+    - { name: notas, label: Notas, type: textarea }
+steps:
+  - id: facts
+    kind: kb-retrieve
+    query: "{{input.enfoque}} servicios casos preguntas frecuentes oferta"
+  - id: posts
+    kind: site-list
+  - id: metrics
+    kind: metrics-fetch
+  - id: plan
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/planificar.md
+    output: WeeklyPlanOutput
+    model: default-writer
+    max_output_tokens: 3000
+  - id: write
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/escribir.md
+    output: SocialPostsOutput
+    model: default-writer
+    max_output_tokens: 16000
+  - id: checks
+    kind: check
+    target: write
+    checks: [em-dash, word-limits, banned-phrases, citations]
+  - id: review
+    kind: llm-review
+    target: write
+    prompt: prompts/revisar.md
+    output: ReviewOutput
+    model: default-reviewer
+  - id: images
+    kind: render
+    target: write
+  - id: approve
+    kind: approval
+    target: write
+  - id: proposals
+    kind: kb-propose
+    target: write
+  - id: schedule
+    kind: metricool-schedule
+    target: write

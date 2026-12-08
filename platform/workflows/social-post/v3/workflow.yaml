@@ -1,0 +1,52 @@
+id: social-post
+version: 3
+title: Publicaciones para redes
+description: >-
+  Un tema, un hecho o una oferta, convertido en una pieza por red con la
+  plantilla de marca que pide su tipo y un enlace que se puede atribuir,
+  revisado, aprobado y enviado a Metricool como borrador.
+input:
+  fields:
+    - { name: tema, label: Tema, type: text, required: true }
+    - { name: redes, label: Redes, type: multiselect,
+        options: [linkedin, instagram, facebook, gbp], required: true }
+    - { name: enlace, label: Página del sitio a la que llevar (ruta), type: text }
+    - { name: busqueda, label: "Frase con la que te buscan en Google (solo si Metricool todavía no las trae)", type: text }
+    - { name: notas, label: Notas, type: textarea }
+steps:
+  - id: facts
+    kind: kb-retrieve
+    query: "{{input.tema}} {{input.busqueda}} diagnóstico gratis WhatsApp contacto testimonio caso real"
+    limit: 30
+  - id: metrics
+    kind: metrics-fetch
+    days: 90
+  - id: write
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/escribir.md
+    output: SocialPostsOutput
+    model: default-writer
+    max_output_tokens: 7000
+  - id: checks
+    kind: check
+    target: write
+    checks: [em-dash, word-limits, banned-phrases, citations, link-consistency]
+  - id: review
+    kind: llm-review
+    target: write
+    prompt: prompts/revisar.md
+    output: ReviewOutput
+    model: default-reviewer
+  - id: images
+    kind: render
+    target: write
+  - id: approve
+    kind: approval
+    target: write
+  - id: proposals
+    kind: kb-propose
+    target: write
+  - id: schedule
+    kind: metricool-schedule
+    target: write

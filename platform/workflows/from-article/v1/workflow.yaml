@@ -1,0 +1,51 @@
+id: from-article
+version: 1
+title: Piezas desde un artículo publicado
+description: >-
+  La URL de un artículo ya publicado en el sitio, convertida en una pieza por
+  red que lleva gente a leerlo, revisada, aprobada y enviada a Metricool como
+  borrador.
+input:
+  fields:
+    - { name: url, label: URL del artículo publicado, type: text, required: true }
+    - { name: redes, label: Redes, type: multiselect,
+        options: [linkedin, instagram, facebook, gbp], required: true }
+    - { name: ideas, label: Lo central del artículo, type: textarea }
+    - { name: notas, label: Notas, type: textarea }
+steps:
+  - id: facts
+    kind: kb-retrieve
+    query: "{{input.url}} {{input.ideas}}"
+  - id: posts
+    kind: site-list
+  - id: metrics
+    kind: metrics-fetch
+  - id: write
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/escribir.md
+    output: SocialPostsOutput
+    model: default-writer
+    max_output_tokens: 6000
+  - id: checks
+    kind: check
+    target: write
+    checks: [em-dash, word-limits, banned-phrases, citations]
+  - id: review
+    kind: llm-review
+    target: write
+    prompt: prompts/revisar.md
+    output: ReviewOutput
+    model: default-reviewer
+  - id: images
+    kind: render
+    target: write
+  - id: approve
+    kind: approval
+    target: write
+  - id: proposals
+    kind: kb-propose
+    target: write
+  - id: schedule
+    kind: metricool-schedule
+    target: write

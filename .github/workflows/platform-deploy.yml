@@ -1,0 +1,89 @@
+name: Platform deploy
+
+# Manual only for now, and only from main. Builds and pushes the back, renderer and front images of main's
+# head commit to the private GHCR, then deploys them to the VM through the restricted SSH key.
+# Only commits whose platform CI passed. See platform/deploy/README.md.
+on:
+  workflow_dispatch:
+
+# Deploys queue instead of cancelling: a cancelled SSH session could stop deploy.sh halfway.
+concurrency:
+  group: deploy-marketing
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Build and push images
+    # Only main deploys; the image push (packages:write) also sits behind the production environment.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - name: Pick the commit
+        id: sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # CI must have passed on this exact commit.
+          ok=$(gh run list -R "$GITHUB_REPOSITORY" --workflow platform.yml --commit "$SHA" --status success --json databaseId --jq length)
+          if [ "$ok" = 0 ]; then
+            echo "::error::No successful platform CI run for $SHA. Wait for CI or fix it first."
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+
+      - name: Build and push
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build --build-context workflows=platform/workflows -t "$registry/data-shuffle-marketing-back:$SHA" platform/back
+          docker build -f platform/back/renderer.Dockerfile --build-context brand=marketing/brand --build-context workflows=platform/workflows -t "$registry/data-shuffle-marketing-renderer:$SHA" platform/back
+          docker build -t "$registry/data-shuffle-marketing-front:$SHA" platform/front
+          docker push "$registry/data-shuffle-marketing-back:$SHA"
+          docker push "$registry/data-shuffle-marketing-renderer:$SHA"
+          docker push "$registry/data-shuffle-marketing-front:$SHA"
+
+  deploy:
+    name: Deploy to the VM
+    needs: images
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Run deploy.sh on the VM
+        env:
+          SSH_KEY: ${{ secrets.MARKETING_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.MARKETING_DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.MARKETING_DEPLOY_HOST }}
+          SHA: ${{ needs.images.outputs.sha }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/deploy_known_hosts
+          if ! ssh-keygen -F "$HOST" -f ~/.ssh/deploy_known_hosts >/dev/null; then
+            echo "::error::MARKETING_DEPLOY_KNOWN_HOSTS has no line for MARKETING_DEPLOY_HOST. Each line must start with exactly the MARKETING_DEPLOY_HOST value (platform/deploy/README.md)."
+            exit 1
+          fi
+          echo "Request: deploy $SHA"
+          # Pinned host key: an unknown or changed key fails the job
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/deploy_known_hosts" \
+            "dsm-deploy@$HOST" "deploy $SHA"

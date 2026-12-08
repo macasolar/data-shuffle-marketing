@@ -1,0 +1,16 @@
+# English display text for the portal, every version. Not hashed: it sits outside the vN folders.
+title: Posts from a published article
+description: >-
+  An article already published on the site and what it says, turned into one
+  post per network that brings people to read it or to message on WhatsApp,
+  reviewed, approved and sent to Metricool as a draft.
+fields:
+  url: { label: URL of the published article }
+  redes: { label: Networks }
+  ideas: { label: The core of the article }
+  sintoma: { label: "The reader's problem, in their own words (the quote or the article's first paragraph)" }
+  caso: { label: "The article's case, if it has one: industry, what was happening, what was done, how it ended" }
+  preguntas: { label: "One or two FAQs from the article, with their answers" }
+  opinion: { label: "The article's stance, if it takes one" }
+  busqueda: { label: "Phrase people search for you on Google (only if Metricool does not provide them yet)" }
+  notas: { label: Notes }

@@ -1,0 +1,56 @@
+{
+  "name": "dsm-back",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "DSM_DB_TARGET=dev tsx watch --env-file-if-exists=.env src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "worker": "node dist/worker.js",
+    "renderer": "node dist/renderer.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "npm run db:migrate:dev",
+    "db:migrate:dev": "DSM_DB_TARGET=dev tsx --env-file-if-exists=.env src/db/migrate.ts",
+    "workflows:check": "tsx src/workflows/check-cli.ts",
+    "workflows:lock": "tsx src/workflows/lock-cli.ts",
+    "seed": "tsx --env-file-if-exists=.env src/seed.ts",
+    "seed:tenant": "tsx --env-file-if-exists=.env src/seed-tenant.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.133",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/jwt": "^10.2.9",
+    "@fastify/rate-limit": "^11.3.0",
+    "@google-cloud/storage": "^9.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@octokit/rest": "^22.0.1",
+    "ai": "^7.1.1",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "fastify-type-provider-zod": "^7.0.0",
+    "pg": "^8.23.1",
+    "pg-boss": "^12.41.0",
+    "playwright-core": "^1.65.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.16.0",
+    "pino-pretty": "^13.2.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

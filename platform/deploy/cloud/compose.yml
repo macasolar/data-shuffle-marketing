@@ -1,0 +1,65 @@
+# Marketing platform stack on the VM. Lives in /opt/dsm next to .env (written by deploy.sh: the
+# commit TAG of the images + the admin's REGISTRY and WEB_PORT) and back.env (secrets, root-only;
+# the variables are in deploy/README.md). Postgres is external (cloudclusters). Only front is published,
+# and only on loopback: the host nginx terminates TLS and proxies to 127.0.0.1:$WEB_PORT.
+name: dsm
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  back:
+    <<: *common
+    image: ${REGISTRY:?REGISTRY missing in .env}/data-shuffle-marketing-back:${TAG:?TAG missing in .env}
+    env_file: back.env
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      # The host nginx overwrites X-Forwarded-For with the client IP; front appends its hop.
+      TRUST_PROXY: "1"
+      TZ: America/Panama
+
+  worker:
+    <<: *common
+    image: ${REGISTRY}/data-shuffle-marketing-back:${TAG}
+    command: ["node", "dist/worker.js"]
+    env_file: back.env
+    environment:
+      NODE_ENV: production
+      TZ: America/Panama
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcs-writer.json
+    # Write-only GCS service account key for media uploads (see deploy/README.md).
+    volumes:
+      - /opt/dsm/gcs-writer.json:/run/secrets/gcs-writer.json:ro
+    # Same image as back: its API health check does not apply to the worker.
+    healthcheck:
+      disable: true
+
+  renderer:
+    <<: *common
+    image: ${REGISTRY}/data-shuffle-marketing-renderer:${TAG}
+    # Chromium runs model-written copy: it gets only what a render needs (database for the queue, GCS, Gemini for
+    # generated images), never JWT_SECRET, TOKEN_KEY, KB or GitHub tokens. Variables in deploy/README.md.
+    env_file: renderer.env
+    # Shared memory for Chromium without sharing the host's IPC namespace.
+    shm_size: 1gb
+    environment:
+      TZ: America/Panama
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcs-writer.json
+    # Write-only GCS service account key for media uploads (see deploy/README.md).
+    volumes:
+      - /opt/dsm/gcs-writer.json:/run/secrets/gcs-writer.json:ro
+
+  front:
+    <<: *common
+    image: ${REGISTRY}/data-shuffle-marketing-front:${TAG}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8320}:80"
+    depends_on:
+      back:
+        condition: service_healthy
