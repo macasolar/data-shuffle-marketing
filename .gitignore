@@ -22,19 +22,10 @@ Thumbs.db
 *.swp
 .vscode/
 
-# Temp page written by ds/render.py, swept on the next run
-brand/templates/_render-*.html
-
-# Python
-# The lockfile is the build input for Docker and CI; a global *.lock ignore
-# on this machine would otherwise drop it.
-!uv.lock
+# Leftovers of the retired Python runner, if still on disk
 .venv/
 __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-
-# Run records and logs (runs.db, ds.log, one folder per run). They live on the
-# machine that ran them; the admin site will read them from there.
 runs/
