@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Mandatory. Without it Chrome lays out at 980px and scales everything. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="_base-v2.css">
+<style>
+  /* Google Business Profile post, 1200x900 (4:3). Google crops post images
+     differently in Search, Maps and the profile, so everything sits inside a
+     centred 900x900 square: 150 px side padding. Shown small, so it is
+     the service and the place, not an argument. */
+  html, body { width: 1200px; height: 900px; }
+  body { --pad: 150px; padding-top: 64px; }
+  .main { justify-content: center; }
+  .kicker { margin-bottom: 28px; }
+  h1 { font-size: 76px; }
+  .body-text { margin-top: 28px; font-size: 44px; }
+  .foot { padding: 28px 0 40px; }
+</style>
+</head>
+<body>
+  <div class="main">
+    <p class="kicker">{{kicker}}</p>
+    <h1>{{titulo}}</h1>
+    <p class="body-text">{{cuerpo}}</p>
+  </div>
+  <footer class="foot">
+    <div class="brand"><img src="_logo.svg" alt=""><span>data-shuffle</span></div>
+    <div class="contact"><p class="wa"><span>WhatsApp</span> {{whatsapp}}</p><p class="ref">ref {{ref}}</p></div>
+  </footer>
+</body>
+</html>

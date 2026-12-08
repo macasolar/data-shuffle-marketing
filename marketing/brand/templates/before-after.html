@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Mandatory. Without it Chrome lays out at 980px and scales everything. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="_base-v2.css">
+<style>
+  /* Before and after, 1080x1350. Before in muted on the background, after in
+     full text on a surface card with accent markers. */
+  html, body { width: 1080px; height: 1350px; }
+  .main { justify-content: center; gap: 32px; }
+  h1 { font-size: 76px; }
+  ul { list-style: none; }
+  li { display: flex; gap: 24px; align-items: baseline; }
+  li + li { margin-top: 8px; }
+  li::before { flex-shrink: 0; font-family: "JetBrains Mono", monospace; font-weight: 500; }
+  .antes { padding: 0 40px; }
+  .antes li { color: var(--text-muted); }
+  .antes li::before { content: "x"; }
+  .despues { background: var(--surface); border: 2px solid var(--border); border-radius: 24px; padding: 32px 40px; }
+  .despues .label { color: var(--accent); }
+  .despues li::before { content: "+"; color: var(--accent); }
+  .label { margin-bottom: 16px; }
+</style>
+</head>
+<body>
+  <div class="main">
+    <h1>{{titulo}}</h1>
+    <div class="antes"><p class="label">Antes</p>
+      <ul><li>{{antes_1}}</li><li>{{antes_2}}</li><li>{{antes_3}}</li></ul></div>
+    <div class="despues"><p class="label">Después</p>
+      <ul><li>{{despues_1}}</li><li>{{despues_2}}</li><li>{{despues_3}}</li></ul></div>
+  </div>
+  <footer class="foot">
+    <div class="brand"><img src="_logo.svg" alt=""><span>data-shuffle</span></div>
+    <div class="contact"><p class="wa"><span>WhatsApp</span> {{whatsapp}}</p><p class="ref">ref {{ref}}</p></div>
+  </footer>
+</body>
+</html>

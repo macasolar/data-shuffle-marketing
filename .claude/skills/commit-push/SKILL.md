@@ -10,7 +10,7 @@ argument-hint: "push (optional): also push after committing"
 1. `git status --short` and `git diff --stat`. Only the files from this task.
    Never `.env`, `output/` or `CURRENT_WORK.md`.
 2. Message in English, `type(scope): lowercase summary`. Scopes: facts, brand,
-   strategy, prompts, ds, content, ads, docs, claude. A prompt run keeps
+   strategy, content, ads, back, front, workflows, deploy, docs, claude. A prompt run keeps
    its own message (`plan: 2026-11 ...`, `make-week: ...`).
 3. `.githooks/pre-commit` bumps `version.txt` and stages it in the same
    commit (`git config core.hooksPath .githooks` once per clone). Never edit

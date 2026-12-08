@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Mandatory. Without it Chrome lays out at 980px and scales everything. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="_base-v2.css">
+<style>
+  /* One number from facts/, 1080x1350. The figure in JetBrains Mono, as
+     visual.md says for figures, then what it is, the context and the source. */
+  html, body { width: 1080px; height: 1350px; }
+  .main { justify-content: center; }
+  .numero { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 200px;
+    line-height: 1; letter-spacing: -0.04em; color: var(--accent); white-space: nowrap; }
+  h1 { font-size: 76px; margin-top: 40px; }
+  .contexto { margin-top: 40px; }
+  .fuente { margin-top: 48px; }
+</style>
+</head>
+<body>
+  <div class="main">
+    <p class="numero">{{numero}}</p>
+    <h1>{{que_es}}</h1>
+    <p class="contexto">{{contexto}}</p>
+    <p class="label fuente">Fuente: {{fuente}}</p>
+  </div>
+  <footer class="foot">
+    <div class="brand"><img src="_logo.svg" alt=""><span>data-shuffle</span></div>
+    <div class="contact"><p class="wa"><span>WhatsApp</span> {{whatsapp}}</p><p class="ref">ref {{ref}}</p></div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Mandatory. Without it Chrome lays out at 980px and scales everything. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="_base-v2.css">
+<style>
+  /* A question a client asks, 1080x1350, and the short answer. The question
+     is the title; the answer is in full text colour, it carries the message. */
+  html, body { width: 1080px; height: 1350px; }
+  .main { justify-content: center; }
+  .kicker { margin-bottom: 40px; }
+  h1 { font-size: 84px; }
+  .respuesta { margin-top: 48px; padding-top: 36px; border-top: 8px solid var(--accent);
+    width: 100%; }
+</style>
+</head>
+<body>
+  <div class="main">
+    <p class="kicker">Nos preguntan</p>
+    <h1>{{pregunta}}</h1>
+    <p class="respuesta">{{respuesta}}</p>
+  </div>
+  <footer class="foot">
+    <div class="brand"><img src="_logo.svg" alt=""><span>data-shuffle</span></div>
+    <div class="contact"><p class="wa"><span>WhatsApp</span> {{whatsapp}}</p><p class="ref">ref {{ref}}</p></div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Mandatory. Without it Chrome lays out at 980px and scales everything. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="_base-v2.css">
+<style>
+  /* Testimonial, 1080x1350. A real quote, used only with written permission
+     from the person (facts/cases.md). Big accent quote mark, name in mono. */
+  html, body { width: 1080px; height: 1350px; }
+  .main { justify-content: center; }
+  .qmark { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 240px;
+    line-height: 0.7; color: var(--accent); height: 120px; }
+  .cita { font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 56px;
+    line-height: 1.2; letter-spacing: -0.01em; }
+  .who { margin-top: 56px; }
+  .nombre { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 44px; }
+  .empresa { color: var(--text-muted); }
+</style>
+</head>
+<body>
+  <div class="main">
+    <p class="qmark">&ldquo;</p>
+    <p class="cita">{{cita}}</p>
+    <div class="who">
+      <p class="nombre">{{nombre}}</p>
+      <p class="empresa">{{empresa}}</p>
+    </div>
+  </div>
+  <footer class="foot">
+    <div class="brand"><img src="_logo.svg" alt=""><span>data-shuffle</span></div>
+    <div class="contact"><p class="wa"><span>WhatsApp</span> {{whatsapp}}</p><p class="ref">ref {{ref}}</p></div>
+  </footer>
+</body>
+</html>

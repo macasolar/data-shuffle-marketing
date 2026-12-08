@@ -1,0 +1,105 @@
+/* Base for the v2 templates. _base.css stays as it is: published workflow
+   versions render with it. Sizes here are set for a 1080 px image seen about
+   390 px wide on a phone (scale 0.36): 40 px in the file is about 14 px seen.
+   No text below 40 px, see brand/templates/README.md. */
+@font-face { font-family: "Space Grotesk"; font-weight: 700; font-display: block;
+  src: url("../fonts/spacegrotesk-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 600; font-display: block;
+  src: url("../fonts/spacegrotesk-600-latin.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: block;
+  src: url("../fonts/inter-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: block;
+  src: url("../fonts/inter-500-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: block;
+  src: url("../fonts/jbmono-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: block;
+  src: url("../fonts/jbmono-500-latin.woff2") format("woff2"); }
+
+:root {
+  --bg: #0b0e14;
+  --surface: #131826;
+  --border: #262e42;
+  --text: #f3f5f9;
+  --text-muted: #99a0b2;
+  --accent: #e8503a;
+  --pad: 88px; /* the Instagram grid crops about 34 px a side, see visual.md */
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { overflow: hidden; }
+
+/* No dot-grid texture here: at feed size it aliases into moiré (review 3.4). */
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", sans-serif;
+  font-size: 44px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad) var(--pad) 0;
+}
+
+h1 {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-size: 96px;
+}
+
+/* One word of the title in accent, written as <b> by the prompt. */
+b { color: var(--accent); font-weight: inherit; }
+
+.kicker {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 500;
+  font-size: 40px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.label {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 500;
+  font-size: 40px;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+/* Takes the space between the top and the footer. */
+.main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+/* The footer: logo, the WhatsApp number and the ref code. The image is not
+   clickable, so the number is the CTA. `ref` comes from the platform. */
+.foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  border-top: 2px solid var(--border);
+  padding: 36px 0 48px;
+}
+.brand { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+.brand img { display: block; width: 64px; height: 64px; }
+.brand span {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  font-size: 40px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.contact { text-align: right; line-height: 1.2; }
+.contact .wa { font-weight: 500; font-size: 40px; white-space: nowrap; }
+.contact .wa span { color: var(--text-muted); } /* not accent: one accent per piece */
+.contact .ref {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 40px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  margin-top: 6px;
+}

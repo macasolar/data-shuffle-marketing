@@ -60,8 +60,6 @@
       "Read(../website-data-shuffle/deploy.env)"
     ],
     "allow": [
-      "Bash(ds check:*)",
-      "Bash(ds render:*)",
       "Bash(npm run validate)",
       "Bash(npm run check:voz:*)",
       "Bash(npm run check:enlaces)",

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Mandatory. Without it Chrome lays out at 980px and scales everything. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="_base-v2.css">
+<style>
+  /* Last carousel slide, 1080x1350. The action: the WhatsApp number big, in
+     an accent block with dark text (light text on the accent fails AA). */
+  html, body { width: 1080px; height: 1350px; }
+  .main { justify-content: center; }
+  h1 { font-size: 96px; }
+  .cta { margin-top: 44px; }
+  .wa-box { margin-top: 64px; background: var(--accent); color: var(--bg); border-radius: 24px;
+    padding: 40px 48px; }
+  .wa-box .label { color: var(--bg); }
+  .wa-box .num { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 76px;
+    line-height: 1.1; white-space: nowrap; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="main">
+    <h1>{{titulo}}</h1>
+    <p class="cta">{{cta}}</p>
+    <div class="wa-box">
+      <p class="label">Escríbenos por WhatsApp</p>
+      <p class="num">{{whatsapp}}</p>
+    </div>
+  </div>
+  <footer class="foot">
+    <div class="brand"><img src="_logo.svg" alt=""><span>data-shuffle</span></div>
+    <div class="contact"><p class="wa"><span>WhatsApp</span> {{whatsapp}}</p><p class="ref">ref {{ref}}</p></div>
+  </footer>
+</body>
+</html>

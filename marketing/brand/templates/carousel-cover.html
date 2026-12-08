@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Mandatory. Without it Chrome lays out at 980px and scales everything. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="_base-v2.css">
+<style>
+  /* Carousel cover, 1080x1350. It decides the swipe: big title, the promise,
+     and a "desliza" arrow. No body text. */
+  html, body { width: 1080px; height: 1350px; }
+  .main { justify-content: space-between; padding-bottom: 56px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-size: 112px; }
+  .promesa { margin-top: 40px; font-size: 48px; }
+  .swipe { display: flex; align-items: center; gap: 20px; margin-top: 56px;
+    font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 40px; color: var(--accent); }
+  .swipe i { font-style: normal; font-size: 64px; line-height: 1; }
+</style>
+</head>
+<body>
+  <div class="main">
+    <div class="top"><p class="kicker">{{kicker}}</p><p class="label">1 / {{total}}</p></div>
+    <div>
+      <h1>{{titulo}}</h1>
+      <p class="promesa">{{promesa}}</p>
+      <p class="swipe">Desliza <i>&rarr;</i></p>
+    </div>
+  </div>
+  <footer class="foot">
+    <div class="brand"><img src="_logo.svg" alt=""><span>data-shuffle</span></div>
+    <div class="contact"><p class="wa"><span>WhatsApp</span> {{whatsapp}}</p><p class="ref">ref {{ref}}</p></div>
+  </footer>
+</body>
+</html>

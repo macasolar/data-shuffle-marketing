@@ -10,7 +10,8 @@ sitio no dice.
 ## Equipo (`facts/company.md`)
 - [ ] Nombres, roles y experiencia real de las otras personas de la
       cooperativa. Hoy el sitio tiene seis perfiles inventados marcados como
-      placeholder, y el despliegue está bloqueado por eso (Q1)
+      placeholder, que se están cambiando por especialidades sin nombre. No
+      bloquean el despliegue (Q1)
 - [ ] Perfil de Empresa en Google: ¿está reclamado y verificado, y quién lo
       administra? (Q2)
 

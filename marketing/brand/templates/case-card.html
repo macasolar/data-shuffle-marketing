@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Mandatory. Without it Chrome lays out at 980px and scales everything. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="_base-v2.css">
+<style>
+  /* Case card, 1080x1350: problem, what was done, result. Mirrors the case
+     card on the site, with the "Caso real" mark. The result is the headline. */
+  html, body { width: 1080px; height: 1350px; }
+  .main { justify-content: center; gap: 32px; }
+  .tag { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .mark { background: var(--accent); color: var(--bg); font-family: "JetBrains Mono", monospace;
+    font-weight: 500; font-size: 40px; text-transform: uppercase; padding: 6px 20px;
+    border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+  .step .label { margin-bottom: 8px; }
+  .resultado { background: var(--surface); border: 2px solid var(--border); border-radius: 24px;
+    padding: 36px 40px; }
+  .resultado p:last-child { font-family: "Space Grotesk", sans-serif; font-weight: 700;
+    font-size: 56px; line-height: 1.1; margin-top: 8px; }
+  .resultado .label { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="main">
+    <div class="tag"><span class="mark">Caso real</span><span class="label">{{sector}}</span></div>
+    <div class="step"><p class="label">El problema</p><p>{{problema}}</p></div>
+    <div class="step"><p class="label">Lo que hicimos</p><p>{{solucion}}</p></div>
+    <div class="resultado"><p class="label">Resultado</p><p>{{resultado}}</p></div>
+  </div>
+  <footer class="foot">
+    <div class="brand"><img src="_logo.svg" alt=""><span>data-shuffle</span></div>
+    <div class="contact"><p class="wa"><span>WhatsApp</span> {{whatsapp}}</p><p class="ref">ref {{ref}}</p></div>
+  </footer>
+</body>
+</html>

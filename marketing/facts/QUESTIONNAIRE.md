@@ -5,12 +5,12 @@ responder por nota de voz, en cualquier orden, diciendo el número antes de cada
 respuesta. Después se pega la transcripción en Claude Code con el skill
 `add-fact` y queda archivada en `facts/`.
 
-Lo más urgente: **1, 3, 5 y 9**. Sin la 1 el sitio no se puede desplegar, y sin
-la 9 cada post se revisa a mano.
+Lo más urgente: **1, 3, 5 y 9**. Sin la 1 el sitio no puede mostrar a nadie del
+equipo salvo José, y sin la 9 cada post se revisa a mano.
 
 ## Equipo y perfiles
-1. **El equipo.** El sitio muestra seis personas inventadas como placeholder, y
-   eso bloquea el despliegue. ¿Quiénes son de verdad las otras personas de la
+1. **El equipo.** El sitio muestra seis personas inventadas como placeholder,
+   que se están cambiando por especialidades sin nombre. ¿Quiénes son de verdad las otras personas de la
    cooperativa: nombre, qué hace cada una, cuántos años de experiencia y si
    quieren aparecer con foto y LinkedIn?
 2. **Perfil de Empresa en Google.** ¿Existe y está verificado? ¿Quién lo

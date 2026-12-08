@@ -12,16 +12,16 @@ handoff, then push**. `.claude/hooks/confirm-git-push.sh` refuses a push while
 
  It is gitignored (this machine only)
 and **rewritten whole**, never appended: the history lives in git, in the piece
-files and in `ads/log.md`.
+files and in `marketing/ads/log.md`.
 
 ## Before writing
 
 1. `git branch --show-current`, `git status --short`, `git log --oneline -10`.
-2. The pipeline: `grep -h '^estado:' content/*/*.md | sort | uniq -c`
-3. Open questions: `grep -c '^- \[ \]' facts/OPEN-QUESTIONS.md`
-4. `strategy/cadence.md`: current `phase` and `auto_approve_evergreen`.
-5. `cat version.txt` and `uv run ds runs --limit 5`: the version, and whether
-   the last runs failed (status, exit code, error).
+2. The pipeline: `grep -h '^estado:' marketing/content/*/*.md | sort | uniq -c`
+3. Open questions: `grep -c '^- \[ \]' marketing/facts/OPEN-QUESTIONS.md`
+4. `marketing/strategy/cadence.md`: current `phase` and `auto_approve_evergreen`.
+5. `cat version.txt`, and the state of the platform from `docs/PLATFORM-STATUS.md`
+   and the last platform CI run.
 6. Only call **done** what was verified: the connector answered, the piece is
    visible in Metricool, the branch is on the remote. Everything else goes
    under "Not tested".
@@ -47,7 +47,7 @@ Phase: <n> | auto_approve_evergreen: <bool> | Open questions: <n>
 
 ## Decisions
 - <what was agreed and why> (durable rules go in CLAUDE.md or the right
-  facts/strategy file, not here)
+  marketing/facts/strategy file, not here)
 
 ## Verification and blockers
 - Tested: ...

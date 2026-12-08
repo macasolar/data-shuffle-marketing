@@ -27,8 +27,9 @@ lo confirme.
 
 ### El resto del equipo
 El sitio muestra seis perfiles más, pero **están marcados como placeholder**:
-los nombres y las biografías son inventados y el despliegue del sitio está
-bloqueado mientras sigan ahí.
+los nombres y las biografías son inventados. Nunca bloquearon el despliegue
+(el chequeo solo avisaba), y el sitio los está cambiando por seis
+especialidades sin nombre ni foto.
 > ⚠️ POR CONFIRMAR: los nombres, roles y experiencia reales de las otras
 > personas de la cooperativa. Hasta entonces, **ningún post nombra a nadie del
 > equipo que no sea José**, y se habla de "el equipo" o "la cooperativa".
