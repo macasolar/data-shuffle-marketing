@@ -242,12 +242,13 @@ const proposalRow: Row<typeof schema.kbProposals> = { id: "k1", tenantId: TENANT
 // ---------- The routes ----------
 
 let app: FastifyInstance;
+let env: ReturnType<typeof makeDeps>;
 let token: string;
 let adminToken: string;
 
 beforeAll(async () => {
   process.env.NODE_ENV = "test";
-  const env = makeDeps();
+  env = makeDeps();
   app = await buildApp({ deps: () => env.deps, jwtSecret: "test-secret-not-real", queueStats: async () => [{ name: "llm", queued: 1, active: 0 }] });
   await app.ready();
   token = app.jwt.sign({ id: U, email: "jose@example.com", role: "tenant_admin", tenantId: TENANT_A });
@@ -301,9 +302,40 @@ describe("contract: back responses match the portal's types", () => {
     expect(sw.statusCode, sw.body).toBe(200);
     expect(scope(sw.json().token)).toBe(TENANT_A);
 
+    const list = (await get("/api/companies", [[company], [
+      { tenantId: TENANT_A, itemId: "spf", status: "done", values: { registro: "v=spf1" } },
+      { tenantId: TENANT_A, itemId: "perfil-negocio", status: "pending", values: { model: "local", done: "1" } },
+    ]], member)) as { id: string; progress: unknown[]; profile: unknown }[];
+    expect(list).toEqual([{ ...company, progress: [{ itemId: "spf", status: "done" }, { itemId: "perfil-negocio", status: "pending" }], profile: { model: "local", done: "1" } }]);
+
     results.push([]); // not a member of that company
     const other = await app.inject({ method: "POST", url: `/api/companies/${TENANT_A}/switch`, headers: { authorization: `Bearer ${member}` } });
     expect(other.statusCode).toBe(403);
+  });
+
+  test("POST /checklist/scan runs a quick audit and maps it to guide tasks; internal hosts are refused", async () => {
+    const seen: unknown[] = [];
+    env.deps.audit = {
+      collect: async (q) => {
+        seen.push(q);
+        return [{ source: "dns.dmarc", data: { present: true, policy: "none" } }];
+      },
+    };
+    const auth = { authorization: `Bearer ${token}` };
+    const res = await app.inject({ method: "POST", url: "/api/checklist/scan", payload: { tenantId: TENANT_A, url: "laespiga.example" }, headers: auth });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ url: "https://laespiga.example/", checks: { dmarc: { ok: true } }, social: [] });
+    expect(seen[0]).toMatchObject({ quick: true, target: { site: "https://laespiga.example/" } });
+    const bad = await app.inject({ method: "POST", url: "/api/checklist/scan", payload: { tenantId: TENANT_A, url: "http://10.0.0.1/" }, headers: auth });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  test("POST /checklist/help and GET /admin/help-requests", async () => {
+    results.push([]);
+    const res = await app.inject({ method: "POST", url: "/api/checklist/help", payload: { tenantId: TENANT_A, itemId: "dmarc", note: "no sé hacerlo" }, headers: { authorization: `Bearer ${token}` } });
+    expect(res.statusCode, res.body).toBe(204);
+    const list = await get("/api/admin/help-requests", [[{ id: "h1", itemId: "dmarc", note: null, createdAt: at, company: "Acme", email: "a@x.com" }]], adminToken);
+    z.array(z.object({ id, itemId: z.string(), note: z.string().nullable(), createdAt: iso, company: z.string(), email: z.string().nullable() })).parse(list);
   });
 
   test("GET and POST /admin/members", async () => {

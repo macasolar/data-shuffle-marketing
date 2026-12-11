@@ -19,6 +19,7 @@ const home = (extra: Record<string, unknown> = {}) => ({
   [`GET /costs?tenantId=t1&from=${todayPa().slice(0, 8)}01&to=${todayPa()}&groupBy=day`]: { groupBy: 'day', totalUsd: 1.5, rows: [] },
   ...extra,
 })
+const profileRow = (values: Record<string, string>) => ({ itemId: 'perfil-negocio', status: 'pending', note: null, values, updatedBy: null, updatedAt: '2026-12-01T00:00:00Z' })
 const navNames = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map((a) => a.textContent)
 
 test('without a session, private pages redirect to login', async () => {
@@ -59,7 +60,7 @@ test('a reviewer sees no admin screens and no tenant switcher', async () => {
 
 test('the online presence area has its own menu with the guide groups', async () => {
   setToken('t')
-  mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: '', progress: [] } })
+  mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: '', progress: [profileRow({ done: 'skipped' })] } })
   renderAt('/presencia')
   await screen.findByRole('navigation', { name: 'Principal' })
   expect(navNames()).toEqual(['Guía y contexto', 'Kit de marca', 'Base del negocio', 'Sitio y medición', 'Buscadores y mapas', 'Redes sociales', 'Publicidad y operación', 'Automatización'])
@@ -102,12 +103,14 @@ test('the platform admin creates presence users in Administración', async () =>
   const spy = mockApi({
     'GET /me': meAs('platform_admin'),
     'GET /tenants': [],
+    'GET /admin/help-requests': [{ id: 'h1', itemId: 'spf', note: null, createdAt: '2026-12-02T00:00:00Z', company: 'Panadería Sol', email: 'ana@example.com' }],
     'GET /admin/members': [{ id: 'm1', tenantId: null, email: 'ana@example.com', role: 'member', createdAt: '2026-12-01T00:00:00Z', companies: [{ id: 't1', name: 'Acme' }] }],
     'POST /admin/members': { id: 'm2', tenantId: null, email: 'bo@example.com', role: 'member', createdAt: '2026-12-01T00:00:00Z', companies: [] },
   })
   renderAt('/admin')
   expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
   expect(screen.getByText('Acme')).toBeInTheDocument()
+  expect(await screen.findByText('Panadería Sol')).toBeInTheDocument()
   expect(within(screen.getByRole('navigation', { name: 'Áreas' })).getByRole('link', { name: 'Administración' })).toHaveAttribute('aria-current', 'page')
   fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'bo@example.com' } })
   fireEvent.change(screen.getByLabelText('Contraseña inicial'), { target: { value: 'una-clave-larga' } })
@@ -117,7 +120,7 @@ test('the platform admin creates presence users in Administración', async () =>
 
 test('a step opens a dialog with its detail and moves to the next one', async () => {
   setToken('t')
-  mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: 'x', progress: [] }, 'GET /jobs?tenantId=t1': [] })
+  mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1' })] }, 'GET /jobs?tenantId=t1': [] })
   renderAt('/presencia/base')
   await screen.findAllByText('Datos legales del negocio')
   const steps = within(document.getElementById('identidad-legal')!).getByText('Pasos').parentElement!
@@ -135,7 +138,7 @@ test('a task field that lives in the brand kit uploads the raw file into the kit
   const file = { id: 'f1', itemId: 'media-kit', fieldId: 'logo-symbol', name: 'isotipo.png', mime: 'image/png', size: 2048, createdAt: '2026-12-10T00:00:00Z' }
   const fetchSpy = mockApi({
     'GET /me': meAs('reviewer'),
-    'GET /checklist?tenantId=t1': { context: 'x', progress: [], files: [] },
+    'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1' })], files: [] },
     'GET /jobs?tenantId=t1': [],
     'POST /checklist/media-kit/files/logo-symbol?tenantId=t1&name=isotipo.png': file,
   })
@@ -155,7 +158,7 @@ test('the brand kit saves its text and palette together under the kit entry', as
   setToken('t')
   const fetchSpy = mockApi({
     'GET /me': meAs('reviewer'),
-    'GET /checklist?tenantId=t1': { context: '', progress: [], files: [] },
+    'GET /checklist?tenantId=t1': { context: '', progress: [profileRow({ done: '1' })], files: [] },
     'PUT /checklist/media-kit': { itemId: 'media-kit', status: 'pending', note: null, values: {}, updatedAt: '2026-12-10T00:00:00Z', updatedBy: null },
   })
   renderAt('/presencia/kit')
@@ -308,4 +311,74 @@ test('the platform admin sets a tenant monthly limit with PATCH /tenants/:id', a
   fireEvent.change(field, { target: { value: '40' } })
   fireEvent.click(screen.getByRole('button', { name: /Guardar/ }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/tenants/t1', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ monthlyLimitUsd: 40 }) })))
+})
+
+test('the first visit to the guide opens the business profile wizard, which saves the answers', async () => {
+  setToken('t')
+  const spy = mockApi({
+    'GET /me': meAs('reviewer'),
+    'GET /checklist?tenantId=t1': { context: '', progress: [] },
+    'PUT /checklist/perfil-negocio': profileRow({}),
+  })
+  renderAt('/presencia')
+  fireEvent.click(await screen.findByRole('button', { name: 'No tengo sitio' }))
+  fireEvent.click(screen.getByRole('button', { name: /Vendemos en persona/ }))
+  // A local business is asked how it serves in person, not what it sells online.
+  fireEvent.click(screen.getByRole('button', { name: /Los clientes vienen a mi local/ }))
+  for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
+  expect(screen.getByRole('checkbox', { name: 'WhatsApp' })).toBeChecked()
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/perfil-negocio', expect.objectContaining({ method: 'PUT' })))
+  const body = JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/checklist/perfil-negocio')![1]!.body as string)
+  expect(body.values).toMatchObject({ model: 'local', visits: 'come', done: '1' })
+  expect(body.values.networks).toContain('whatsapp')
+  expect(await screen.findByRole('heading', { name: /La guía ya está ajustada/ })).toBeInTheDocument()
+})
+
+test('tasks the profile rules out are set aside with the reason, and can be brought back', async () => {
+  setToken('t')
+  const spy = mockApi({
+    'GET /me': meAs('reviewer'),
+    'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1', model: 'online' })] },
+    'GET /jobs?tenantId=t1': [],
+    'PUT /checklist/perfil-negocio': profileRow({}),
+  })
+  renderAt('/presencia/local')
+  const aside = await screen.findAllByText(/No aplica a tu negocio/)
+  expect(aside.length).toBeGreaterThan(0)
+  expect(screen.queryByRole('checkbox', { name: /Cuenta de Google de la empresa/ })).not.toBeInTheDocument()
+  expect(screen.getAllByText('Porque no atiendes en persona.').length).toBeGreaterThan(0)
+  const row = document.getElementById('google-cuenta')!
+  fireEvent.click(within(row).getByRole('button', { name: 'Sí aplica' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/perfil-negocio', expect.objectContaining({ body: expect.stringContaining('"force":"google-cuenta"') })))
+})
+
+test('a member sees each company with its progress in Mi cuenta, opens one and creates a new one into the wizard', async () => {
+  setToken('t')
+  const companies = [{ id: 't1', name: 'Acme' }, { id: 't2', name: 'Panadería Sol' }]
+  const spy = mockApi({
+    'GET /me': { ...meAs('member'), companies },
+    'GET /companies': [
+      { id: 't1', name: 'Acme', progress: [{ itemId: 'spf', status: 'done' }, profileRow({ done: '1', model: 'online' })], profile: { done: '1', model: 'online' } },
+      { id: 't2', name: 'Panadería Sol', progress: [], profile: {} },
+    ],
+    'POST /companies/t2/switch': { token: 'tok-t2' },
+    'POST /companies': { company: { id: 't3', name: 'Café Luna' }, token: 'tok-t3' },
+    'GET /checklist?tenantId=t1': { context: '', progress: [] },
+  })
+  renderAt('/presencia/cuenta')
+  expect(await screen.findByText('Abierta ahora')).toBeInTheDocument()
+  expect(screen.getByText('Somos 100% en línea')).toBeInTheDocument()
+  expect(screen.getByText('Perfil del negocio sin completar')).toBeInTheDocument()
+  expect(screen.getAllByText(/^1 de \d+ tareas listas$/)).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
+  await waitFor(() => expect(getToken()).toBe('tok-t2'))
+  cleanup()
+  setToken('t')
+  renderAt('/presencia/cuenta')
+  fireEvent.change(await screen.findByLabelText('Nombre de la empresa'), { target: { value: 'Café Luna' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
+  await waitFor(() => expect(getToken()).toBe('tok-t3'))
+  expect(spy).toHaveBeenCalledWith('/api/companies', expect.objectContaining({ method: 'POST' }))
+  expect(await screen.findByRole('button', { name: 'No tengo sitio' })).toBeInTheDocument()
 })

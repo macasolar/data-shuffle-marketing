@@ -43,6 +43,7 @@ export const KIT_COLOR = '#f472b6'
 export const NAV: { to: string; label: keyof Dict['nav']; roles: Role[]; area: Area }[] = [
   { to: '/presencia', label: 'presenceHome', roles: PRESENCE, area: 'presence' },
   { to: '/presencia/kit', label: 'presenceKit', roles: PRESENCE, area: 'presence' },
+  { to: '/presencia/cuenta', label: 'account', roles: ['member'], area: 'presence' },
   ...PRESENCE_GROUPS.map((g) => ({ to: `/presencia/${g.id}`, label: g.label, roles: PRESENCE, area: 'presence' as const })),
   { to: '/', label: 'home', roles: ALL, area: 'marketing' },
   { to: '/nuevo', label: 'newJob', roles: ALL, area: 'marketing' },

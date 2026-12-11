@@ -97,7 +97,7 @@ export function createAuditSources(opts: AuditSourcesOptions): AuditSources {
   const tlsProbe = opts.tlsProbe ?? ((h: string) => probeTls(h, now));
 
   return {
-    async collect({ tenantId, target }) {
+    async collect({ tenantId, target, quick }) {
       const site = parseTargetUrl(target.site);
       const origin = site.origin;
       const host = site.hostname;
@@ -145,7 +145,7 @@ export function createAuditSources(opts: AuditSourcesOptions): AuditSources {
         datum("site.tls", `https://${site.host}/`, () => tlsProbe(host)),
         robots,
         sitemap,
-        datum("pagespeed.mobile", shownPagespeedUrl, async () => {
+        quick ? null : datum("pagespeed.mobile", shownPagespeedUrl, async () => {
           const r = await opts.fetchRaw(pagespeedUrl.toString(), { timeoutMs: 90_000, deadlineMs: 120_000, maxBytes: 20_000_000 });
           if (r.truncated) throw new Error("PageSpeed answer exceeded the size cap");
           return { status: r.status, ...pagespeedSignals(JSON.parse(r.text)) };
@@ -155,8 +155,8 @@ export function createAuditSources(opts: AuditSourcesOptions): AuditSources {
         datum("dns.mx", undefined, async () => ({ domain, ...mxSignals(await orEmpty(resolver.resolveMx(domain))) })),
       ]);
 
-      const gbp = opts.businessProfile ? await opts.businessProfile({ tenantId, target }).catch((e) => [{ source: "gbp", data: errorData(e) }]) : [];
-      return [...data, ...gbp];
+      const gbp = opts.businessProfile && !quick ? await opts.businessProfile({ tenantId, target }).catch((e) => [{ source: "gbp", data: errorData(e) }]) : [];
+      return [...data.filter((d): d is AuditDatum => d !== null), ...gbp];
     },
   };
 }

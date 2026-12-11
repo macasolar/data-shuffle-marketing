@@ -430,6 +430,22 @@ export const checklistFiles = pgTable(
   (t) => [index("dsm_checklist_files_item").on(t.tenantId, t.itemId)],
 );
 
+// "Que lo haga Data-Shuffle": a company asks Data-Shuffle to do one task of the presence guide for it.
+export const helpRequests = pgTable(
+  "dsm_help_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    note: text("note"),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("dsm_help_requests_created").on(t.createdAt)],
+);
+
 // Platform-wide switches (the global kill switch). Key "paused" -> true/false.
 export const settings = pgTable("dsm_settings", {
   key: text("key").primaryKey(),

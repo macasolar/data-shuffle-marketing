@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { api } from '../api/client.ts'
-import type { ChecklistFile, ChecklistProgress, ChecklistStatus, Job, PresenceFieldsOutput } from '../api/types.ts'
-import { byItem, draftInput, isFile, itemHref, ITEMS, type Item, type Priority, savedData, type Section, SECTIONS, tally } from '../checklist/data.ts'
+import type { ChecklistFile, ChecklistProgress, ChecklistStatus, Job, PresenceFieldsOutput, ScanCheck } from '../api/types.ts'
+import { devBrief, type Effort, effectiveStatus, effortOf, fitGuide, NETWORK_LABEL, type Network, profileSeen, profileText, PROFILE_ITEM, QUESTIONS, scanOf, startHere, type Verdict, WHY } from '../checklist/profile.ts'
+import { byItem, draftInput, isFile, itemHref, ITEMS, type Item, type Priority, savedData, type Section, tally } from '../checklist/data.ts'
 import { FileField, FileThumb } from '../checklist/FileField.tsx'
 import { SlotSpec } from '../checklist/SlotSpec.tsx'
 import { KIT_ITEM, KIT_SLOTS, kitProgress, parseColors } from '../checklist/kit.ts'
@@ -15,7 +16,8 @@ import { type Lang, useT } from '../i18n.tsx'
 import { ACTIVE, GROUP_COLOR, KIT_COLOR, PRESENCE_GROUPS } from '../logic.ts'
 import { Button, ErrorText, Loading, Page, PickTenant } from '../ui.tsx'
 
-type Filter = 'all' | 'essential' | 'open'
+type Filter = 'all' | 'essential' | 'open' | 'stage'
+type Guide = ReturnType<typeof fitGuide>
 
 const DRAFT_WORKFLOW = 'presence-fields'
 const MAX_CONTEXT = 30_000 // same limit as the API
@@ -253,9 +255,41 @@ function KitRef({ slots, kitValues, kitFiles, tenantId }: { slots: string[]; kit
   )
 }
 
-function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, open, lastDraft, hasContext, others }: {
+/** Who usually does a task and how long it takes, plus the two ways to hand it off. */
+function Handoff({ item, effort, tenantId }: { item: Item; effort: Effort; tenantId: string }) {
+  const { t, lang } = useT()
+  const { tenantName } = useCurrent()
+  const [copied, setCopied] = useState(false)
+  const help = useAction(() => api.requestHelp(tenantId, item.id))
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="inline-flex items-center gap-1 rounded-full bg-line/60 px-2.5 py-1 text-muted" title={t.presence.whoTitle}>
+        {t.presence.who[effort.who]} · {effort.time[lang]}
+      </span>
+      {effort.who === 'dev' && (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => navigator.clipboard.writeText(devBrief(item, lang, tenantName)).then(() => setCopied(true))}
+        >
+          {copied ? t.presence.copied : t.presence.sendToDev}
+        </Button>
+      )}
+      {help.isSuccess ? (
+        <span className="text-emerald-300">{t.presence.helpSent}</span>
+      ) : (
+        <Button type="button" variant="secondary" disabled={help.isPending} onClick={() => help.mutate(undefined)}>{t.presence.helpMe}</Button>
+      )}
+      <ErrorText error={help.error} />
+    </div>
+  )
+}
+
+function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, open, lastDraft, hasContext, others, verdict, scan }: {
   section: Section
   item: Item
+  verdict?: Verdict
+  scan?: ScanCheck
   row?: ChecklistProgress
   files: ChecklistFile[]
   kitValues: Record<string, string>
@@ -317,6 +351,12 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
               <Glyph name="sparkle" className="h-3 w-3" />{t.presence.hasDraft}
             </span>
           )}
+          {scan && (
+            <span title={scan.detail} className={`hidden rounded-full px-2 py-0.5 text-xs sm:inline ${scan.ok ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'}`}>
+              {scan.ok ? t.presence.scanOk : t.presence.scanBad}
+            </span>
+          )}
+          {verdict && <span className="hidden font-mono text-xs text-muted md:inline">{t.presence.stage(verdict.stage)}</span>}
           {status === 'na' && <span className="rounded-full bg-line px-2 py-0.5 text-xs text-muted">{t.presence.na}</span>}
           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ring-1 ring-inset ${PRIORITY_TONE[item.priority]}`}>{t.presence.priority[item.priority]}</span>
           <span className="text-lg leading-none text-muted transition-transform group-open:rotate-90" aria-hidden>›</span>
@@ -324,6 +364,9 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
 
         <div className="space-y-6 border-t border-line px-4 py-5 text-sm leading-relaxed sm:px-6">
           {item.description && <p className="text-base leading-relaxed">{item.description[lang]}</p>}
+          {scan && <p className={`text-sm ${scan.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{scan.ok ? t.presence.scanOk : t.presence.scanBad}: {scan.detail}</p>}
+          {verdict?.level === 'lower' && verdict.why && <p className="text-xs text-muted">{t.presence.lowered(WHY[verdict.why][lang])}</p>}
+          <Handoff item={item} effort={effortOf(section.id, item.id)} tenantId={tenantId} />
           {item.doAt?.length ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t.presence.doAt}</span>
@@ -545,16 +588,74 @@ const Stat = ({ value, label }: { value: ReactNode; label: string }) => (
   </div>
 )
 
+/** The business profile at a glance, what the website check found and the first tasks to do. */
+function ProfileCard({ guide, values, status }: { guide: Guide; values: Record<string, string>; status: (id: string) => ChecklistStatus }) {
+  const { t, lang } = useT()
+  const a = guide.answers
+  const chips = QUESTIONS.flatMap((q) => {
+    const o = q.options.find((x) => x.value === a[q.key])
+    return o ? [o.label[lang]] : []
+  })
+  const nets = (a.networks ?? '').split(',').flatMap((n) => (NETWORK_LABEL[n as Network] ? [NETWORK_LABEL[n as Network]] : []))
+  if (!chips.length && !nets.length) {
+    return (
+      <Link to="/presencia/perfil" className={`${panel} flex flex-wrap items-center gap-4 border-accent/40 p-5 hover:border-accent`}>
+        <Glyph name="sparkle" className="h-8 w-8 text-accent" />
+        <div className="min-w-56 flex-1">
+          <h2 className="text-lg font-semibold">{t.presence.setupProfile}</h2>
+          <p className="mt-1 text-sm text-muted">{t.presence.setupProfileHint}</p>
+        </div>
+        <span className="text-sm text-accent">{t.presence.profileTitle} →</span>
+      </Link>
+    )
+  }
+  const scan = scanOf(values)
+  const checks = Object.values(scan?.checks ?? {})
+  const hidden = [...guide.fit.values()].filter((v) => v.level === 'hidden').length
+  const open = guide.sections.flatMap((s) => s.items).flatMap((i, index) => {
+    const v = guide.fit.get(i.id)!
+    return v.level !== 'hidden' && status(i.id) === 'pending' ? [{ id: i.id, stage: v.stage, essential: i.priority === 'essential', index }] : []
+  })
+  return (
+    <section className={`${panel} grid gap-6 p-5 lg:grid-cols-2`} aria-labelledby="profile-title">
+      <div>
+        <div className="flex items-center gap-3">
+          <h2 id="profile-title" className="text-lg font-semibold">{t.presence.profileTitle}</h2>
+          <Link to="/presencia/perfil" className="ml-auto text-sm text-accent underline">{t.presence.editProfile}</Link>
+        </div>
+        <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
+          {[...chips, ...nets].map((c) => <li key={c} className="rounded-full border border-line px-2.5 py-0.5 text-muted">{c}</li>)}
+        </ul>
+        <p className="mt-3 text-sm text-muted">{t.presence.profileHidden(hidden)}</p>
+        {checks.length > 0 && <p className="mt-1 text-sm text-muted">{t.presence.scanSummary(checks.filter((c) => c.ok).length, checks.length)}</p>}
+      </div>
+      <div>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-accent">{t.presence.startHere}</h3>
+        <ol className="space-y-1.5 text-sm">
+          {startHere(a, open).map((i) => (
+            <li key={i.id} className="flex items-center gap-2">
+              <span className="w-14 shrink-0 font-mono text-xs text-muted">{t.presence.stage(i.stage)}</span>
+              <Link to={itemHref(i.id)} className="hover:text-accent hover:underline">{ITEMS.get(i.id)?.title[lang]}</Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
 /** Overview: how to use the guide, progress per group and the business context. */
-function Overview({ tenantId, context, status, progress, files }: {
+function Overview({ tenantId, context, status, progress, files, guide }: {
   tenantId: string
   context: string
   status: (id: string) => ChecklistStatus
   progress: ChecklistProgress[]
   files: ChecklistFile[]
+  guide: Guide
 }) {
   const { t, lang } = useT()
-  const all = tally(SECTIONS.flatMap((s) => s.items), status)
+  const profile = progress.find((r) => r.itemId === PROFILE_ITEM)?.values
+  const all = tally(guide.sections.flatMap((s) => s.items), status)
   const saved = progress.reduce((n, r) => n + Object.keys(r.values ?? {}).length, 0) + files.length
   return (
     <div className="space-y-8">
@@ -595,12 +696,14 @@ function Overview({ tenantId, context, status, progress, files }: {
         ))}
       </ol>
 
+      <ProfileCard guide={guide} values={profile ?? {}} status={status} />
+
       <KitCard progress={progress} files={files} />
 
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label={t.presence.sectionsNav}>
         {PRESENCE_GROUPS.map((g, n) => {
           const color = GROUP_COLOR[g.id]
-          const secs = SECTIONS.filter((s) => s.group === g.id)
+          const secs = guide.sections.filter((s) => s.group === g.id)
           const c = tally(secs.flatMap((s) => s.items), status)
           return (
             <li key={g.id}>
@@ -657,6 +760,7 @@ export default function Presence() {
     // A new draft only shows up here once the list refetches; poll while one is running.
     refetchInterval: (query) => (query.state.data?.some((j) => j.workflowId === DRAFT_WORKFLOW && ACTIVE.includes(j.status)) ? 3_000 : false),
   })
+  const saveProfile = useAction((values: Record<string, string>) => api.setChecklist(PROFILE_ITEM, { tenantId, values }))
   const { hash } = useLocation()
   // A link to a task (#id) opens it and scrolls to it once the page has rendered, also from another group.
   useEffect(() => {
@@ -664,6 +768,7 @@ export default function Presence() {
     const el = document.getElementById(decodeURIComponent(hash.slice(1)))
     if (!el) return
     el.querySelector('details')?.setAttribute('open', '')
+    el.closest('details')?.setAttribute('open', '') // a task set aside by the profile
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [hash, group, q.isPending])
   if (group && !current) return <Navigate to="/presencia" replace />
@@ -673,12 +778,17 @@ export default function Presence() {
 
   const rows = byItem(q.data?.progress ?? [])
   const context = q.data?.context ?? ''
-  const status = (id: string) => rows.get(id)?.status ?? 'pending'
+  const profile = rows.get(PROFILE_ITEM)?.values ?? {}
+  const guide = fitGuide(profile)
+  // Every company answers the profile first; a new one is sent to the wizard from any guide page.
+  if (!q.error && !profileSeen(profile)) return <Navigate to="/presencia/perfil" replace />
+  const autoHidden = (id: string) => guide.fit.get(id)?.level === 'hidden' && rows.get(id)?.status !== 'done'
+  const status = effectiveStatus(guide.fit, (id) => rows.get(id)?.status)
   if (!current) {
     return (
       <section>
         <ErrorText error={q.error} />
-        <Overview tenantId={tenantId} context={context} status={status} progress={q.data?.progress ?? []} files={q.data?.files ?? []} />
+        <Overview tenantId={tenantId} context={context} status={status} progress={q.data?.progress ?? []} files={q.data?.files ?? []} guide={guide} />
       </section>
     )
   }
@@ -693,9 +803,13 @@ export default function Presence() {
   const index = PRESENCE_GROUPS.indexOf(current)
   const prev = PRESENCE_GROUPS[index - 1]
   const next = PRESENCE_GROUPS[index + 1]
-  const sections = SECTIONS.filter((s) => s.group === current.id)
+  const sections = guide.sections.filter((s) => s.group === current.id)
   const sum = tally(sections.flatMap((s) => s.items), status)
-  const shown = (i: Item) => filter === 'all' || (filter === 'essential' ? i.priority === 'essential' : status(i.id) === 'pending')
+  const shown = (i: Item) =>
+    !autoHidden(i.id) &&
+    (filter === 'all' || (filter === 'essential' ? i.priority === 'essential' : filter === 'stage' ? guide.fit.get(i.id)?.stage === 1 : status(i.id) === 'pending'))
+  const scan = scanOf(profile)
+  const forceApply = (id: string) => saveProfile.mutate({ ...profile, force: [...guide.forced, id].join(',') })
 
   return (
     <section className="space-y-6" style={tint(color)}>
@@ -757,7 +871,8 @@ export default function Presence() {
 
       {sections.map((s) => {
         const items = s.items.filter(shown)
-        if (!items.length) return null
+        const hidden = s.items.filter((i) => autoHidden(i.id))
+        if (!items.length && !hidden.length) return null
         const c = tally(s.items, status)
         return (
           <section key={s.id} id={`sec-${s.id}`} className={`${panel} scroll-mt-20 p-5 sm:p-6`} aria-labelledby={`sec-title-${s.id}`}>
@@ -786,10 +901,32 @@ export default function Presence() {
                   open={openAll.open}
                   lastDraft={lastDraft.get(i.id)}
                   hasContext={!!context.trim()}
-                  others={() => savedData(q.data?.progress ?? [], i.id)}
+                  others={() => [profileText(guide.answers), savedData(q.data?.progress ?? [], i.id)].filter(Boolean).join('\n')}
+                  verdict={guide.fit.get(i.id)}
+                  scan={scan?.checks[i.id]}
                 />
               ))}
             </ul>
+            {hidden.length > 0 && (
+              <details className="mt-3 rounded-xl border border-dashed border-line px-4 py-2 text-sm">
+                <summary className="cursor-pointer text-muted">{t.presence.notForYou(hidden.length)}</summary>
+                <ul className="mt-2 space-y-2 pb-2">
+                  {hidden.map((i) => {
+                    const why = guide.fit.get(i.id)?.why
+                    return (
+                      <li key={i.id} id={i.id} className="flex flex-wrap items-center gap-3">
+                        <span className="flex-1">
+                          {i.title[lang]}
+                          {why && <span className="block text-xs text-muted">{t.presence.because(WHY[why][lang])}</span>}
+                        </span>
+                        <Button type="button" variant="secondary" disabled={saveProfile.isPending} onClick={() => forceApply(i.id)}>{t.presence.forceApply}</Button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <ErrorText error={saveProfile.error} />
+              </details>
+            )}
           </section>
         )
       })}

@@ -1,10 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
-import { api, getToken, setToken } from '../api/client.ts'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { api, getToken } from '../api/client.ts'
 import type { Company, Tenant } from '../api/types.ts'
 import { type Area, AREA_HOME, areaOf, NAV } from '../logic.ts'
-import { type Current, isPlatformAdmin, TENANT_KEY, useLogout, useMe } from '../hooks.ts'
+import { type Current, isPlatformAdmin, TENANT_KEY, useCompanyToken, useLogout, useMe } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
 import { Button, Card, ErrorText, Field, LangSwitch } from '../ui.tsx'
 
@@ -25,19 +25,19 @@ function TenantSwitcher({ tenants, value, onChange }: { tenants: Tenant[]; value
   )
 }
 
-/** A member's session is scoped to one company: switching or creating one swaps the token and reloads every query. */
-function useCompanyToken() {
-  const qc = useQueryClient()
-  return async (token: string) => {
-    setToken(token)
-    await qc.resetQueries()
-  }
-}
-
-function NewCompanyForm({ onDone }: { onDone?: () => void }) {
+/** Creates a company, switches to it and opens its business profile wizard. */
+export function NewCompanyForm({ onDone }: { onDone?: () => void }) {
   const { t } = useT()
+  const navigate = useNavigate()
   const applyToken = useCompanyToken()
-  const create = useMutation({ mutationFn: api.createCompany, onSuccess: async (r) => { await applyToken(r.token); onDone?.() } })
+  const create = useMutation({
+    mutationFn: api.createCompany,
+    onSuccess: async (r) => {
+      await applyToken(r.token)
+      onDone?.()
+      navigate('/presencia/perfil')
+    },
+  })
   return (
     <form
       className="flex flex-wrap items-end gap-2"
@@ -64,9 +64,7 @@ function NewCompanyForm({ onDone }: { onDone?: () => void }) {
 function CompanySwitcher({ companies, value }: { companies: Company[]; value: string }) {
   const { t } = useT()
   const applyToken = useCompanyToken()
-  const [adding, setAdding] = useState(false)
   const pick = useMutation({ mutationFn: api.switchCompany, onSuccess: (r) => applyToken(r.token) })
-  if (adding) return <NewCompanyForm onDone={() => setAdding(false)} />
   return (
     <div className="flex items-center gap-2 text-sm">
       <label className="flex items-center gap-2">
@@ -79,9 +77,9 @@ function CompanySwitcher({ companies, value }: { companies: Company[]; value: st
           ))}
         </select>
       </label>
-      <Button variant="secondary" onClick={() => setAdding(true)}>
+      <Link to="/presencia/cuenta#nueva-empresa" className="rounded-md border border-line px-2 py-1 hover:border-accent">
         + {t.layout.newCompany}
-      </Button>
+      </Link>
       <ErrorText error={pick.error} />
     </div>
   )

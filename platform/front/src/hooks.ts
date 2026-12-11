@@ -36,3 +36,12 @@ export const useCurrent = () => useOutletContext<Current>()
 
 export const isPlatformAdmin = (role: Role) => role === 'platform_admin'
 export const isAdmin = (role: Role) => role === 'platform_admin' || role === 'tenant_admin'
+
+/** A member's session is scoped to one company: switching or creating one swaps the token and reloads every query. */
+export function useCompanyToken() {
+  const qc = useQueryClient()
+  return async (token: string) => {
+    setToken(token)
+    await qc.resetQueries()
+  }
+}

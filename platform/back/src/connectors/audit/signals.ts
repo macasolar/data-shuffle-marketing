@@ -119,9 +119,10 @@ export function homepageSignals(html: string, pageUrl: string, whatsapp?: string
   };
 }
 
-/** robots.txt: sitemap lines, and whether it blocks everything for every crawler. */
+/** robots.txt: sitemap lines, whether it blocks everything for every crawler, and which named crawlers are blocked entirely. */
 export function robotsSignals(body: string) {
   const sitemaps: string[] = [];
+  const blocked = new Set<string>();
   let agents: string[] = [];
   let inRules = false;
   let disallowAll = false;
@@ -136,12 +137,15 @@ export function robotsSignals(body: string) {
       agents.push(value);
     } else if (key === "disallow" || key === "allow") {
       inRules = true;
-      if (key === "disallow" && value === "/" && agents.includes("*")) disallowAll = true;
+      if (key === "disallow" && value === "/") {
+        if (agents.includes("*")) disallowAll = true;
+        for (const a of agents) if (a !== "*" && blocked.size < 50) blocked.add(clip(a.toLowerCase(), 60)!);
+      }
     } else if (key === "sitemap" && sitemaps.length < 10) {
       sitemaps.push(clip(value, 300)!);
     }
   }
-  return { sitemaps, disallowAll };
+  return { sitemaps, disallowAll, blockedAgents: [...blocked] };
 }
 
 export function sitemapSignals(body: string) {

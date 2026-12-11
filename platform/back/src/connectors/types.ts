@@ -205,5 +205,6 @@ export interface AuditSources {
    * Implementations fetch pages only through connectors/safe-fetch.ts (http/https, public addresses
    * checked at connect time, timeouts, size caps). Everything returned is untrusted data.
    */
-  collect(q: { tenantId: string; target: AuditTarget }): Promise<AuditDatum[]>;
+  /** quick: skips PageSpeed and the Business Profile hook, so it answers within a web request. */
+  collect(q: { tenantId: string; target: AuditTarget; quick?: boolean }): Promise<AuditDatum[]>;
 }

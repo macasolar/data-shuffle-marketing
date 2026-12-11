@@ -16,6 +16,8 @@ import { WorkflowVersion, Workflows } from './pages/Workflows.tsx'
 // The checklist content is large; it loads only when its page opens.
 const Presence = lazy(() => import('./pages/Presence.tsx'))
 const MediaKit = lazy(() => import('./pages/MediaKit.tsx'))
+const Account = lazy(() => import('./pages/Account.tsx'))
+const PresenceProfile = lazy(() => import('./pages/PresenceProfile.tsx'))
 
 // The backend enforces roles; Layout only decides what each role sees in the menu.
 export default function App() {
@@ -32,6 +34,8 @@ export default function App() {
           <Route path="contactos" element={<Leads />} />
           <Route path="presencia" element={<Suspense><Presence /></Suspense>} />
           <Route path="presencia/kit" element={<Suspense><MediaKit /></Suspense>} />
+          <Route path="presencia/cuenta" element={<Suspense><Account /></Suspense>} />
+          <Route path="presencia/perfil" element={<Suspense><PresenceProfile /></Suspense>} />
           <Route path="presencia/:group" element={<Suspense><Presence /></Suspense>} />
           <Route path="resultados" element={<Results />} />
           <Route path="costos" element={<Costs />} />

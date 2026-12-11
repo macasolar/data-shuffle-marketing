@@ -43,6 +43,10 @@ export type Me = { user: User; tenant: Tenant | null; companies?: Company[] }
 export type Company = { id: Id; name: string }
 /** GET /admin/members. */
 export type Member = User & { companies: Company[] }
+/** GET /companies: a member's companies with their task statuses and business profile. */
+export type CompanyProgress = Company & { progress: { itemId: string; status: ChecklistStatus }[]; profile: Record<string, string> }
+/** GET /admin/help-requests: a "Que lo haga Data-Shuffle" click. */
+export type HelpRequest = { id: Id; itemId: string; note: string | null; createdAt: string; company: string; email: string | null }
 
 export type LoginResponse = { token: string; user: User }
 
@@ -428,3 +432,7 @@ export type ChecklistProgress = {
 export type ChecklistFile = { id: Id; itemId: string; fieldId: string; name: string; mime: string; size: number; createdAt: string }
 export type ChecklistResponse = { context: string; progress: ChecklistProgress[]; files: ChecklistFile[] }
 export type SetChecklistBody = { tenantId: Id; status?: ChecklistStatus; note?: string | null; values?: Record<string, string> }
+
+/** POST /checklist/scan: what a quick look at the website says about some tasks. */
+export type ScanCheck = { ok: boolean; detail: string }
+export type ScanResult = { url: string; checkedAt: string; checks: Record<string, ScanCheck>; social: string[] }

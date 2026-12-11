@@ -10,7 +10,9 @@ import type { RouteOptions } from "../app.js";
 import { assertTenant, PRESENCE_ROLES, requireRole } from "../auth/guards.js";
 import { getDb } from "../db/client.js";
 import { config } from "../config.js";
-import { CHECKLIST_STATUSES, checklistFiles, checklistProgress, tenants, users } from "../db/schema.js";
+import { presenceChecks } from "../connectors/audit/checks.js";
+import { parseTargetUrl, UnsafeUrlError } from "../connectors/safe-fetch.js";
+import { CHECKLIST_STATUSES, checklistFiles, checklistProgress, helpRequests, tenants, users } from "../db/schema.js";
 import { AppError, notFound } from "../errors.js";
 import { safeObjectName } from "../media/gcs.js";
 
@@ -39,7 +41,7 @@ const fileColumns = {
   createdAt: checklistFiles.createdAt,
 };
 
-export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
+export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) => {
   app.addHook("onRequest", requireRole(...PRESENCE_ROLES));
   // Uploads are the raw file bytes with the file's own type; scoped to this plugin.
   app.addContentTypeParser(/^(image|video|application\/(pdf|postscript|illustrator))/, { parseAs: "buffer", bodyLimit: MAX_FILE_BYTES }, (_req, body, done) => done(null, body));
@@ -182,4 +184,40 @@ export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) 
     await rm(join(config.UPLOADS_DIR, row.path), { force: true });
     return reply.code(204).send();
   });
+
+  // Quick public check of the company's website (no PageSpeed): which guide tasks it can already confirm.
+  // Every fetch goes through safe-fetch; the answer is the portal's to store with the business profile.
+  app.post(
+    "/checklist/scan",
+    {
+      config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+      schema: { body: z.object({ tenantId: z.uuid(), url: z.string().trim().min(4).max(300) }) },
+    },
+    async (req) => {
+      assertTenant(req.auth, req.body.tenantId);
+      let site: string;
+      try {
+        site = parseTargetUrl(/^https?:\/\//i.test(req.body.url) ? req.body.url : `https://${req.body.url}`).toString();
+      } catch (e) {
+        throw new AppError(400, "bad_request", e instanceof UnsafeUrlError ? `Sitio no permitido: ${e.message}` : "La dirección del sitio no es válida");
+      }
+      const data = await opts.deps().audit.collect({ tenantId: req.body.tenantId, target: { site }, quick: true });
+      return { url: site, checkedAt: new Date().toISOString(), ...presenceChecks(data) };
+    },
+  );
+
+  app.post(
+    "/checklist/help",
+    {
+      config: { rateLimit: { max: 20, timeWindow: "1 hour" } },
+      schema: { body: z.object({ tenantId: z.uuid(), itemId, note: z.string().trim().max(1000).optional() }) },
+    },
+    async (req, reply) => {
+      assertTenant(req.auth, req.body.tenantId);
+      await getDb()
+        .insert(helpRequests)
+        .values({ tenantId: req.body.tenantId, itemId: req.body.itemId, note: req.body.note || null, requestedBy: req.auth.id });
+      return reply.code(204).send();
+    },
+  );
 };

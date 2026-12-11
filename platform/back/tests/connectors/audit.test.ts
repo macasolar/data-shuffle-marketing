@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { safeFetchText, type FetchedPage } from "../../src/connectors/safe-fetch.js";
+import { presenceChecks } from "../../src/connectors/audit/checks.js";
 import { dmarcSignals, homepageSignals, mxSignals, pagespeedSignals, robotsSignals, sitemapSignals, spfSignals, whatsappDigits } from "../../src/connectors/audit/signals.js";
 import { createAuditSources, probeTls, type DnsResolver } from "../../src/connectors/audit/sources.js";
 
@@ -55,9 +56,10 @@ describe("audit signals", () => {
   });
 
   test("robots.txt and sitemaps", () => {
-    expect(robotsSignals("User-agent: *\nDisallow: /admin\nSitemap: https://x.example/sitemap-index.xml\n")).toEqual({ sitemaps: ["https://x.example/sitemap-index.xml"], disallowAll: false });
+    expect(robotsSignals("User-agent: *\nDisallow: /admin\nSitemap: https://x.example/sitemap-index.xml\n")).toEqual({ sitemaps: ["https://x.example/sitemap-index.xml"], disallowAll: false, blockedAgents: [] });
     expect(robotsSignals("User-agent: Googlebot\nDisallow:\n\nUser-agent: *\nDisallow: /\n").disallowAll).toBe(true);
     expect(robotsSignals("User-agent: BadBot\nDisallow: /\n").disallowAll).toBe(false);
+    expect(robotsSignals("User-agent: GPTBot\nUser-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: *\nDisallow: /tmp\n").blockedAgents).toEqual(["gptbot", "oai-searchbot"]);
     expect(sitemapSignals('<?xml version="1.0"?><urlset><url><loc>a</loc></url><url><loc>b</loc></url></urlset>')).toEqual({ valid: true, kind: "urlset", locCount: 2 });
     expect(sitemapSignals("<sitemapindex><sitemap><loc>a</loc></sitemap></sitemapindex>").kind).toBe("index");
     expect(sitemapSignals("<html>404</html>").valid).toBe(false);
@@ -148,5 +150,34 @@ describe("audit sources", () => {
     expect(() => probeTls("192.168.1.1")).toThrow(/interna/);
     expect(() => probeTls("169.254.169.254")).toThrow(/interna/);
     await expect(safeFetchText("http://127.0.0.1/robots.txt")).rejects.toThrow(/interna/);
+  });
+});
+
+describe("presence checks from a quick audit", () => {
+  test("each judged task gets ok or a reason; a failed source gives no verdict", () => {
+    const { checks, social } = presenceChecks([
+      { source: "site.homepage", data: { status: 200, title: "Sol", metaDescription: "Pan", viewport: "width=device-width", openGraph: { title: "Sol" }, structuredData: { types: ["Bakery", "LocalBusiness"] }, analytics: [], telLinks: 1, socialProfiles: ["https://instagram.com/sol"] } },
+      { source: "site.tls", data: { authorized: true, daysLeft: 40 } },
+      { source: "site.https-redirect", data: { redirectsToHttps: true } },
+      { source: "site.robots", data: { status: 200, disallowAll: false, blockedAgents: ["gptbot", "oai-searchbot"] } },
+      { source: "site.sitemap", data: { error: "timeout" } },
+      { source: "dns.spf", data: { present: true, multiple: true } },
+      { source: "dns.dmarc", data: { present: false } },
+      { source: "dns.mx", data: { present: true } },
+    ]);
+    expect(checks["hosting-https"]?.ok).toBe(true);
+    expect(checks["titulos-meta"]?.ok).toBe(true);
+    expect(checks["open-graph"]?.ok).toBe(false);
+    expect(checks["datos-estructurados-negocio"]?.ok).toBe(true);
+    expect(checks["canales-contacto"]?.ok).toBe(true);
+    expect(checks["ga4-propiedad"]?.ok).toBe(false);
+    expect(checks["robots-txt"]?.ok).toBe(true);
+    // GPTBot (training) blocked is fine; OAI-SearchBot (ChatGPT search) blocked is not.
+    expect(checks["ia-acceso-rastreadores"]).toEqual({ ok: false, detail: "robots.txt bloquea a oai-searchbot." });
+    expect(checks["sitemap-xml"]).toBeUndefined();
+    expect(checks.spf?.ok).toBe(false);
+    expect(checks.dmarc?.ok).toBe(false);
+    expect(checks["correo-dominio"]?.ok).toBe(true);
+    expect(social).toEqual(["https://instagram.com/sol"]);
   });
 });

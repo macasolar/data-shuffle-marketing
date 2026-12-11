@@ -57,6 +57,7 @@ const post = <R>(path: string, body: unknown = {}) => request<R>(path, { method:
 export const api = {
   login: (body: { email: string; password: string }) => post<T.LoginResponse>('/auth/login', body),
   me: () => request<T.Me>('/me'),
+  companies: () => request<T.CompanyProgress[]>('/companies'),
   createCompany: (name: string) => post<{ company: T.Company; token: string }>('/companies', { name }),
   switchCompany: (id: T.Id) => post<{ token: string }>(`/companies/${e(id)}/switch`),
   members: () => request<T.Member[]>('/admin/members'),
@@ -106,6 +107,9 @@ export const api = {
   /** The file bytes, fetched with the session token (an <img src> could not send it). */
   checklistFile: (id: T.Id) => request<Blob>(`/checklist/files/${e(id)}`, { blob: true }),
   deleteChecklistFile: (id: T.Id) => request<void>(`/checklist/files/${e(id)}`, { method: 'DELETE' }),
+  scanSite: (tenantId: T.Id, url: string) => post<T.ScanResult>('/checklist/scan', { tenantId, url }),
+  requestHelp: (tenantId: T.Id, itemId: string, note?: string) => post<void>('/checklist/help', { tenantId, itemId, note }),
+  helpRequests: () => request<T.HelpRequest[]>('/admin/help-requests'),
 
   pause: (body: T.PauseBody) => post<unknown>('/admin/pause', body),
 }

@@ -1,7 +1,7 @@
 // Members (online presence users) and their companies. A company is a tenant; a member reaches it
 // through dsm_memberships, and the JWT carries the one in scope, so the usual tenant checks apply.
 import { randomBytes } from "node:crypto";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -9,13 +9,15 @@ import type { RouteOptions } from "../app.js";
 import { type AuthUser, requireRole } from "../auth/guards.js";
 import { hashPassword } from "../auth/password.js";
 import { getDb } from "../db/client.js";
-import { memberships, tenants, users } from "../db/schema.js";
+import { checklistProgress, helpRequests, memberships, tenants, users } from "../db/schema.js";
 import { conflictOnUnique, forbidden } from "../errors.js";
 import { idParams, publicUser, tenantById } from "./shared.js";
 import { USER_CONFLICT } from "./tenants.routes.js";
 
 /** Monthly AI spend a company created by a member starts with; the platform admin can change it in Clientes. */
 export const NEW_COMPANY_LIMIT_USD = 5;
+/** The portal's reserved task that stores the business profile (platform/front/src/checklist/profile.ts). */
+const PROFILE_ITEM = "perfil-negocio";
 
 /** A member's companies, oldest first. */
 export async function companiesOf(userId: string) {
@@ -52,6 +54,29 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
       return t!;
     });
     return reply.code(201).send({ company: { id: company.id, name: company.name }, token: signFor(app, req.auth, company.id) });
+  });
+
+  // "Mi cuenta": every company with its task statuses and business profile, so the portal shows progress per company.
+  app.get("/companies", member, async (req) => {
+    const companies = await companiesOf(req.auth.id);
+    if (!companies.length) return [];
+    const rows = await getDb()
+      .select({ tenantId: checklistProgress.tenantId, itemId: checklistProgress.itemId, status: checklistProgress.status, values: checklistProgress.values })
+      .from(checklistProgress)
+      .where(
+        inArray(
+          checklistProgress.tenantId,
+          companies.map((c) => c.id),
+        ),
+      );
+    return companies.map((c) => {
+      const mine = rows.filter((r) => r.tenantId === c.id);
+      return {
+        ...c,
+        progress: mine.map(({ itemId, status }) => ({ itemId, status })),
+        profile: mine.find((r) => r.itemId === PROFILE_ITEM)?.values ?? {},
+      };
+    });
   });
 
   app.post("/companies/:id/switch", { ...member, schema: { params: idParams } }, async (req) => {
@@ -101,5 +126,14 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
       return reply.code(201).send({ ...publicUser(u!), companies: [] });
     },
   );
-};
 
+  app.get("/admin/help-requests", admin, async () =>
+    getDb()
+      .select({ id: helpRequests.id, itemId: helpRequests.itemId, note: helpRequests.note, createdAt: helpRequests.createdAt, company: tenants.name, email: users.email })
+      .from(helpRequests)
+      .innerJoin(tenants, eq(tenants.id, helpRequests.tenantId))
+      .leftJoin(users, eq(users.id, helpRequests.requestedBy))
+      .orderBy(desc(helpRequests.createdAt))
+      .limit(200),
+  );
+};

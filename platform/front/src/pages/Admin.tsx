@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../api/client.ts'
 import type { CreateUserBody, Tenant } from '../api/types.ts'
+import { ITEMS } from '../checklist/data.ts'
 import { fmtDate, fmtUsd, formValues } from '../format.ts'
 import { useT } from '../i18n.tsx'
 import { isPlatformAdmin, useAction, useCurrent } from '../hooks.ts'
@@ -337,6 +338,37 @@ export function Members() {
         </form>
         <ErrorText error={add.error} />
       </Card>
+      <HelpRequests />
     </Page>
+  )
+}
+
+/** "Que lo haga Data-Shuffle" clicks from the presence guide, newest first. */
+function HelpRequests() {
+  const { t, lang } = useT()
+  const q = useQuery({ queryKey: ['help-requests'], queryFn: api.helpRequests })
+  return (
+    <Card className="mt-6 space-y-4">
+      <h2 className="text-lg font-semibold">{t.admin.helpRequests}</h2>
+      <p className="text-sm text-muted">{t.admin.helpHelp}</p>
+      <ErrorText error={q.error} />
+      {q.isPending ? (
+        <Loading />
+      ) : (q.data ?? []).length === 0 ? (
+        <Empty>{t.admin.noHelp}</Empty>
+      ) : (
+        <Table head={t.admin.helpHead}>
+          {q.data!.map((r) => (
+            <tr key={r.id}>
+              <td>{fmtDate(r.createdAt)}</td>
+              <td>{r.company}</td>
+              <td>{ITEMS.get(r.itemId)?.title[lang] ?? r.itemId}</td>
+              <td>{r.email ?? '-'}</td>
+              <td>{r.note ?? ''}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </Card>
   )
 }
