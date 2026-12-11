@@ -32,9 +32,11 @@ in an image.
 
 ## How a deploy works
 
-For now there is no automatic deploy. Actions → Platform deploy → Run workflow, on `main`.
+- **Automatic:** every push to `main` that touches `platform/`, `marketing/brand/` or the platform workflows runs
+  Platform CI; when it passes, Platform deploy starts for that same commit.
+- **Manual:** Actions → Platform deploy → Run workflow on `main` (or `gh workflow run platform-deploy.yml --ref main`).
 
-1. The workflow checks that `platform.yml` passed on that exact commit, or stops.
+1. Only a commit whose `platform.yml` run passed is deployed.
 2. Builds `ghcr.io/macasolar/data-shuffle-marketing-back:<sha>` (also used by `worker`),
    `data-shuffle-marketing-renderer:<sha>` and `data-shuffle-marketing-front:<sha>`, and pushes them.
 3. SSHes to the VM and sends `deploy <sha>`. `deploy.sh` writes the tags to `/opt/dsm/.env`, pulls, runs
@@ -171,7 +173,7 @@ job fixes it.
 
 | Task | How |
 |---|---|
-| Ship new code | Run Actions → Platform deploy → Run workflow on `main` |
+| Ship new code | Push (or merge) to `main`: CI, then the deploy, run by themselves |
 | Redeploy without new code | The same, or `sudo /opt/dsm/deploy.sh deploy <TAG from /opt/dsm/.env>` on the VM |
 | Logs | On the VM: `sudo docker compose -p dsm logs -f back` (JSON lines); also `worker`, `renderer` |
 | Status | `sudo docker compose -p dsm ps` and `curl -s 127.0.0.1:8320/api/health` |

@@ -3,9 +3,12 @@ name: Platform CI
 # Typecheck, lint, test and build of the marketing platform (platform/back and platform/front). Tests never touch a database here: backend DB tests
 # run only when PGDATABASEDEV, PGUSERDEV and PGPASSWORDDEV are set (a dev database on the same server).
 
+# Only changes that end up in the images: content commits in marketing/ (other than brand/) do not deploy.
 on:
   push:
+    paths: ["platform/**", "marketing/brand/**", ".github/workflows/platform*.yml"]
   pull_request:
+    paths: ["platform/**", "marketing/brand/**", ".github/workflows/platform*.yml"]
 
 jobs:
   back:

@@ -1,9 +1,14 @@
 name: Platform deploy
 
-# Manual only for now, and only from main. Builds and pushes the back, renderer and front images of main's
-# head commit to the private GHCR, then deploys them to the VM through the restricted SSH key.
-# Only commits whose platform CI passed. See platform/deploy/README.md.
+# Builds and pushes the back, renderer and front images of one main commit to the private GHCR, then deploys
+# them to the VM through the restricted SSH key. Only commits whose platform CI passed. See platform/deploy/README.md.
 on:
+  # Automatic: every green Platform CI run of a push to main.
+  workflow_run:
+    workflows: [Platform CI]
+    types: [completed]
+    branches: [main]
+  # Manual: redeploy main's head (its CI must be green).
   workflow_dispatch:
 
 # Deploys queue instead of cancelling: a cancelled SSH session could stop deploy.sh halfway.
@@ -15,7 +20,10 @@ jobs:
   images:
     name: Build and push images
     # Only main deploys; the image push (packages:write) also sits behind the production environment.
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -29,7 +37,7 @@ jobs:
         id: sha
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
           # CI must have passed on this exact commit.
