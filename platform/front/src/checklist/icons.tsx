@@ -171,6 +171,7 @@ const SECTION_GLYPH: Record<string, GlyphName> = {
   sitio: 'browser',
   seo: 'search',
   medicion: 'chart',
+  'respuestas-ia': 'sparkle',
   directorios: 'pin',
   'otras-redes': 'share',
   publicidad: 'megaphone',

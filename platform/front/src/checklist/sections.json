@@ -391,7 +391,8 @@
           "linkedin-pagina",
           "meta-facebook-informacion",
           "meta-facebook-pagina",
-          "meta-instagram-perfil"
+          "meta-instagram-perfil",
+          "ia-contenido-respuestas"
         ]
       },
       {
@@ -4450,7 +4451,8 @@
           "dominio-renovacion-bloqueo",
           "errores-redirecciones",
           "monitoreo-respaldos",
-          "search-console-informes"
+          "search-console-informes",
+          "ia-acceso-rastreadores"
         ]
       },
       {
@@ -5814,7 +5816,8 @@
           "hreflang",
           "palabras-clave",
           "plan-contenidos",
-          "titulos-meta"
+          "titulos-meta",
+          "ia-contenido-respuestas"
         ]
       },
       {
@@ -6133,7 +6136,8 @@
           "bing-webmaster-tools",
           "favicon-iconos",
           "search-console",
-          "sitemap-xml"
+          "sitemap-xml",
+          "ia-acceso-rastreadores"
         ]
       },
       {
@@ -6469,7 +6473,8 @@
           "ficha-maestra-nap",
           "gbp-datos-principales",
           "logo-variantes",
-          "search-console-informes"
+          "search-console-informes",
+          "ia-google"
         ]
       },
       {
@@ -6829,7 +6834,8 @@
           "google-ads-cuenta",
           "linkedin-informacion",
           "operacion-pilares-cadencia",
-          "plan-contenidos"
+          "plan-contenidos",
+          "ia-contenido-respuestas"
         ]
       },
       {
@@ -6936,7 +6942,533 @@
           "enlaces-internos",
           "meta-instagram-destacadas",
           "operacion-aprobacion",
-          "operacion-pilares-cadencia"
+          "operacion-pilares-cadencia",
+          "ia-contenido-respuestas"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "respuestas-ia",
+    "group": "web",
+    "title": {
+      "es": "Respuestas de IA",
+      "en": "AI answers"
+    },
+    "summary": {
+      "es": "Cada vez más clientes le preguntan a ChatGPT, Gemini, Perplexity, Copilot o al Modo IA de Google antes de comprar. Para que el negocio aparezca: dejar entrar a sus rastreadores, responder en el sitio lo que preguntan los clientes, tener menciones en otras fuentes y revisar cada mes qué dicen.",
+      "en": "More and more customers ask ChatGPT, Gemini, Perplexity, Copilot or Google's AI Mode before buying. For the business to show up: let their crawlers in, answer on the site what customers ask, get mentioned on other sources and check every month what they say."
+    },
+    "items": [
+      {
+        "id": "ia-acceso-rastreadores",
+        "title": {
+          "es": "Dejar entrar a los buscadores de IA",
+          "en": "Let AI search crawlers in"
+        },
+        "why": {
+          "es": "Si el rastreador de búsqueda de un asistente no puede leer el sitio, ese asistente no lo cita. Muchos sitios quedan fuera sin saberlo por una regla general contra bots o una opción de la CDN.",
+          "en": "If an assistant's search crawler cannot read the site, that assistant does not cite it. Many sites are left out without knowing because of a blanket bot rule or a CDN setting."
+        },
+        "steps": {
+          "es": [
+            "Revisar robots.txt.",
+            "Permitir los rastreadores de búsqueda.",
+            "Decidir sobre los rastreadores de entrenamiento.",
+            "Revisar el cortafuegos y la CDN."
+          ],
+          "en": [
+            "Review robots.txt.",
+            "Allow the search crawlers.",
+            "Decide on the training crawlers.",
+            "Review the firewall and CDN."
+          ]
+        },
+        "fields": [
+          {
+            "id": "search-crawlers",
+            "label": {
+              "es": "Rastreadores de búsqueda permitidos",
+              "en": "Search crawlers allowed"
+            },
+            "hint": {
+              "es": "OAI-SearchBot, PerplexityBot, Googlebot, Bingbot",
+              "en": "OAI-SearchBot, PerplexityBot, Googlebot, Bingbot"
+            }
+          },
+          {
+            "id": "training-decision",
+            "label": {
+              "es": "Decisión sobre entrenamiento",
+              "en": "Training decision"
+            },
+            "hint": {
+              "es": "permitir o bloquear GPTBot, Google-Extended, ClaudeBot",
+              "en": "allow or block GPTBot, Google-Extended, ClaudeBot"
+            }
+          },
+          {
+            "id": "cdn-firewall-check",
+            "label": {
+              "es": "Revisión de CDN y cortafuegos",
+              "en": "CDN and firewall check"
+            },
+            "hint": {
+              "es": "herramienta, opción y fecha",
+              "en": "tool, setting and date"
+            }
+          }
+        ],
+        "links": [
+          {
+            "label": "OpenAI: rastreadores",
+            "url": "https://developers.openai.com/api/docs/bots"
+          },
+          {
+            "label": "Perplexity: rastreadores",
+            "url": "https://docs.perplexity.ai/docs/resources/perplexity-crawlers"
+          }
+        ],
+        "priority": "essential",
+        "dependsOn": [
+          "robots-txt"
+        ],
+        "description": {
+          "es": "Es revisar que robots.txt, el cortafuegos y la CDN del sitio no bloqueen a los rastreadores que alimentan las respuestas de ChatGPT, Perplexity, Google y Copilot, y decidir aparte si se permite usar el contenido para entrenar modelos.",
+          "en": "This is checking that robots.txt, the firewall and the site's CDN do not block the crawlers behind ChatGPT, Perplexity, Google and Copilot answers, and deciding separately whether content may be used to train models."
+        },
+        "doAt": [],
+        "stepDetails": {
+          "es": [
+            "Abre /robots.txt del sitio y busca reglas \"Disallow\" para todos los bots (User-agent: *) o para bots de IA en particular.",
+            "Los de búsqueda deciden si apareces en las respuestas: OAI-SearchBot (ChatGPT), PerplexityBot, Googlebot y Bingbot (Copilot). No deben estar bloqueados. Según OpenAI, el cambio en robots.txt tarda cerca de 24 horas en aplicarse.",
+            "Los de entrenamiento son otros: GPTBot (OpenAI), Google-Extended (modelos de Google), ClaudeBot (Anthropic). Bloquearlos no saca al negocio de la búsqueda de ChatGPT ni de Google; es una decisión aparte del dueño. Anótala aquí.",
+            "Algunas CDN y cortafuegos (por ejemplo la opción de bloquear bots de IA de Cloudflare) cortan a estos rastreadores aunque robots.txt los permita. OpenAI recomienda además permitir sus rangos de IP publicados. El archivo llms.txt es opcional: Google dice que no lo usa y casi ningún rastreador lo pide."
+          ],
+          "en": [
+            "Open the site's /robots.txt and look for \"Disallow\" rules for all bots (User-agent: *) or for AI bots in particular.",
+            "Search crawlers decide whether you appear in answers: OAI-SearchBot (ChatGPT), PerplexityBot, Googlebot and Bingbot (Copilot). They must not be blocked. According to OpenAI, a robots.txt change takes about 24 hours to apply.",
+            "Training crawlers are different: GPTBot (OpenAI), Google-Extended (Google's models), ClaudeBot (Anthropic). Blocking them does not remove the business from ChatGPT or Google search; it is a separate owner decision. Write it down here.",
+            "Some CDNs and firewalls (for example Cloudflare's block-AI-bots option) cut these crawlers off even when robots.txt allows them. OpenAI also recommends allowing its published IP ranges. The llms.txt file is optional: Google says it does not use it and almost no crawler requests it."
+          ]
+        },
+        "related": [
+          "robots-txt",
+          "hosting-https"
+        ]
+      },
+      {
+        "id": "ia-google",
+        "title": {
+          "es": "Aparecer en las respuestas de IA de Google",
+          "en": "Appear in Google's AI answers"
+        },
+        "why": {
+          "es": "Google dice que no hay requisitos técnicos extra ni marcado especial para estas funciones: una página indexada y que puede mostrar fragmento ya es elegible. Lo que falla casi siempre es lo básico.",
+          "en": "Google says there are no extra technical requirements or special markup for these features: an indexed page that can show a snippet is already eligible. What usually fails is the basics."
+        },
+        "steps": {
+          "es": [
+            "Confirmar que las páginas clave están indexadas.",
+            "Quitar bloqueos de fragmento.",
+            "Revisar la opción de funciones de IA en Search Console.",
+            "Mantener los datos del negocio iguales en todos lados."
+          ],
+          "en": [
+            "Check the key pages are indexed.",
+            "Remove snippet blocks.",
+            "Check the AI features option in Search Console.",
+            "Keep the business data the same everywhere."
+          ]
+        },
+        "fields": [
+          {
+            "id": "key-pages-indexed",
+            "label": {
+              "es": "Páginas clave indexadas",
+              "en": "Key pages indexed"
+            },
+            "hint": {
+              "es": "URL y fecha de la revisión",
+              "en": "URL and check date"
+            }
+          },
+          {
+            "id": "snippet-blocks-removed",
+            "label": {
+              "es": "Bloqueos de fragmento quitados",
+              "en": "Snippet blocks removed"
+            }
+          }
+        ],
+        "links": [
+          {
+            "label": "Google: funciones de IA y tu sitio",
+            "url": "https://developers.google.com/search/docs/appearance/ai-features"
+          }
+        ],
+        "priority": "essential",
+        "dependsOn": [
+          "search-console"
+        ],
+        "description": {
+          "es": "Es asegurar que las páginas del sitio puedan salir como fuente en AI Overviews y el Modo IA de Google, que usan las mismas reglas que la búsqueda normal.",
+          "en": "This is making sure the site's pages can show as a source in Google's AI Overviews and AI Mode, which follow the same rules as regular search."
+        },
+        "doAt": [
+          {
+            "label": "Google Search Console",
+            "url": "https://search.google.com/search-console"
+          }
+        ],
+        "stepDetails": {
+          "es": [
+            "En Search Console, inspecciona la portada, servicios y contacto. Si alguna no está indexada, corrige el motivo que indica.",
+            "Las etiquetas nosnippet, max-snippet:0 o data-nosnippet impiden que el texto se use en las respuestas. Quítalas de las páginas que quieres que se citen.",
+            "Google está probando un control en Search Console para incluir o excluir el sitio de sus funciones de IA. Si aparece en la cuenta, deja el sitio incluido, salvo decisión contraria del dueño.",
+            "Las respuestas locales de Google se apoyan en el Perfil de Empresa y las reseñas. Nombre, dirección, horario y servicios deben coincidir con el sitio. El tráfico desde estas funciones se cuenta dentro del total de Search Console."
+          ],
+          "en": [
+            "In Search Console, inspect the home, services and contact pages. If any is not indexed, fix the reason it gives.",
+            "The nosnippet, max-snippet:0 or data-nosnippet tags stop the text from being used in answers. Remove them from pages you want cited.",
+            "Google is testing a Search Console control to include or exclude the site from its AI features. If it shows up in the account, keep the site included unless the owner decides otherwise.",
+            "Google's local answers lean on the Business Profile and reviews. Name, address, hours and services must match the site. Traffic from these features is counted in the Search Console total."
+          ]
+        },
+        "related": [
+          "search-console",
+          "search-console-informes",
+          "google-business-profile",
+          "datos-estructurados-negocio"
+        ]
+      },
+      {
+        "id": "ia-bing-copilot",
+        "title": {
+          "es": "Copilot y el informe de IA de Bing",
+          "en": "Copilot and Bing's AI report"
+        },
+        "why": {
+          "es": "Bing es la única plataforma que hoy entrega datos de citas en respuestas de IA al dueño del sitio. Y su índice alimenta a Copilot y a otros asistentes.",
+          "en": "Bing is the only platform that currently gives site owners data on citations in AI answers. Its index also feeds Copilot and other assistants."
+        },
+        "steps": {
+          "es": [
+            "Confirmar el sitio en Bing Webmaster Tools.",
+            "Activar IndexNow.",
+            "Revisar el informe de rendimiento en IA cada mes."
+          ],
+          "en": [
+            "Confirm the site in Bing Webmaster Tools.",
+            "Turn on IndexNow.",
+            "Review the AI performance report every month."
+          ]
+        },
+        "fields": [
+          {
+            "id": "monthly-citations",
+            "label": {
+              "es": "Citas del mes",
+              "en": "Citations this month"
+            },
+            "hint": {
+              "es": "total y páginas más citadas",
+              "en": "total and most cited pages"
+            }
+          },
+          {
+            "id": "grounding-queries",
+            "label": {
+              "es": "Consultas que llevan a citas",
+              "en": "Queries that lead to citations"
+            }
+          }
+        ],
+        "links": [
+          {
+            "label": "Bing: informe de rendimiento en IA",
+            "url": "https://blogs.bing.com/webmaster/February-2026/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview"
+          }
+        ],
+        "priority": "recommended",
+        "dependsOn": [
+          "bing-webmaster-tools"
+        ],
+        "description": {
+          "es": "Es usar Bing Webmaster Tools para que Copilot y los resúmenes de Bing encuentren el contenido al día, y leer su informe de rendimiento en IA, que muestra cuántas veces se cita el sitio.",
+          "en": "This is using Bing Webmaster Tools so Copilot and Bing's summaries find up-to-date content, and reading its AI performance report, which shows how often the site is cited."
+        },
+        "doAt": [
+          {
+            "label": "Bing Webmaster Tools",
+            "url": "https://www.bing.com/webmasters"
+          }
+        ],
+        "stepDetails": {
+          "es": [
+            "Si ya está la tarea de Bing Webmaster Tools, basta con confirmar que el sitio está verificado y el sitemap enviado.",
+            "IndexNow avisa a Bing cada vez que una página cambia, así las respuestas no usan datos viejos (precios, horarios). Ver la tarea de IndexNow.",
+            "El informe (en vista previa desde 2026) muestra citas totales, páginas citadas y las consultas que llevaron a la cita. No muestra clics. Anota las páginas más citadas y las consultas en el reporte mensual."
+          ],
+          "en": [
+            "If the Bing Webmaster Tools task is done, just confirm the site is verified and the sitemap submitted.",
+            "IndexNow tells Bing every time a page changes, so answers do not use stale data (prices, hours). See the IndexNow task.",
+            "The report (in preview since 2026) shows total citations, cited pages and the queries that led to the citation. It does not show clicks. Record the most cited pages and queries in the monthly report."
+          ]
+        },
+        "related": [
+          "bing-webmaster-tools",
+          "indexnow",
+          "bing-places"
+        ]
+      },
+      {
+        "id": "ia-contenido-respuestas",
+        "title": {
+          "es": "Páginas que responden lo que preguntan los clientes",
+          "en": "Pages that answer what customers ask"
+        },
+        "why": {
+          "es": "Los asistentes arman la respuesta con frases de las páginas que encuentran. Si el dato no está escrito en el sitio, lo toman de otro lado o no mencionan al negocio.",
+          "en": "Assistants build the answer from sentences on the pages they find. If the fact is not written on the site, they take it from elsewhere or leave the business out."
+        },
+        "steps": {
+          "es": [
+            "Listar las preguntas reales de los clientes.",
+            "Responder cada una en la página que corresponde.",
+            "Poner el dato importante al principio.",
+            "Mantener las respuestas al día."
+          ],
+          "en": [
+            "List the customers' real questions.",
+            "Answer each on the right page.",
+            "Put the key fact first.",
+            "Keep the answers up to date."
+          ]
+        },
+        "fields": [
+          {
+            "id": "customer-questions",
+            "label": {
+              "es": "Preguntas de los clientes",
+              "en": "Customer questions"
+            },
+            "hint": {
+              "es": "una por línea, como se la dirían a un asistente",
+              "en": "one per line, as they would ask an assistant"
+            }
+          },
+          {
+            "id": "answer-pages",
+            "label": {
+              "es": "Página que responde cada una",
+              "en": "Page that answers each"
+            },
+            "hint": {
+              "es": "pregunta: URL",
+              "en": "question: URL"
+            }
+          }
+        ],
+        "links": [],
+        "priority": "essential",
+        "dependsOn": [],
+        "description": {
+          "es": "Es tener en el sitio respuestas claras y completas a las preguntas que la gente le hace a un asistente antes de comprar: qué hace el negocio, para quién, dónde, cuánto cuesta o cómo se cotiza, cómo se compara y qué dicen los clientes.",
+          "en": "This is having clear, complete answers on the site to the questions people ask an assistant before buying: what the business does, for whom, where, what it costs or how to get a quote, how it compares and what customers say."
+        },
+        "doAt": [],
+        "stepDetails": {
+          "es": [
+            "Sácalas de mensajes, llamadas, reseñas y de las preguntas frecuentes ya guardadas. Piensa cómo las diría alguien a un asistente: \"¿quién hace X en Y?\", \"¿cuánto cuesta X?\", \"¿X o Z?\".",
+            "Una página por servicio con su respuesta completa, una sección de preguntas frecuentes, y páginas de zona si se atiende en varias ciudades. Texto real en la página, no solo en imágenes o PDF.",
+            "La primera frase de cada sección responde directo; el detalle va después. Usa nombres, cifras y lugares concretos, iguales a los del resto de la presencia.",
+            "Cuando cambien precios, horarios o servicios, cámbialos aquí el mismo día. Una fecha de actualización visible ayuda a quien lee."
+          ],
+          "en": [
+            "Take them from messages, calls, reviews and the FAQs already saved. Think how someone would ask an assistant: \"who does X in Y?\", \"how much is X?\", \"X or Z?\".",
+            "One page per service with its full answer, an FAQ section, and area pages if you serve several cities. Real text on the page, not only in images or PDFs.",
+            "The first sentence of each section answers directly; detail comes after. Use concrete names, figures and places, the same as in the rest of the presence.",
+            "When prices, hours or services change, change them here the same day. A visible updated date helps readers."
+          ]
+        },
+        "related": [
+          "mensajes-faq",
+          "encabezados-contenido",
+          "palabras-clave",
+          "plan-contenidos",
+          "descripcion-base"
+        ]
+      },
+      {
+        "id": "ia-menciones",
+        "title": {
+          "es": "Que otros hablen del negocio",
+          "en": "Get others talking about the business"
+        },
+        "why": {
+          "es": "Cuando alguien pide \"el mejor X en Y\", los asistentes se apoyan sobre todo en lo que dicen otras fuentes. Una mención en un sitio confiable pesa aunque no tenga enlace.",
+          "en": "When someone asks for \"the best X in Y\", assistants lean mostly on what other sources say. A mention on a trusted site counts even without a link."
+        },
+        "steps": {
+          "es": [
+            "Ver qué fuentes citan los asistentes en el sector.",
+            "Estar presente y al día en esas fuentes.",
+            "Seguir pidiendo reseñas.",
+            "Corregir datos equivocados donde estén."
+          ],
+          "en": [
+            "See which sources assistants cite in the industry.",
+            "Be present and current on those sources.",
+            "Keep asking for reviews.",
+            "Fix wrong details wherever they are."
+          ]
+        },
+        "fields": [
+          {
+            "id": "cited-sources",
+            "label": {
+              "es": "Fuentes que citan los asistentes",
+              "en": "Sources assistants cite"
+            },
+            "hint": {
+              "es": "sitio y si el negocio está presente",
+              "en": "site and whether the business is there"
+            }
+          },
+          {
+            "id": "mentions-earned",
+            "label": {
+              "es": "Menciones conseguidas",
+              "en": "Mentions earned"
+            },
+            "hint": {
+              "es": "sitio, fecha, enlace",
+              "en": "site, date, link"
+            }
+          }
+        ],
+        "links": [],
+        "priority": "recommended",
+        "dependsOn": [],
+        "description": {
+          "es": "Es conseguir menciones del negocio fuera de su propio sitio: reseñas, directorios del sector, prensa local, comparativas, foros y comunidades, con los mismos datos en todos lados.",
+          "en": "This is earning mentions of the business outside its own site: reviews, industry directories, local press, comparisons, forums and communities, with the same data everywhere."
+        },
+        "doAt": [],
+        "stepDetails": {
+          "es": [
+            "En el monitoreo mensual, anota los sitios que aparecen como fuente cuando se pregunta por el rubro: suelen ser directorios, medios, listas \"mejores de\" y foros.",
+            "Reclama los perfiles en esos sitios y complétalos con los datos de la ficha maestra. Para listas y medios, ofrece información útil o un caso real, nunca pagues por reseñas.",
+            "Las reseñas recientes en Google y en los sitios que el asistente cita son la señal más directa para recomendaciones locales.",
+            "Si un asistente da un dato equivocado (horario, precio, dirección), búscalo en la fuente que cita y corrígelo ahí; el asistente lo toma en las semanas siguientes."
+          ],
+          "en": [
+            "In the monthly check, write down the sites that show up as sources when asking about the industry: usually directories, media, \"best of\" lists and forums.",
+            "Claim the profiles on those sites and fill them with the master data sheet. For lists and media, offer useful information or a real case; never pay for reviews.",
+            "Recent reviews on Google and on the sites the assistant cites are the most direct signal for local recommendations.",
+            "If an assistant gives a wrong detail (hours, price, address), find it in the source it cites and fix it there; the assistant picks it up in the following weeks."
+          ]
+        },
+        "related": [
+          "auditoria-nap",
+          "resenas-proceso",
+          "directorios-b2b",
+          "directorios-sector",
+          "ficha-maestra-nap"
+        ]
+      },
+      {
+        "id": "ia-monitoreo",
+        "title": {
+          "es": "Monitoreo mensual de respuestas de IA",
+          "en": "Monthly AI answer check"
+        },
+        "why": {
+          "es": "Las respuestas cambian de un día a otro y de un asistente a otro. Sin una lista fija de preguntas y un registro, no se sabe si se avanza ni qué corregir.",
+          "en": "Answers change from day to day and from one assistant to another. Without a fixed list of questions and a log, you cannot tell whether it improves or what to fix."
+        },
+        "steps": {
+          "es": [
+            "Armar una lista fija de preguntas.",
+            "Hacerlas en cada asistente.",
+            "Anotar resultados.",
+            "Medir las visitas desde asistentes.",
+            "Decidir qué corregir."
+          ],
+          "en": [
+            "Build a fixed list of questions.",
+            "Ask them in each assistant.",
+            "Record the results.",
+            "Measure visits from assistants.",
+            "Decide what to fix."
+          ]
+        },
+        "fields": [
+          {
+            "id": "question-panel",
+            "label": {
+              "es": "Preguntas del monitoreo",
+              "en": "Check questions"
+            },
+            "hint": {
+              "es": "una por línea",
+              "en": "one per line"
+            }
+          },
+          {
+            "id": "last-results",
+            "label": {
+              "es": "Resultados del último mes",
+              "en": "Last month's results"
+            },
+            "hint": {
+              "es": "asistente, pregunta, ¿nombra al negocio?, fuentes",
+              "en": "assistant, question, names the business?, sources"
+            }
+          },
+          {
+            "id": "ai-referral-visits",
+            "label": {
+              "es": "Visitas desde asistentes",
+              "en": "Visits from assistants"
+            },
+            "hint": {
+              "es": "mes y número por asistente",
+              "en": "month and number per assistant"
+            }
+          }
+        ],
+        "links": [],
+        "priority": "recommended",
+        "dependsOn": [
+          "ia-contenido-respuestas"
+        ],
+        "description": {
+          "es": "Es preguntarle cada mes a ChatGPT, Gemini, Perplexity, Copilot y al Modo IA de Google lo mismo que preguntaría un cliente, y anotar si nombran al negocio, qué dicen y qué fuentes citan. También medir las visitas que llegan desde esos asistentes.",
+          "en": "This is asking ChatGPT, Gemini, Perplexity, Copilot and Google's AI Mode every month the same things a customer would ask, and recording whether they name the business, what they say and which sources they cite. Also measuring the visits that come from those assistants."
+        },
+        "doAt": [],
+        "stepDetails": {
+          "es": [
+            "Entre 10 y 20 preguntas reales: por servicio, por zona, comparativas con competidores y por el nombre del negocio (\"¿qué opinan de X?\").",
+            "Usa una sesión sin historial o modo incógnito y repite el mismo día del mes, porque la respuesta varía.",
+            "Por cada pregunta y asistente: si nombra al negocio, en qué lugar, si los datos son correctos, qué competidores nombra y qué fuentes cita.",
+            "En la analítica del sitio, revisa las visitas de referencia desde chatgpt.com, perplexity.ai, gemini.google.com y copilot.microsoft.com. Las de Google AI se cuentan dentro de Search Console.",
+            "Lleva lo encontrado a las tareas de contenido y menciones: un dato equivocado se corrige en la fuente; una pregunta sin respuesta en el sitio se responde en una página."
+          ],
+          "en": [
+            "10 to 20 real questions: per service, per area, comparisons with competitors and by the business name (\"what do people think of X?\").",
+            "Use a session without history or incognito mode and repeat on the same day each month, because answers vary.",
+            "For each question and assistant: whether it names the business, in what position, whether the details are right, which competitors it names and which sources it cites.",
+            "In the site analytics, check referral visits from chatgpt.com, perplexity.ai, gemini.google.com and copilot.microsoft.com. Google AI visits are counted in Search Console.",
+            "Take the findings to the content and mentions tasks: a wrong detail is fixed at the source; a question with no answer on the site gets answered on a page."
+          ]
+        },
+        "related": [
+          "operacion-reporte-mensual",
+          "ga4-propiedad",
+          "search-console-informes"
         ]
       }
     ]
@@ -7125,7 +7657,8 @@
           "ga4-vinculaciones",
           "gtm-contenedor",
           "inventario-accesos",
-          "microsoft-clarity"
+          "microsoft-clarity",
+          "ia-monitoreo"
         ]
       },
       {
@@ -7745,7 +8278,8 @@
           "ga4-vinculaciones",
           "google-business-profile",
           "inventario-accesos",
-          "meta-dominio"
+          "meta-dominio",
+          "ia-google"
         ]
       },
       {
@@ -7862,7 +8396,9 @@
           "datos-estructurados-negocio",
           "datos-estructurados-sitio",
           "errores-redirecciones",
-          "ga4-vinculaciones"
+          "ga4-vinculaciones",
+          "ia-google",
+          "ia-monitoreo"
         ]
       },
       {
@@ -7981,7 +8517,8 @@
           "dns-gestion",
           "indexnow",
           "microsoft-advertising",
-          "robots-txt"
+          "robots-txt",
+          "ia-bing-copilot"
         ]
       },
       {
@@ -8074,7 +8611,8 @@
           ]
         },
         "related": [
-          "sitemap-xml"
+          "sitemap-xml",
+          "ia-bing-copilot"
         ]
       },
       {
@@ -8517,7 +9055,8 @@
           "gbp-accesos-suspension",
           "gbp-datos-principales",
           "merchant-center",
-          "nap-canonico"
+          "nap-canonico",
+          "ia-google"
         ]
       },
       {
@@ -10038,7 +10577,8 @@
           "datos-estructurados-negocio",
           "gbp-datos-principales",
           "gbp-servicios-atributos",
-          "google-business-profile"
+          "google-business-profile",
+          "ia-menciones"
         ]
       },
       {
@@ -10144,7 +10684,8 @@
           "auditoria-nap",
           "bing-webmaster-tools",
           "categorias-servicios-horarios",
-          "microsoft-advertising"
+          "microsoft-advertising",
+          "ia-bing-copilot"
         ]
       },
       {
@@ -10519,7 +11060,8 @@
           "linkedin-pagina",
           "paginas-amarillas-pa",
           "resenas-monitoreo",
-          "resenas-proceso"
+          "resenas-proceso",
+          "ia-menciones"
         ]
       },
       {
@@ -10596,7 +11138,8 @@
           "directorios-b2b",
           "paginas-amarillas-pa",
           "resenas-monitoreo",
-          "apple-calificaciones"
+          "apple-calificaciones",
+          "ia-menciones"
         ]
       },
       {
@@ -10689,7 +11232,8 @@
           "camaras-gremios",
           "datos-estructurados-negocio",
           "directorios-b2b",
-          "directorios-sector"
+          "directorios-sector",
+          "ia-menciones"
         ]
       },
       {
@@ -10813,7 +11357,8 @@
           "mensajeria-consentimiento",
           "resenas-monitoreo",
           "resenas-politica-respuesta",
-          "seguimiento-pedir-resena"
+          "seguimiento-pedir-resena",
+          "ia-menciones"
         ]
       },
       {
@@ -16463,7 +17008,8 @@
           "resenas-monitoreo",
           "search-console-informes",
           "email-entregabilidad",
-          "seguimiento-postventa"
+          "seguimiento-postventa",
+          "ia-monitoreo"
         ]
       },
       {
@@ -18462,7 +19008,8 @@
         "related": [
           "operacion-respuesta",
           "meta-whatsapp-mensajes",
-          "gbp-mensajes-preguntas"
+          "gbp-mensajes-preguntas",
+          "ia-contenido-respuestas"
         ]
       },
       {
