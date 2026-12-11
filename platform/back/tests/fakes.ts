@@ -82,6 +82,12 @@ export class MemoryStore implements Store {
   async monthSpend(tenantId: string) {
     return this.costs.filter((c) => c.tenantId === tenantId).reduce((a, c) => a + c.amountUsd, 0);
   }
+  members = new Set<string>();
+  async memberMonthSpend(userId: string) {
+    if (!this.members.has(userId)) return null;
+    const mine = new Set([...this.jobs.values()].filter((j) => j.createdBy === userId).map((j) => j.id));
+    return this.costs.filter((c) => c.jobId && mine.has(c.jobId)).reduce((a, c) => a + c.amountUsd, 0);
+  }
   async avgJobCost(workflowId: string) {
     const h = this.history.filter((x) => x.workflowId === workflowId);
     return h.length ? h.reduce((a, x) => a + x.totalCostUsd, 0) / h.length : null;
@@ -298,7 +304,7 @@ export function makeDeps(over: Partial<Deps> & { llmOutputs?: unknown[] } = {}) 
     workflowsDir: root,
     loadWorkflow: (id, v) => loadVersion(root, id, v),
     now: () => new Date("2026-12-06T15:00:00Z"),
-    limits: { maxRunningJobsPerTenant: 2, overBudgetFactor: 3, maxAttempts: 3 },
+    limits: { maxRunningJobsPerTenant: 2, overBudgetFactor: 3, maxAttempts: 3, memberMonthlyUsd: 1 },
     ...over,
   };
   return { deps, store, queue, metricool, llmRequests, kbEntries, root };

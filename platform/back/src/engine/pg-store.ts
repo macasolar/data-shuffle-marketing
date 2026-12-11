@@ -15,6 +15,7 @@ import {
   settings,
   tenants,
   tenantWorkflows,
+  users,
   workers,
 } from "../db/schema.js";
 import { newRef } from "./links.js";
@@ -116,6 +117,17 @@ export function createPgStore(db: Db): Store {
         .select({ total: sql<string | null>`sum(${costs.amountUsd})` })
         .from(costs)
         .where(and(eq(costs.tenantId, tenantId), gte(costs.createdAt, start)));
+      return Number(r?.total ?? 0);
+    },
+    async memberMonthSpend(userId, now) {
+      const [u] = await db.select({ role: users.role }).from(users).where(eq(users.id, userId));
+      if (u?.role !== "member") return null;
+      const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      const [r] = await db
+        .select({ total: sql<string | null>`sum(${costs.amountUsd})` })
+        .from(costs)
+        .innerJoin(jobs, eq(jobs.id, costs.jobId))
+        .where(and(eq(jobs.createdBy, userId), gte(costs.createdAt, start)));
       return Number(r?.total ?? 0);
     },
     async avgJobCost(workflowId) {

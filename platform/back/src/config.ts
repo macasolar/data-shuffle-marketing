@@ -44,6 +44,8 @@ const schema = z.object({
   CODE_VERSION: blank(z.string().default("dev")),
   MAX_RUNNING_JOBS_PER_TENANT: blank(z.coerce.number().int().positive().default(2)),
   OVER_BUDGET_FACTOR: blank(z.coerce.number().positive().default(3)),
+  // What one member (a self-serve user) may spend on AI per calendar month, across all their companies.
+  MEMBER_MONTHLY_LIMIT_USD: blank(z.coerce.number().nonnegative().default(1)),
   TRUST_PROXY: z.string().optional(),
 });
 

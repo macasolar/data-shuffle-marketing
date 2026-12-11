@@ -121,6 +121,8 @@ export interface Store {
   insertApproval(a: Omit<Approval, "id">): Promise<void>;
 
   monthSpend(tenantId: string, now: Date): Promise<number>;
+  /** This month's spend on jobs the user started, across companies; null when the user is not a member. */
+  memberMonthSpend(userId: string, now: Date): Promise<number | null>;
   /** Average total cost of finished jobs of this workflow, or null with no history. */
   avgJobCost(workflowId: string): Promise<number | null>;
   runningJobs(tenantId: string): Promise<number>;
@@ -182,7 +184,7 @@ export type Deps = {
   workflowsDir: string;
   loadWorkflow: (id: string, version: number) => LoadedVersion;
   now: () => Date;
-  limits: { maxRunningJobsPerTenant: number; overBudgetFactor: number; maxAttempts: number };
+  limits: { maxRunningJobsPerTenant: number; overBudgetFactor: number; maxAttempts: number; memberMonthlyUsd: number };
 };
 
 export type StepContext = {

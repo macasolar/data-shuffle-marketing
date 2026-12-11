@@ -90,6 +90,7 @@ export function createDeps(queue: Queue, overrides: Partial<Deps> = {}): Deps {
     limits: {
       maxRunningJobsPerTenant: config.MAX_RUNNING_JOBS_PER_TENANT,
       overBudgetFactor: config.OVER_BUDGET_FACTOR,
+      memberMonthlyUsd: config.MEMBER_MONTHLY_LIMIT_USD,
       maxAttempts: 3,
     },
     ...overrides,

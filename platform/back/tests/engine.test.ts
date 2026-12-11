@@ -158,6 +158,21 @@ describe("engine", () => {
     expect(env.store.jobs.get(job.id)!.status).toBe("running");
   });
 
+  test("member cap: a member's jobs wait once their month spend across companies passes the limit", async () => {
+    const env = makeDeps();
+    const USER = "00000000-0000-4000-8000-0000000000aa";
+    env.store.members.add(USER);
+    env.store.history.push({ workflowId: "social", totalCostUsd: 0.3 });
+    const first = await createJob(env.deps, { tenantId: TENANT_A, workflowId: "social", version: 1, input: { tema: "x" }, userId: USER });
+    env.store.costs.push({ tenantId: TENANT_B, jobId: first.id, kind: "llm", amountUsd: 0.8 });
+    const second = await createJob(env.deps, { tenantId: TENANT_A, workflowId: "social", version: 1, input: { tema: "x" }, userId: USER });
+    expect(env.store.jobs.get(second.id)).toMatchObject({ status: "waiting_budget" });
+    expect(env.store.jobs.get(second.id)!.error).toMatch(/por usuario/);
+    env.store.members.delete(USER); // staff and admins are not capped
+    await advance(env.deps, second.id);
+    expect(env.store.jobs.get(second.id)!.status).toBe("running");
+  });
+
   test("over_budget stops a job far above its type's average", async () => {
     const env = makeDeps();
     env.store.history.push({ workflowId: "social", totalCostUsd: 0.0001 });
@@ -171,6 +186,7 @@ describe("engine", () => {
         maxRunningJobsPerTenant: 1,
         overBudgetFactor: 3,
         maxAttempts: 3,
+        memberMonthlyUsd: 1,
       },
     });
     const a = await createJob(env.deps, {

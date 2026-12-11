@@ -27,6 +27,8 @@ export function PlanPanel({ tenantId, guide, status, plan, job }: {
   const { t, lang } = useT()
   const request = usePlanRequest(tenantId, guide, status)
   const working = request.isPending || (job && ACTIVE.includes(job.status))
+  // A budget wait lasts until next month: say why instead of spinning.
+  const waiting = job?.status === 'waiting_budget' ? <p className="text-sm text-amber-300">{job.error ?? t.jobStatus.waiting_budget}</p> : null
   const failed = job && !working && job.status !== 'succeeded' ? (job.error ?? t.jobStatus[job.status]) : null
 
   const ask = (
@@ -45,7 +47,7 @@ export function PlanPanel({ tenantId, guide, status, plan, job }: {
         <div className="relative max-w-2xl space-y-3">
           <h2 id="plan-title" className="flex items-center gap-2 text-2xl font-semibold"><Glyph name="sparkle" className="h-6 w-6 text-accent" />{t.presence.planTitle}</h2>
           <p className="text-muted">{t.presence.createPlanHint}</p>
-          {working ? <Working /> : ask}
+          {working ? (waiting ?? <Working />) : ask}
           {failed && <p className="text-sm text-red-300">{t.presence.planFailed(failed)}</p>}
         </div>
       </section>
@@ -88,7 +90,7 @@ export function PlanPanel({ tenantId, guide, status, plan, job }: {
         </div>
         <div className="space-y-3 text-sm">
           {job && <p className="text-xs text-muted">{t.presence.planOf(fmtDate(job.createdAt))}</p>}
-          {working ? <Working /> : ask}
+          {working ? (waiting ?? <Working />) : ask}
           {failed && <p className="text-red-300">{t.presence.planFailed(failed)}</p>}
         </div>
       </div>

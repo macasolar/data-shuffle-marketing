@@ -89,6 +89,15 @@ export async function advance(deps: Deps, jobId: string): Promise<void> {
         return;
       }
     }
+    const member = job.createdBy ? await deps.store.memberMonthSpend(job.createdBy, deps.now()) : null;
+    if (member != null) {
+      const avg = (await deps.store.avgJobCost(job.workflowId)) ?? 0;
+      if (member + avg > deps.limits.memberMonthlyUsd) {
+        const reason = `Límite de IA por usuario: gastado ${member.toFixed(2)} USD más ${avg.toFixed(2)} USD estimados supera ${deps.limits.memberMonthlyUsd.toFixed(2)} USD este mes`;
+        if (job.status !== "waiting_budget" || job.error !== reason) await deps.store.updateJob(jobId, { status: "waiting_budget", error: reason });
+        return;
+      }
+    }
     if ((await deps.store.runningJobs(tenant.id)) >= deps.limits.maxRunningJobsPerTenant) return;
     await deps.store.updateJob(jobId, { status: "running", error: null });
   }

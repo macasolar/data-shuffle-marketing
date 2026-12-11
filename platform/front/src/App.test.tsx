@@ -473,6 +473,15 @@ test('without a plan the home offers one, and asking sends the profile and the c
   expect(body.tareas).toMatch(/^identidad-legal \| Negocio .* \| pending$/m)
 })
 
+test('a plan held by the AI spending limit says why instead of spinning', async () => {
+  setToken('t')
+  const held = { ...planJob, status: 'waiting_budget', error: 'Límite de IA por usuario: gastado 1.00 USD' }
+  mockApi({ ...withPlan(), 'GET /jobs?tenantId=t1': [held] })
+  renderAt('/presencia')
+  expect(await screen.findByText(/Límite de IA por usuario/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Crear mi plan con IA/ })).not.toBeInTheDocument()
+})
+
 test('a group page shows only the plan; the rest is one click away and can be added to the plan', async () => {
   setToken('t')
   const spy = mockApi(withPlan())
