@@ -102,8 +102,8 @@ plugin and the host nginx are already there.
    sudo install -m 600 /dev/null /opt/dsm/back.env && sudo nano /opt/dsm/back.env
    ```
    Variables (names and sources are in `docs/PLATFORM-PLAN.md`, "Secrets and configuration"):
-   - `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`: copy from `/opt/repcom/back.env` on the VM
-     (same cloudclusters database; tables are `dsm_*`).
+   - `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`: this app's own production database on the same
+     cloudclusters server (`ds-marketing`, user `dsm-user`), never repcom's `edictos` and never the `*DEV` values.
    - `KB_MCP_URL`, `KB_API_KEY`: the platform's knowledge base endpoint and its own `kb_` key.
    - `GEMINI_API_KEY`: the Gemini key, with paid billing on.
    - `JWT_SECRET`, `TOKEN_KEY`: new, `openssl rand -base64 32` each.
@@ -186,8 +186,7 @@ job fixes it.
   (compose overrides any value in back.env). The containers run as non-root users, so the file must be
   world-readable: `sudo install -m 444 key.json /opt/dsm/gcs-writer.json`. `/opt/dsm` itself is 700, so no other
   host user can reach it.
-- **Shared database**: the platform uses repcom's cloudclusters database, as decided. Before a paying customer,
-  ask for a separate user or database (only the `PG*` values change).
+- **Database**: the platform has its own database and user on repcom's cloudclusters server; only the server is shared.
 - **Renderer tag**: `platform/back/renderer.Dockerfile` pins `mcr.microsoft.com/playwright:v1.65.2-noble`, the current
   `playwright-core` release. Keep it in step with `platform/back/package.json` when that changes.
 
