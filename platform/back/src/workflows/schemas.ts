@@ -126,6 +126,20 @@ export const PresenceFieldsOutput = z.object({
   faltantes: z.array(z.object({ dato: z.string(), motivo: z.string() })),
 });
 
+// presence-plan: which guide tasks this business needs, in stages, each with the reason.
+export const PresencePlanOutput = z.object({
+  resumen: z.string(), // where the business stands online, two to four sentences
+  prioridad: z.string(), // the one thing to focus on now
+  etapas: z.array(
+    z.object({
+      titulo: z.string(),
+      objetivo: z.string(),
+      tareas: z.array(z.object({ id: z.string(), motivo: z.string() })), // id: a task id from the catalogue
+    }),
+  ),
+  faltantes: z.array(z.object({ dato: z.string(), motivo: z.string() })),
+});
+
 /** The closed set of schemas a workflow.yaml may reference by name. */
 export const OUTPUT_SCHEMAS = {
   SocialPostsOutput,
@@ -134,6 +148,7 @@ export const OUTPUT_SCHEMAS = {
   WeeklyPlanOutput,
   AuditOutput,
   PresenceFieldsOutput,
+  PresencePlanOutput,
 } as const;
 export type OutputSchemaName = keyof typeof OUTPUT_SCHEMAS;
 
@@ -144,6 +159,7 @@ export type ReviewOutput = z.infer<typeof ReviewOutput>;
 export type WeeklyPlanOutput = z.infer<typeof WeeklyPlanOutput>;
 export type AuditOutput = z.infer<typeof AuditOutput>;
 export type PresenceFieldsOutput = z.infer<typeof PresenceFieldsOutput>;
+export type PresencePlanOutput = z.infer<typeof PresencePlanOutput>;
 export type ClaimT = z.infer<typeof Claim>;
 
 // Input form fields: the portal renders a form from these.

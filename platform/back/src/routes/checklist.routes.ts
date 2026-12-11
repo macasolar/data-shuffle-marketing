@@ -11,9 +11,12 @@ import { assertTenant, PRESENCE_ROLES, requireRole } from "../auth/guards.js";
 import { getDb } from "../db/client.js";
 import { config } from "../config.js";
 import { presenceChecks } from "../connectors/audit/checks.js";
+import type { SiteFindings } from "../connectors/audit/crawl.js";
 import { parseTargetUrl, UnsafeUrlError } from "../connectors/safe-fetch.js";
-import { CHECKLIST_STATUSES, checklistFiles, checklistProgress, helpRequests, tenants, users } from "../db/schema.js";
+import { CHECKLIST_STATUSES, checklistFiles, checklistProgress, helpRequests, sitePages, tenants, users } from "../db/schema.js";
 import { AppError, notFound } from "../errors.js";
+import { createJob } from "../engine/engine.js";
+import { extractText, readable } from "../media/extract.js";
 import { safeObjectName } from "../media/gcs.js";
 
 const tenantQuery = z.object({ tenantId: z.uuid() });
@@ -29,7 +32,8 @@ const itemId = z.string().regex(/^[a-z0-9-]{1,80}$/);
 const fieldId = z.string().regex(/^[a-z0-9-]{1,60}$/);
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 // Brand files, photos, short videos and documents. Anything else is refused.
-const FILE_TYPE = /^(image\/(png|jpeg|gif|webp|svg\+xml|avif|x-icon|vnd\.microsoft\.icon)|video\/(mp4|quicktime|webm)|application\/(pdf|postscript|illustrator))$/;
+const MEDIA_TYPE = /^(image\/(png|jpeg|gif|webp|svg\+xml|avif|x-icon|vnd\.microsoft\.icon)|video\/(mp4|quicktime|webm)|application\/(pdf|postscript|illustrator))$/;
+const allowed = (mime: string) => MEDIA_TYPE.test(mime) || readable(mime);
 
 const fileColumns = {
   id: checklistFiles.id,
@@ -39,12 +43,18 @@ const fileColumns = {
   mime: checklistFiles.mime,
   size: checklistFiles.size,
   createdAt: checklistFiles.createdAt,
+  /** Characters of text read from a document; null when not read. The text itself stays server-side. */
+  chars: sql<number | null>`char_length(${checklistFiles.text})`,
 };
 
 export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) => {
   app.addHook("onRequest", requireRole(...PRESENCE_ROLES));
   // Uploads are the raw file bytes with the file's own type; scoped to this plugin.
-  app.addContentTypeParser(/^(image|video|application\/(pdf|postscript|illustrator))/, { parseAs: "buffer", bodyLimit: MAX_FILE_BYTES }, (_req, body, done) => done(null, body));
+  // text/plain has a built-in string parser; in this plugin it is a file like any other.
+  app.removeContentTypeParser("text/plain");
+  app.addContentTypeParser(/^(image|video|text\/(plain|markdown|csv)|application\/(pdf|postscript|illustrator|vnd\.))/, { parseAs: "buffer", bodyLimit: MAX_FILE_BYTES }, (_req, body, done) =>
+    done(null, body),
+  );
 
   const select = () =>
     getDb()
@@ -133,7 +143,7 @@ export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       const { tenantId, name } = req.query;
       assertTenant(req.auth, tenantId);
       const mime = (req.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
-      if (!FILE_TYPE.test(mime)) throw new AppError(415, "bad_request", "Tipo de archivo no permitido");
+      if (!allowed(mime)) throw new AppError(415, "bad_request", "Tipo de archivo no permitido");
       const body = req.body as Buffer;
       if (!Buffer.isBuffer(body) || body.length === 0) throw new AppError(400, "bad_request", "Archivo vacío");
       // <tenant>/<item>/<field>/<file id>-<safe name>: every part is validated, so the path stays inside UPLOADS_DIR.
@@ -141,11 +151,13 @@ export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       const path = [tenantId, req.params.itemId, req.params.fieldId, `${id}-${safeObjectName(name)}`].join("/");
       const abs = join(config.UPLOADS_DIR, path);
       await mkdir(dirname(abs), { recursive: true });
+      // A document that cannot be read is still stored; it just brings no text.
+      const text = readable(mime) ? await extractText(mime, body).catch((e) => (req.log.warn({ err: e, name }, "text extraction failed"), null)) : null;
       await writeFile(abs, body, { flag: "wx" });
       try {
         const [row] = await getDb()
           .insert(checklistFiles)
-          .values({ id, tenantId, itemId: req.params.itemId, fieldId: req.params.fieldId, name, path, mime, size: body.length, uploadedBy: req.auth.id })
+          .values({ id, tenantId, itemId: req.params.itemId, fieldId: req.params.fieldId, name, path, mime, size: body.length, text, uploadedBy: req.auth.id })
           .returning(fileColumns);
         return reply.code(201).send(row);
       } catch (e) {
@@ -201,8 +213,56 @@ export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       } catch (e) {
         throw new AppError(400, "bad_request", e instanceof UnsafeUrlError ? `Sitio no permitido: ${e.message}` : "La dirección del sitio no es válida");
       }
-      const data = await opts.deps().audit.collect({ tenantId: req.body.tenantId, target: { site }, quick: true });
-      return { url: site, checkedAt: new Date().toISOString(), ...presenceChecks(data) };
+      const { tenantId } = req.body;
+      const data = await opts.deps().audit.collect({ tenantId, target: { site }, quick: true, crawl: true });
+      const crawled = data.find((d) => d.source === "site.pages")?.data as SiteFindings | { error: string } | undefined;
+      const { pages, ...found } = crawled && "pages" in crawled ? crawled : { pages: [], social: {}, emails: [], phones: [], whatsapp: [] };
+      // The pages' text is kept for a later AI step; the answer carries only what the portal fills in.
+      if (pages.length) {
+        await getDb().transaction(async (tx) => {
+          await tx.delete(sitePages).where(eq(sitePages.tenantId, tenantId));
+          await tx.insert(sitePages).values(pages.map((p) => ({ tenantId, ...p })));
+        });
+      }
+      const checks = presenceChecks(data.filter((d) => d.source !== "site.pages"));
+      return {
+        url: site,
+        checkedAt: new Date().toISOString(),
+        ...checks,
+        social: [...new Set([...checks.social, ...Object.values(found.social).map((p) => p.url)])],
+        found: { ...found, pages: pages.map(({ url, kind, title }) => ({ url, kind, title })) },
+      };
+    },
+  );
+
+  // The AI plan: the portal sends the profile and the tasks that apply; the text of the website and of the
+  // uploaded documents is added here, since it never leaves the server. It runs as a presence-plan job.
+  const SOURCE_CAP = 40_000;
+  app.post(
+    "/checklist/plan",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
+      schema: { body: z.object({ tenantId: z.uuid(), perfil: z.string().max(4000), tareas: z.string().min(1).max(60_000) }) },
+    },
+    async (req, reply) => {
+      const { tenantId, perfil, tareas } = req.body;
+      assertTenant(req.auth, tenantId);
+      const db = getDb();
+      const pages = await db.select().from(sitePages).where(eq(sitePages.tenantId, tenantId)).orderBy(asc(sitePages.url));
+      const docs = await db
+        .select({ name: checklistFiles.name, text: checklistFiles.text })
+        .from(checklistFiles)
+        .where(and(eq(checklistFiles.tenantId, tenantId), sql`char_length(${checklistFiles.text}) > 0`))
+        .orderBy(asc(checklistFiles.createdAt));
+      const sitio = pages.map((p) => [`## ${p.title || p.kind} (${p.url})`, p.description, ...p.headings.map((h) => `- ${h}`), p.text].filter(Boolean).join("\n"));
+      const documentos = docs.map((d) => `## ${d.name}\n${d.text}`);
+      const job = await createJob(opts.deps(), {
+        tenantId,
+        workflowId: "presence-plan",
+        input: { perfil, tareas, sitio: sitio.join("\n\n").slice(0, SOURCE_CAP), documentos: documentos.join("\n\n").slice(0, SOURCE_CAP) },
+        userId: req.auth.id,
+      });
+      return reply.code(201).send(job);
     },
   );
 

@@ -1,0 +1,26 @@
+id: presence-plan
+version: 1
+title: Plan de presencia digital
+description: >-
+  Lee todo lo que se sabe del negocio (su perfil, el contexto que escribió, el
+  texto de su sitio web y de sus documentos) y elige, del catálogo de tareas de
+  la guía, las que este negocio necesita, en etapas y con el motivo de cada
+  una. Lo que no entra en el plan queda en la guía, oculto hasta que se pida.
+input:
+  fields:
+    - { name: perfil, label: Perfil del negocio (respuestas del asistente), type: textarea }
+    - { name: tareas, label: Catálogo de tareas que aplican (id, sección, tarea, prioridad, etapa, estado), type: textarea, required: true }
+    - { name: sitio, label: Texto del sitio web, type: textarea }
+    - { name: documentos, label: Texto de los documentos subidos, type: textarea }
+steps:
+  - id: write
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/planear.md
+    output: PresencePlanOutput
+    model: default-writer
+    max_output_tokens: 8000
+  - id: checks
+    kind: check
+    target: write
+    checks: [em-dash, banned-phrases]

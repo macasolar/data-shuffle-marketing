@@ -6,6 +6,7 @@ import { isIP } from "node:net";
 import tls from "node:tls";
 import type { AuditDatum, AuditSources, AuditTarget } from "../types.js";
 import { parseTargetUrl, safeLookup, type FetchedPage, type SafeFetchOptions } from "../safe-fetch.js";
+import { crawlSite } from "./crawl.js";
 import { dmarcSignals, homepageSignals, mxSignals, pagespeedSignals, robotsSignals, sitemapSignals, spfSignals } from "./signals.js";
 
 /** safe-fetch returning the body as is (HTML not reduced to text): the homepage signals need the tags. */
@@ -97,7 +98,7 @@ export function createAuditSources(opts: AuditSourcesOptions): AuditSources {
   const tlsProbe = opts.tlsProbe ?? ((h: string) => probeTls(h, now));
 
   return {
-    async collect({ tenantId, target, quick }) {
+    async collect({ tenantId, target, quick, crawl }) {
       const site = parseTargetUrl(target.site);
       const origin = site.origin;
       const host = site.hostname;
@@ -126,9 +127,11 @@ export function createAuditSources(opts: AuditSourcesOptions): AuditSources {
         });
       });
 
+      const home = opts.fetchRaw(site.toString());
+      home.catch(() => undefined); // awaited below; this only keeps an early failure from being unhandled
       const data = await Promise.all([
         datum("site.homepage", site.toString(), async () => {
-          const r = await opts.fetchRaw(site.toString());
+          const r = await home;
           if (/html/i.test(r.contentType) && !/<[a-z!]/i.test(r.text)) throw new Error("fetchRaw returned text without tags: it must return the raw HTML");
           return {
             status: r.status,
@@ -138,6 +141,7 @@ export function createAuditSources(opts: AuditSourcesOptions): AuditSources {
             ...(/html/i.test(r.contentType) ? homepageSignals(r.text, r.url, target.whatsapp) : {}),
           };
         }),
+        crawl ? datum("site.pages", site.toString(), async () => crawlSite(opts.fetchRaw, await home)) : null,
         datum("site.https-redirect", `http://${site.host}/`, async () => {
           const r = await opts.fetchRaw(`http://${site.host}/`, { maxBytes: 64_000 });
           return { status: r.status, finalUrl: r.url, redirectsToHttps: r.url.startsWith("https:") };

@@ -10,8 +10,9 @@ import { forbidden, notFound } from "../errors.js";
 import { idParams } from "./shared.js";
 
 const PAGE = 200;
-/** The only workflow a member may run or read: the AI drafts of the online presence guide. */
-export const MEMBER_WORKFLOW = "presence-fields";
+/** The only workflows a member may run or read: the AI drafts and the AI plan of the online presence guide. */
+export const MEMBER_WORKFLOWS = ["presence-fields", "presence-plan"];
+const memberMay = (workflowId: string) => MEMBER_WORKFLOWS.includes(workflowId);
 
 export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) => {
   app.addHook("onRequest", requireRole(...PRESENCE_ROLES));
@@ -21,7 +22,7 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
     const [job] = await getDb().select().from(jobs).where(eq(jobs.id, id));
     if (!job) throw notFound("Trabajo");
     assertTenant(auth, job.tenantId);
-    if (isMember(auth) && job.workflowId !== MEMBER_WORKFLOW) throw forbidden();
+    if (isMember(auth) && !memberMay(job.workflowId)) throw forbidden();
     return job;
   }
   /** Approving, retrying and cancelling belong to the marketing area. */
@@ -45,7 +46,7 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
     },
     async (req, reply) => {
       assertTenant(req.auth, req.body.tenantId);
-      if (isMember(req.auth) && req.body.workflowId !== MEMBER_WORKFLOW) throw forbidden();
+      if (isMember(req.auth) && !memberMay(req.body.workflowId)) throw forbidden();
       const allowUnreleased = req.body.allowUnreleased === true && isPlatformAdmin(req.auth);
       const job = await createJob(opts.deps(), { ...req.body, allowUnreleased, userId: req.auth.id });
       return reply.code(201).send(job);
@@ -64,7 +65,7 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
           and(
             tenantId ? eq(jobs.tenantId, tenantId) : undefined,
             req.query.status ? eq(jobs.status, req.query.status) : undefined,
-            isMember(req.auth) ? eq(jobs.workflowId, MEMBER_WORKFLOW) : undefined,
+            isMember(req.auth) ? inArray(jobs.workflowId, MEMBER_WORKFLOWS) : undefined,
           ),
         )
         .orderBy(desc(jobs.createdAt))

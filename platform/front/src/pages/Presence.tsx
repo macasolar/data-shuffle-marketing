@@ -2,13 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { api } from '../api/client.ts'
-import type { ChecklistFile, ChecklistProgress, ChecklistStatus, Job, PresenceFieldsOutput, ScanCheck } from '../api/types.ts'
+import type { ChecklistFile, ChecklistProgress, ChecklistStatus, Job, PresenceFieldsOutput, PresencePlanOutput, ScanCheck } from '../api/types.ts'
 import { devBrief, type Effort, effectiveStatus, effortOf, fitGuide, NETWORK_LABEL, type Network, profileSeen, profileText, PROFILE_ITEM, QUESTIONS, scanOf, startHere, type Verdict, WHY } from '../checklist/profile.ts'
 import { byItem, draftInput, isFile, itemHref, ITEMS, type Item, type Priority, savedData, type Section, tally } from '../checklist/data.ts'
 import { FileField, FileThumb } from '../checklist/FileField.tsx'
 import { SlotSpec } from '../checklist/SlotSpec.tsx'
 import { KIT_ITEM, KIT_SLOTS, kitProgress, parseColors } from '../checklist/kit.ts'
 import { Glyph, GroupIcon, Ring, SectionIcon } from '../checklist/icons.tsx'
+import { PlanPanel } from '../checklist/PlanPanel.tsx'
+import { addedOf, currentStage, type Plan, PLAN_WORKFLOW, readPlan } from '../checklist/plan.ts'
 import { FieldDrafts } from '../components/Outputs.tsx'
 import { fmtDate } from '../format.ts'
 import { useAction, useCurrent } from '../hooks.ts'
@@ -285,11 +287,15 @@ function Handoff({ item, effort, tenantId }: { item: Item; effort: Effort; tenan
   )
 }
 
-function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, open, lastDraft, hasContext, others, verdict, scan }: {
+function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, open, lastDraft, hasContext, others, verdict, scan, planWhy, onAddToPlan }: {
   section: Section
   item: Item
   verdict?: Verdict
   scan?: ScanCheck
+  /** Why the plan includes this task (empty for one added by hand). */
+  planWhy?: string
+  /** Set for a task outside the plan, shown because "show all" is on. */
+  onAddToPlan?: () => void
   row?: ChecklistProgress
   files: ChecklistFile[]
   kitValues: Record<string, string>
@@ -356,6 +362,7 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
               {scan.ok ? t.presence.scanOk : t.presence.scanBad}
             </span>
           )}
+          {onAddToPlan && <span className="hidden rounded-full border border-dashed border-line px-2 py-0.5 text-xs text-muted sm:inline">{t.presence.offPlan}</span>}
           {verdict && <span className="hidden font-mono text-xs text-muted md:inline">{t.presence.stage(verdict.stage)}</span>}
           {status === 'na' && <span className="rounded-full bg-line px-2 py-0.5 text-xs text-muted">{t.presence.na}</span>}
           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ring-1 ring-inset ${PRIORITY_TONE[item.priority]}`}>{t.presence.priority[item.priority]}</span>
@@ -365,6 +372,8 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
         <div className="space-y-6 border-t border-line px-4 py-5 text-sm leading-relaxed sm:px-6">
           {item.description && <p className="text-base leading-relaxed">{item.description[lang]}</p>}
           {scan && <p className={`text-sm ${scan.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{scan.ok ? t.presence.scanOk : t.presence.scanBad}: {scan.detail}</p>}
+          {planWhy && <p className="rounded-lg border-l-2 border-accent bg-accent/5 px-4 py-2 text-sm"><strong>{t.presence.planWhy}. </strong>{planWhy}</p>}
+          {onAddToPlan && <Button type="button" variant="secondary" onClick={onAddToPlan}>+ {t.presence.addToPlan}</Button>}
           {verdict?.level === 'lower' && verdict.why && <p className="text-xs text-muted">{t.presence.lowered(WHY[verdict.why][lang])}</p>}
           <Handoff item={item} effort={effortOf(section.id, item.id)} tenantId={tenantId} />
           {item.doAt?.length ? (
@@ -589,7 +598,7 @@ const Stat = ({ value, label }: { value: ReactNode; label: string }) => (
 )
 
 /** The business profile at a glance, what the website check found and the first tasks to do. */
-function ProfileCard({ guide, values, status }: { guide: Guide; values: Record<string, string>; status: (id: string) => ChecklistStatus }) {
+function ProfileCard({ guide, values, status, hasPlan }: { guide: Guide; values: Record<string, string>; status: (id: string) => ChecklistStatus; hasPlan: boolean }) {
   const { t, lang } = useT()
   const a = guide.answers
   const chips = QUESTIONS.flatMap((q) => {
@@ -617,7 +626,7 @@ function ProfileCard({ guide, values, status }: { guide: Guide; values: Record<s
     return v.level !== 'hidden' && status(i.id) === 'pending' ? [{ id: i.id, stage: v.stage, essential: i.priority === 'essential', index }] : []
   })
   return (
-    <section className={`${panel} grid gap-6 p-5 lg:grid-cols-2`} aria-labelledby="profile-title">
+    <section className={`${panel} grid gap-6 p-5 ${hasPlan ? '' : 'lg:grid-cols-2'}`} aria-labelledby="profile-title">
       <div>
         <div className="flex items-center gap-3">
           <h2 id="profile-title" className="text-lg font-semibold">{t.presence.profileTitle}</h2>
@@ -628,8 +637,19 @@ function ProfileCard({ guide, values, status }: { guide: Guide; values: Record<s
         </ul>
         <p className="mt-3 text-sm text-muted">{t.presence.profileHidden(hidden)}</p>
         {checks.length > 0 && <p className="mt-1 text-sm text-muted">{t.presence.scanSummary(checks.filter((c) => c.ok).length, checks.length)}</p>}
+        {values.pages && (
+          <details className="mt-2 text-sm">
+            <summary className="cursor-pointer text-muted">{t.presence.sitePages} ({values.pages.split('\n').length})</summary>
+            <ul className="mt-1 space-y-0.5 text-xs">
+              {values.pages.split('\n').map((line) => {
+                const [title, url] = line.split(' | ')
+                return <li key={line}><a href={url} target="_blank" rel="noreferrer" className="text-muted hover:text-ink hover:underline">{title}</a></li>
+              })}
+            </ul>
+          </details>
+        )}
       </div>
-      <div>
+      {!hasPlan && <div>
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-accent">{t.presence.startHere}</h3>
         <ol className="space-y-1.5 text-sm">
           {startHere(a, open).map((i) => (
@@ -639,23 +659,29 @@ function ProfileCard({ guide, values, status }: { guide: Guide; values: Record<s
             </li>
           ))}
         </ol>
-      </div>
+      </div>}
     </section>
   )
 }
 
 /** Overview: how to use the guide, progress per group and the business context. */
-function Overview({ tenantId, context, status, progress, files, guide }: {
+function Overview({ tenantId, context, status, progress, files, guide, plan, planJob }: {
   tenantId: string
   context: string
   status: (id: string) => ChecklistStatus
   progress: ChecklistProgress[]
   files: ChecklistFile[]
   guide: Guide
+  plan: Plan | null
+  planJob?: Job
 }) {
   const { t, lang } = useT()
+  const { tenantName } = useCurrent()
   const profile = progress.find((r) => r.itemId === PROFILE_ITEM)?.values
-  const all = tally(guide.sections.flatMap((s) => s.items), status)
+  // With a plan, the home counts only the plan's tasks: that is what this business needs.
+  const inScope = (i: Item) => !plan || plan.ids.has(i.id)
+  const all = tally(guide.sections.flatMap((s) => s.items).filter(inScope), status)
+  const stage = plan ? plan.stages[currentStage(plan, status)] : undefined
   const saved = progress.reduce((n, r) => n + Object.keys(r.values ?? {}).length, 0) + files.length
   return (
     <div className="space-y-8">
@@ -664,15 +690,19 @@ function Overview({ tenantId, context, status, progress, files, guide }: {
         <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-sky-400/10 blur-3xl" aria-hidden />
         <div className="relative flex flex-wrap items-center gap-8">
           <div className="min-w-64 flex-1">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-accent">{t.nav.presenceHome}</p>
-            <h1 className="text-3xl font-semibold sm:text-4xl">{t.nav.presence}</h1>
-            <p className="mt-3 max-w-2xl text-muted">{t.presence.intro}</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-accent">{t.presence.yourPresence}</p>
+            <h1 className="text-3xl font-semibold sm:text-4xl">{tenantName || t.nav.presence}</h1>
+            <p className="mt-3 max-w-2xl text-muted">{plan ? plan.priority || plan.summary : t.presence.intro}</p>
           </div>
           <Ring done={all.done} total={all.total} color="var(--color-accent)" label={t.nav.presence} size={132} />
         </div>
         <div className="relative mt-6 grid gap-3 sm:grid-cols-3">
-          <Stat value={`${all.done}/${all.total}`} label={t.presence.progress(all.done, all.total)} />
-          <Stat value={all.essentialLeft} label={t.presence.essentialLeft(all.essentialLeft)} />
+          <Stat value={`${all.done}/${all.total}`} label={plan ? t.presence.planProgress(all.done, all.total) : t.presence.progress(all.done, all.total)} />
+          {stage ? (
+            <Stat value={<span className="text-xl">{all.done === all.total ? t.presence.planDone : stage.title || t.presence.addedByYou}</span>} label={t.presence.stageNow} />
+          ) : (
+            <Stat value={all.essentialLeft} label={t.presence.essentialLeft(all.essentialLeft)} />
+          )}
           <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-bg/50 px-4 py-3">
             <div>
               <div className="font-display text-2xl font-semibold">{saved}</div>
@@ -687,24 +717,27 @@ function Overview({ tenantId, context, status, progress, files, guide }: {
         </div>
       </header>
 
-      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <PlanPanel tenantId={tenantId} guide={guide} status={status} plan={plan} job={planJob} />
+
+      {!plan && <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {t.presence.howTo.map((s, i) => (
           <li key={i} className={`${panel} flex gap-3 p-4 text-sm`}>
             <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/15 font-display font-semibold text-accent">{i + 1}</span>
             <span className="text-muted">{s}</span>
           </li>
         ))}
-      </ol>
+      </ol>}
 
-      <ProfileCard guide={guide} values={profile ?? {}} status={status} />
+      <ProfileCard guide={guide} values={profile ?? {}} status={status} hasPlan={!!plan} />
 
       <KitCard progress={progress} files={files} />
 
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label={t.presence.sectionsNav}>
         {PRESENCE_GROUPS.map((g, n) => {
           const color = GROUP_COLOR[g.id]
-          const secs = guide.sections.filter((s) => s.group === g.id)
-          const c = tally(secs.flatMap((s) => s.items), status)
+          const secs = guide.sections.filter((s) => s.group === g.id && s.items.some(inScope))
+          if (!secs.length) return null
+          const c = tally(secs.flatMap((s) => s.items).filter(inScope), status)
           return (
             <li key={g.id}>
               <Link
@@ -722,7 +755,7 @@ function Overview({ tenantId, context, status, progress, files, guide }: {
                 </div>
                 <ul className="mt-5 space-y-2.5 text-sm">
                   {secs.map((s) => {
-                    const sc = tally(s.items, status)
+                    const sc = tally(s.items.filter(inScope), status)
                     return (
                       <li key={s.id} className="flex items-center gap-3">
                         <SectionIcon id={s.id} group={g.id} size="h-7 w-7" />
@@ -750,16 +783,21 @@ export default function Presence() {
   const { group } = useParams()
   const current = PRESENCE_GROUPS.find((g) => g.id === group)
   const [filter, setFilter] = useState<Filter>('all')
+  const [showAll, setShowAll] = useState(false)
   // Bumped by "open all / close all" so every item remounts with the new default.
   const [openAll, setOpenAll] = useState({ open: false, key: 0 })
   const q = useQuery({ queryKey: ['checklist', tenantId], queryFn: () => api.checklist(tenantId), enabled: !!tenantId })
   const jobsQ = useQuery({
     queryKey: ['jobs', tenantId, 'presence'],
     queryFn: () => api.jobs({ tenantId }),
-    enabled: !!tenantId && !!current,
-    // A new draft only shows up here once the list refetches; poll while one is running.
-    refetchInterval: (query) => (query.state.data?.some((j) => j.workflowId === DRAFT_WORKFLOW && ACTIVE.includes(j.status)) ? 3_000 : false),
+    enabled: !!tenantId,
+    // A new draft or plan only shows up here once the list refetches; poll while one is running.
+    refetchInterval: (query) => (query.state.data?.some((j) => ACTIVE.includes(j.status)) ? 3_000 : false),
   })
+  // The plan is the latest presence-plan job that finished; a newer one still running shows as "preparing".
+  const planJob = jobsQ.data?.find((j) => j.workflowId === PLAN_WORKFLOW)
+  const okPlan = jobsQ.data?.find((j) => j.workflowId === PLAN_WORKFLOW && j.status === 'succeeded')
+  const planQ = useQuery({ queryKey: ['job', okPlan?.id], queryFn: () => api.job(okPlan!.id), enabled: !!okPlan })
   const saveProfile = useAction((values: Record<string, string>) => api.setChecklist(PROFILE_ITEM, { tenantId, values }))
   const { hash } = useLocation()
   // A link to a task (#id) opens it and scrolls to it once the page has rendered, also from another group.
@@ -774,7 +812,8 @@ export default function Presence() {
   if (group && !current) return <Navigate to="/presencia" replace />
   const title = current ? t.nav[current.label] : t.nav.presence
   if (!tenantId) return <Page title={title}><PickTenant /></Page>
-  if (q.isPending) return <Page title={title}><Loading /></Page>
+  // Waits for the plan too, so the page never flashes every task before narrowing to the plan.
+  if (q.isPending || jobsQ.isPending || (okPlan && planQ.isPending)) return <Page title={title}><Loading /></Page>
 
   const rows = byItem(q.data?.progress ?? [])
   const context = q.data?.context ?? ''
@@ -784,11 +823,13 @@ export default function Presence() {
   if (!q.error && !profileSeen(profile)) return <Navigate to="/presencia/perfil" replace />
   const autoHidden = (id: string) => guide.fit.get(id)?.level === 'hidden' && rows.get(id)?.status !== 'done'
   const status = effectiveStatus(guide.fit, (id) => rows.get(id)?.status)
+  const plan = readPlan(planQ.data?.steps.find((x) => x.stepId === 'write')?.output as PresencePlanOutput | undefined, addedOf(profile))
+  const inPlan = (id: string) => !plan || plan.ids.has(id)
   if (!current) {
     return (
       <section>
         <ErrorText error={q.error} />
-        <Overview tenantId={tenantId} context={context} status={status} progress={q.data?.progress ?? []} files={q.data?.files ?? []} guide={guide} />
+        <Overview tenantId={tenantId} context={context} status={status} progress={q.data?.progress ?? []} files={q.data?.files ?? []} guide={guide} plan={plan} planJob={planJob} />
       </section>
     )
   }
@@ -804,8 +845,14 @@ export default function Presence() {
   const prev = PRESENCE_GROUPS[index - 1]
   const next = PRESENCE_GROUPS[index + 1]
   const sections = guide.sections.filter((s) => s.group === current.id)
-  const sum = tally(sections.flatMap((s) => s.items), status)
+  // Without "show all", a page shows only the plan's tasks; the rest is one click away.
+  const scoped = (i: Item) => showAll || inPlan(i.id)
+  const sum = tally(sections.flatMap((s) => s.items).filter(scoped), status)
+  const offPlan = plan ? sections.flatMap((s) => s.items).filter((i) => !plan.ids.has(i.id) && !autoHidden(i.id)).length : 0
+  const planWhy = new Map(plan?.stages.flatMap((st) => st.tasks.map((x) => [x.id, x.why] as const)) ?? [])
+  const addToPlan = (id: string) => saveProfile.mutate({ ...profile, 'plan-add': [...addedOf(profile), id].join(',') })
   const shown = (i: Item) =>
+    scoped(i) &&
     !autoHidden(i.id) &&
     (filter === 'all' || (filter === 'essential' ? i.priority === 'essential' : filter === 'stage' ? guide.fit.get(i.id)?.stage === 1 : status(i.id) === 'pending'))
   const scan = scanOf(profile)
@@ -828,8 +875,8 @@ export default function Presence() {
           <Ring done={sum.done} total={sum.total} color={color} label={title} size={96} />
         </div>
         <nav className="relative mt-6 flex flex-wrap gap-2 text-sm" aria-label={t.presence.sectionsNav}>
-          {sections.map((s) => {
-            const c = tally(s.items, status)
+          {sections.filter((s) => s.items.some(scoped)).map((s) => {
+            const c = tally(s.items.filter(scoped), status)
             return (
               <a key={s.id} href={`#sec-${s.id}`} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/50 py-1 pl-1 pr-3 hover:border-[var(--g)]">
                 <SectionIcon id={s.id} group={current.id} size="h-6 w-6" />
@@ -863,6 +910,11 @@ export default function Presence() {
             </button>
           ))}
         </div>
+        {plan && offPlan > 0 && (
+          <button type="button" aria-pressed={showAll} onClick={() => setShowAll((v) => !v)} className="rounded-md border border-dashed border-line px-3 py-1 text-muted hover:border-[var(--g)] hover:text-ink">
+            {showAll ? t.presence.onlyPlan : t.presence.showAll(offPlan)}
+          </button>
+        )}
         <span className="ml-auto flex gap-2">
           <Button variant="secondary" onClick={() => setOpenAll((o) => ({ open: true, key: o.key + 1 }))}>{t.presence.expandAll}</Button>
           <Button variant="secondary" onClick={() => setOpenAll((o) => ({ open: false, key: o.key + 1 }))}>{t.presence.collapseAll}</Button>
@@ -872,8 +924,8 @@ export default function Presence() {
       {sections.map((s) => {
         const items = s.items.filter(shown)
         const hidden = s.items.filter((i) => autoHidden(i.id))
-        if (!items.length && !hidden.length) return null
-        const c = tally(s.items, status)
+        if (!items.length && (!hidden.length || !s.items.some(scoped))) return null
+        const c = tally(s.items.filter(scoped), status)
         return (
           <section key={s.id} id={`sec-${s.id}`} className={`${panel} scroll-mt-20 p-5 sm:p-6`} aria-labelledby={`sec-title-${s.id}`}>
             <div className="mb-5 flex flex-wrap items-start gap-4">
@@ -903,6 +955,8 @@ export default function Presence() {
                   hasContext={!!context.trim()}
                   others={() => [profileText(guide.answers), savedData(q.data?.progress ?? [], i.id)].filter(Boolean).join('\n')}
                   verdict={guide.fit.get(i.id)}
+                  planWhy={planWhy.get(i.id)}
+                  onAddToPlan={plan && !plan.ids.has(i.id) ? () => addToPlan(i.id) : undefined}
                   scan={scan?.checks[i.id]}
                 />
               ))}

@@ -53,6 +53,14 @@ export function qs(params: Record<string, string | number | undefined | null>) {
 const e = encodeURIComponent
 const post = <R>(path: string, body: unknown = {}) => request<R>(path, { method: 'POST', body })
 
+/** Browsers often leave the type of these empty; the API needs it to accept the file and read its text. */
+const DOC_TYPES: Record<string, string> = {
+  md: 'text/markdown', txt: 'text/plain', csv: 'text/csv', pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  odt: 'application/vnd.oasis.opendocument.text', odp: 'application/vnd.oasis.opendocument.presentation',
+}
+
 /** One function per route of the API table in docs/PLATFORM-BUILD.md. */
 export const api = {
   login: (body: { email: string; password: string }) => post<T.LoginResponse>('/auth/login', body),
@@ -103,11 +111,15 @@ export const api = {
   setChecklistContext: (tenantId: T.Id, context: string) => request<{ context: string }>('/checklist/context', { method: 'PUT', body: { tenantId, context } }),
   setChecklist: (itemId: string, body: T.SetChecklistBody) => request<T.ChecklistProgress>(`/checklist/${e(itemId)}`, { method: 'PUT', body }),
   uploadChecklistFile: (tenantId: T.Id, itemId: string, fieldId: string, file: File) =>
-    request<T.ChecklistFile>(`/checklist/${e(itemId)}/files/${e(fieldId)}${qs({ tenantId, name: file.name })}`, { method: 'POST', body: file }),
+    request<T.ChecklistFile>(`/checklist/${e(itemId)}/files/${e(fieldId)}${qs({ tenantId, name: file.name })}`, {
+      method: 'POST',
+      body: file.type ? file : new Blob([file], { type: DOC_TYPES[file.name.split('.').pop()?.toLowerCase() ?? ''] ?? '' }),
+    }),
   /** The file bytes, fetched with the session token (an <img src> could not send it). */
   checklistFile: (id: T.Id) => request<Blob>(`/checklist/files/${e(id)}`, { blob: true }),
   deleteChecklistFile: (id: T.Id) => request<void>(`/checklist/files/${e(id)}`, { method: 'DELETE' }),
   scanSite: (tenantId: T.Id, url: string) => post<T.ScanResult>('/checklist/scan', { tenantId, url }),
+  createPlan: (tenantId: T.Id, perfil: string, tareas: string) => post<T.Job>('/checklist/plan', { tenantId, perfil, tareas }),
   requestHelp: (tenantId: T.Id, itemId: string, note?: string) => post<void>('/checklist/help', { tenantId, itemId, note }),
   helpRequests: () => request<T.HelpRequest[]>('/admin/help-requests'),
 

@@ -4,7 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client.ts'
-import { fitGuide, NETWORK_LABEL, NETWORKS, PROFILE_ITEM, QUESTIONS, suggestedNetworks } from '../checklist/profile.ts'
+import type { ChecklistFile, ChecklistProgress } from '../api/types.ts'
+import { FileField } from '../checklist/FileField.tsx'
+import { prefillFromSite } from '../checklist/prefill.ts'
+import { usePlanRequest } from '../checklist/plan.ts'
+import { effectiveStatus, fitGuide, NETWORK_LABEL, type Network, NETWORKS, PROFILE_ITEM, QUESTIONS, suggestedNetworks } from '../checklist/profile.ts'
 import { Glyph } from '../checklist/icons.tsx'
 import { useAction, useCurrent } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
@@ -19,28 +23,80 @@ export default function PresenceProfile() {
   const q = useQuery({ queryKey: ['checklist', tenantId], queryFn: () => api.checklist(tenantId), enabled: !!tenantId })
   if (!tenantId) return <Page title={t.presence.profileTitle}><PickTenant /></Page>
   if (q.isPending) return <Page title={t.presence.profileTitle}><Loading /></Page>
-  const saved = q.data?.progress.find((r) => r.itemId === PROFILE_ITEM)?.values ?? {}
-  return <Wizard key={tenantId} tenantId={tenantId} saved={saved} lang={lang} />
+  const rows = q.data?.progress ?? []
+  const saved = rows.find((r) => r.itemId === PROFILE_ITEM)?.values ?? {}
+  const docs = (q.data?.files ?? []).filter((f) => f.itemId === PROFILE_ITEM && f.fieldId === DOCS_FIELD.id)
+  return <Wizard key={tenantId} tenantId={tenantId} saved={saved} rows={rows} lang={lang} context={q.data?.context ?? ''} docs={docs} />
 }
 
-function Wizard({ tenantId, saved, lang }: { tenantId: string; saved: Record<string, string>; lang: 'es' | 'en' }) {
+/** Documents about the business: the API reads their text for the AI. */
+const DOCS_FIELD = {
+  id: 'documentos',
+  label: { es: 'Documentos del negocio', en: 'Business documents' },
+  type: 'file' as const,
+  accept: '.pdf,.docx,.pptx,.odt,.odp,.txt,.md,.csv',
+  multiple: true,
+}
+
+/** What the API could read from each document. */
+function DocsRead({ docs }: { docs: ChecklistFile[] }) {
+  const { t } = useT()
+  if (!docs.length) return null
+  return (
+    <ul className="space-y-1 text-xs">
+      {docs.map((d) => (
+        <li key={d.id} className={d.chars ? 'text-emerald-300' : 'text-amber-300'}>
+          {d.name}: {d.chars ? t.presence.docChars(d.chars) : d.chars === 0 ? t.presence.docNoText : t.presence.docUnread}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Wizard({ tenantId, saved, rows, lang, context, docs }: {
+  tenantId: string
+  saved: Record<string, string>
+  rows: ChecklistProgress[]
+  lang: 'es' | 'en'
+  context: string
+  docs: ChecklistFile[]
+}) {
   const { t } = useT()
   const navigate = useNavigate()
   const [values, setValues] = useState<Record<string, string>>(saved)
   const [url, setUrl] = useState(saved.site ?? '')
   const [social, setSocial] = useState<string[]>([])
+  const [filled, setFilled] = useState<{ found: string[]; fields: number; tasks: number; pages: number } | null>(null)
   // -1 is the website, then the questions that apply to the answers so far, then networks, then the summary.
-  const [step, setStep] = useState(-1)
+  // -2 the website, -1 the business's own text and documents, then the questions.
+  const [step, setStep] = useState(-2)
+  const [notes, setNotes] = useState(context)
+  const saveNotes = useAction((text: string) => api.setChecklistContext(tenantId, text))
   const save = useAction((v: Record<string, string>) => api.setChecklist(PROFILE_ITEM, { tenantId, values: v }))
   const scan = useAction(async (u: string) => {
     const r = await api.scanSite(tenantId, u)
-    const { social: found, ...kept } = r
-    setSocial(found)
-    setValues((v) => ({ ...v, site: r.url, scan: JSON.stringify(kept) }))
-    setStep(0)
+    // Fields the site answers (profiles, phone, email, pages) go straight into the guide, empty ones only.
+    const { saves, fields } = prefillFromSite(r.url, r.found, rows)
+    await Promise.all(saves.map((x) => api.setChecklist(x.itemId, { tenantId, values: x.values })))
+    setSocial(r.social)
+    setFilled({
+      found: [...Object.keys(r.found.social).map((n) => NETWORK_LABEL[n as Network] ?? n), ...r.found.emails.slice(0, 1), ...r.found.phones.slice(0, 1)],
+      fields,
+      tasks: saves.length,
+      pages: r.found.pages.length,
+    })
+    setValues((v) => ({
+      ...v,
+      site: r.url,
+      scan: JSON.stringify({ url: r.url, checkedAt: r.checkedAt, checks: r.checks }),
+      pages: r.found.pages.map((p) => `${p.title || p.kind} | ${p.url}`).join('\n').slice(0, 4000),
+    }))
+    setStep(-1)
   })
 
-  const { answers } = fitGuide(values)
+  const guide = fitGuide(values)
+  const { answers } = guide
+  const planRequest = usePlanRequest(tenantId, guide, effectiveStatus(guide.fit, (id) => rows.find((r) => r.itemId === id)?.status))
   const questions = QUESTIONS.filter((x) => !x.when || x.when(answers))
   const total = questions.length + 1
   const netStep = questions.length
@@ -65,17 +121,17 @@ function Wizard({ tenantId, saved, lang }: { tenantId: string; saved: Record<str
   const header = (
     <div className="mb-6 space-y-3">
       <div className="flex items-center gap-3 text-xs text-muted">
-        <span className="font-mono">{step < 0 ? t.presence.siteQ : done ? t.presence.profileDone : t.presence.questionOf(step + 1, total)}</span>
+        <span className="font-mono">{step === -2 ? t.presence.siteQ : step === -1 ? t.presence.materialQ : done ? t.presence.profileDone : t.presence.questionOf(step + 1, total)}</span>
         {!done && <button type="button" className="ml-auto underline hover:text-ink" onClick={later}>{t.presence.later}</button>}
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-        <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${Math.round(((step + 1) / (total + 1)) * 100)}%` }} />
+        <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${Math.round(((step + 2) / (total + 2)) * 100)}%` }} />
       </div>
     </div>
   )
 
   let body
-  if (step < 0) {
+  if (step === -2) {
     body = (
       <form
         className="space-y-4"
@@ -103,7 +159,7 @@ function Wizard({ tenantId, saved, lang }: { tenantId: string; saved: Record<str
             onClick={() => {
               set('site', undefined)
               set('scan', undefined)
-              setStep(0)
+              setStep(-1)
             }}
           >
             {t.presence.noSite}
@@ -111,6 +167,32 @@ function Wizard({ tenantId, saved, lang }: { tenantId: string; saved: Record<str
         </div>
         <ErrorText error={scan.error} />
       </form>
+    )
+  } else if (step === -1) {
+    body = (
+      <div className="space-y-4">
+        <h2 className="text-2xl font-semibold">{t.presence.materialQ}</h2>
+        <p className="text-muted">{t.presence.materialHelp}</p>
+        <label className="sr-only" htmlFor="business-notes">{t.presence.materialQ}</label>
+        <textarea
+          id="business-notes"
+          className="min-h-40 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm placeholder:text-muted/60"
+          maxLength={30_000}
+          value={notes}
+          placeholder={t.presence.contextPlaceholder}
+          onChange={(e) => setNotes(e.target.value)}
+        />
+        <FileField field={DOCS_FIELD} files={docs} tenantId={tenantId} itemId={PROFILE_ITEM} label={DOCS_FIELD.label[lang]} />
+        <DocsRead docs={docs} />
+        <Button
+          type="button"
+          disabled={saveNotes.isPending}
+          onClick={() => (notes.trim() === context.trim() ? setStep(0) : saveNotes.mutate(notes.trim(), { onSuccess: () => setStep(0) }))}
+        >
+          {t.presence.next}
+        </Button>
+        <ErrorText error={saveNotes.error} />
+      </div>
     )
   } else if (step < netStep) {
     const question = questions[step]!
@@ -192,7 +274,14 @@ function Wizard({ tenantId, saved, lang }: { tenantId: string; saved: Record<str
           <li>{t.presence.profileHidden(hidden)}</li>
           <li>{t.presence.profileLowered(lowered)}</li>
         </ul>
-        <Link to="/presencia" className="inline-block rounded-lg bg-accent px-4 py-2 font-medium text-bg hover:opacity-90">{t.presence.goToGuide}</Link>
+        <p className="text-muted">{t.presence.createPlanHint}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" disabled={planRequest.isPending} onClick={() => planRequest.mutate(undefined, { onSuccess: () => navigate('/presencia') })}>
+            <span className="inline-flex items-center gap-2"><Glyph name="sparkle" className="h-4 w-4" />{t.presence.createPlan}</span>
+          </Button>
+          <Link to="/presencia" className="text-sm text-muted underline hover:text-ink">{t.presence.goToGuide}</Link>
+        </div>
+        <ErrorText error={planRequest.error} />
       </div>
     )
   }
@@ -200,11 +289,17 @@ function Wizard({ tenantId, saved, lang }: { tenantId: string; saved: Record<str
   return (
     <section className="mx-auto max-w-2xl">
       <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-accent">{t.presence.profileTitle}</p>
-      {step < 0 && <p className="mb-6 text-muted">{t.presence.profileIntro}</p>}
+      {step === -2 && <p className="mb-6 text-muted">{t.presence.profileIntro}</p>}
+      {filled && step === -1 && (
+        <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/5 px-4 py-3 text-sm">
+          {t.presence.siteRead(filled.pages)} {filled.found.length > 0 && <>{t.presence.siteFound(filled.found.join(', '))} </>}
+          {t.presence.siteFilled(filled.fields, filled.tasks)}
+        </p>
+      )}
       <div className={`${panel} p-6 sm:p-8`}>
         {header}
         {body}
-        {step >= 0 && !done && (
+        {step > -2 && !done && (
           <button type="button" className="mt-6 text-sm text-muted underline hover:text-ink" onClick={() => setStep(step - 1)}>← {t.presence.back}</button>
         )}
       </div>

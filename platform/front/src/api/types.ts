@@ -429,10 +429,27 @@ export type ChecklistProgress = {
   updatedAt: string
   updatedBy: string | null
 }
-export type ChecklistFile = { id: Id; itemId: string; fieldId: string; name: string; mime: string; size: number; createdAt: string }
+/** chars: characters of text the API read from a document (null: not read; 0: no text, e.g. a scanned PDF). */
+export type ChecklistFile = { id: Id; itemId: string; fieldId: string; name: string; mime: string; size: number; createdAt: string; chars?: number | null }
 export type ChecklistResponse = { context: string; progress: ChecklistProgress[]; files: ChecklistFile[] }
 export type SetChecklistBody = { tenantId: Id; status?: ChecklistStatus; note?: string | null; values?: Record<string, string> }
 
 /** POST /checklist/scan: what a quick look at the website says about some tasks. */
 export type ScanCheck = { ok: boolean; detail: string }
-export type ScanResult = { url: string; checkedAt: string; checks: Record<string, ScanCheck>; social: string[] }
+export type SiteFound = {
+  social: Record<string, { url: string; handle: string }>
+  emails: string[]
+  phones: string[]
+  whatsapp: string[]
+  ogImage?: string
+  pages: { url: string; kind: string; title: string }[]
+}
+export type ScanResult = { url: string; checkedAt: string; checks: Record<string, ScanCheck>; social: string[]; found: SiteFound }
+
+/** presence-plan job output: the tasks this business needs, in stages, each with the reason. */
+export type PresencePlanOutput = {
+  resumen: string
+  prioridad: string
+  etapas: { titulo: string; objetivo: string; tareas: { id: string; motivo: string }[] }[]
+  faltantes: { dato: string; motivo: string }[]
+}

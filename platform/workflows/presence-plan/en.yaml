@@ -1,0 +1,12 @@
+# English display text for the portal, every version. Not hashed: it sits outside the vN folders.
+title: Online presence plan
+description: >-
+  Reads everything known about the business (its profile, the context it
+  wrote, the text of its website and documents) and picks, from the guide's
+  task catalogue, the tasks this business needs, in stages, each with its
+  reason. What is left out stays in the guide, hidden until asked for.
+fields:
+  perfil: { label: Business profile (wizard answers) }
+  tareas: { label: "Catalogue of tasks that apply (id, section, task, priority, stage, status)" }
+  sitio: { label: Website text }
+  documentos: { label: Text of the uploaded documents }

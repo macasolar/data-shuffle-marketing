@@ -206,5 +206,6 @@ export interface AuditSources {
    * checked at connect time, timeouts, size caps). Everything returned is untrusted data.
    */
   /** quick: skips PageSpeed and the Business Profile hook, so it answers within a web request. */
-  collect(q: { tenantId: string; target: AuditTarget; quick?: boolean }): Promise<AuditDatum[]>;
+  /** crawl: adds "site.pages", the home page and its few most relevant subpages (connectors/audit/crawl.ts). */
+  collect(q: { tenantId: string; target: AuditTarget; quick?: boolean; crawl?: boolean }): Promise<AuditDatum[]>;
 }

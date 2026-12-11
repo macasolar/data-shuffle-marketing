@@ -424,6 +424,9 @@ export const checklistFiles = pgTable(
     path: text("path").notNull(),
     mime: text("mime").notNull(),
     size: integer("size").notNull(),
+    // Text read from a document at upload (media/extract.ts) for a later AI step: null when not a
+    // readable document or it could not be read, "" when it has no text (a scanned PDF).
+    text: text("text"),
     uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -444,6 +447,25 @@ export const helpRequests = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("dsm_help_requests_created").on(t.createdAt)],
+);
+
+// The text of a company's website, read without AI by the presence wizard's check (home page plus a few
+// relevant subpages). Replaced on every check; kept for a later AI step (profile, context, drafts).
+export const sitePages = pgTable(
+  "dsm_site_pages",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    headings: jsonb("headings").$type<string[]>().notNull().default([]),
+    text: text("text").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.url] })],
 );
 
 // Platform-wide switches (the global kill switch). Key "paused" -> true/false.

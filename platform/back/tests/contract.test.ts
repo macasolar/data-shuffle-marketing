@@ -318,16 +318,58 @@ describe("contract: back responses match the portal's types", () => {
     env.deps.audit = {
       collect: async (q) => {
         seen.push(q);
-        return [{ source: "dns.dmarc", data: { present: true, policy: "none" } }];
+        return [
+          { source: "dns.dmarc", data: { present: true, policy: "none" } },
+          {
+            source: "site.pages",
+            data: {
+              pages: [{ url: "https://laespiga.example/", kind: "home", title: "La Espiga", description: "", headings: [], text: "Pan" }],
+              social: { instagram: { url: "https://instagram.com/laespiga", handle: "laespiga" } },
+              emails: ["hola@laespiga.example"],
+              phones: [],
+              whatsapp: [],
+            },
+          },
+        ];
       },
     };
     const auth = { authorization: `Bearer ${token}` };
+    results.push([]); // the transaction that replaces the stored pages
     const res = await app.inject({ method: "POST", url: "/api/checklist/scan", payload: { tenantId: TENANT_A, url: "laespiga.example" }, headers: auth });
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json()).toMatchObject({ url: "https://laespiga.example/", checks: { dmarc: { ok: true } }, social: [] });
-    expect(seen[0]).toMatchObject({ quick: true, target: { site: "https://laespiga.example/" } });
+    expect(res.json()).toMatchObject({
+      url: "https://laespiga.example/",
+      checks: { dmarc: { ok: true } },
+      social: ["https://instagram.com/laespiga"],
+      found: { emails: ["hola@laespiga.example"], pages: [{ url: "https://laespiga.example/", kind: "home", title: "La Espiga" }] },
+    });
+    expect(JSON.stringify(res.json())).not.toContain('"text"');
+    expect(seen[0]).toMatchObject({ quick: true, crawl: true, target: { site: "https://laespiga.example/" } });
     const bad = await app.inject({ method: "POST", url: "/api/checklist/scan", payload: { tenantId: TENANT_A, url: "http://10.0.0.1/" }, headers: auth });
     expect(bad.statusCode).toBe(400);
+  });
+
+  test("POST /checklist/plan starts a presence-plan job with the website and document text added server-side", async () => {
+    // The real, released workflow: the job input must pass its fields.
+    const { loadVersion } = await import("../src/workflows/loader.js");
+    const real = new URL("../../workflows", import.meta.url).pathname;
+    env.deps.workflowsDir = real;
+    env.deps.loadWorkflow = (id, v) => loadVersion(real, id, v);
+    results.push(
+      [{ tenantId: TENANT_A, url: "https://laespiga.example/", kind: "home", title: "La Espiga", description: "Pan de masa madre", headings: ["Horario"], text: "Abrimos a las 6." }],
+      [{ name: "menu.pdf", text: "Pan integral 2.50" }],
+    );
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/checklist/plan",
+      payload: { tenantId: TENANT_A, perfil: "Perfil del negocio:\nlocal", tareas: "spf | Correo | SPF | essential | 1 | pending" },
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const job = res.json();
+    expect(job).toMatchObject({ workflowId: "presence-plan", workflowVersion: 1 });
+    expect(job.input.sitio).toBe("## La Espiga (https://laespiga.example/)\nPan de masa madre\n- Horario\nAbrimos a las 6.");
+    expect(job.input.documentos).toBe("## menu.pdf\nPan integral 2.50");
   });
 
   test("POST /checklist/help and GET /admin/help-requests", async () => {
@@ -451,6 +493,24 @@ describe("contract: back responses match the portal's types", () => {
       payload: Buffer.from("MZ"),
     });
     expect(exe.statusCode).toBe(415);
+
+    // Documents are accepted with their text read at upload; text/plain arrives as bytes, not as a string body.
+    results.push([{ id: "f3", itemId: "perfil-negocio", fieldId: "documentos", name: "notas.txt", mime: "text/plain", size: 5, createdAt: at, chars: 5 }]);
+    const txt = await app.inject({
+      method: "POST",
+      url: `/api/checklist/perfil-negocio/files/documentos?tenantId=${TENANT_A}&name=notas.txt`,
+      headers: { ...auth, "content-type": "text/plain; charset=utf-8" },
+      payload: Buffer.from("Hola."),
+    });
+    expect(txt.statusCode, txt.body).toBe(201);
+    expect(txt.json()).toMatchObject({ chars: 5 });
+    const doc = await app.inject({
+      method: "POST",
+      url: `/api/checklist/perfil-negocio/files/documentos?tenantId=${TENANT_A}&name=viejo.doc`,
+      headers: { ...auth, "content-type": "application/msword" },
+      payload: Buffer.from("x"),
+    });
+    expect(doc.statusCode).toBe(415);
 
     // Another tenant's file: the row says tenant B, so a tenant A user gets 403 and the bytes are never read.
     results.push([{ id: "f2", tenantId: "6f1c2a52-0000-4000-8000-000000000b0b", path: "x", name: "x", mime: "image/png" }]);

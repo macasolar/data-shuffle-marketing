@@ -1,0 +1,1 @@
+ALTER TABLE "dsm_checklist_files" ADD COLUMN "text" text;
