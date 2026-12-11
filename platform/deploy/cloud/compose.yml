@@ -23,6 +23,11 @@ services:
       # The host nginx overwrites X-Forwarded-For with the client IP; front appends its hop.
       TRUST_PROXY: "1"
       TZ: America/Panama
+      UPLOADS_DIR: /data/uploads
+    # Files uploaded in the online presence guide (logos, photos, documents). Lives on the host so a
+    # redeploy keeps them; owned by uid 1000 (the image's node user). Back it up with the database.
+    volumes:
+      - /opt/dsm/uploads:/data/uploads
 
   worker:
     <<: *common

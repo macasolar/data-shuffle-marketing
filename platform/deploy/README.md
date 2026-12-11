@@ -90,6 +90,10 @@ plugin and the host nginx are already there.
    sudo install -m 755 cloud/deploy.sh   /opt/dsm/deploy.sh
    sudo install -m 644 cloud/compose.yml /opt/dsm/compose.yml
    printf 'REGISTRY=ghcr.io/macasolar\nWEB_PORT=8320\n' | sudo tee /opt/dsm/.env
+   # Files uploaded in the presence guide; uid 1000 is the image's node user.
+   sudo install -d -m 700 -o 1000 -g 1000 /opt/dsm/uploads
+   # Until the real GCS key exists: an empty placeholder, or Docker creates a directory at that path.
+   sudo install -m 444 /dev/null /opt/dsm/gcs-writer.json
    ```
    Port 8320 taken? Pick another and use it in `WEB_PORT` and in the nginx site too.
    Copy `deploy.sh` and `compose.yml` again whenever they change here (the CI key cannot copy files).
@@ -137,20 +141,31 @@ plugin and the host nginx are already there.
 1. DNS: an `A` record `marketing.data-shuffle.com` → the VM's external IP.
 2. Host nginx site: copy `platform/deploy/cloud/nginx-site.conf` to `/etc/nginx/sites-available/dsm` and
    `sudo ln -s` it into `sites-enabled`.
-3. Certificate first (the 443 block needs it): comment out the 443 `server` block, then
+3. Certificate first (the 443 block needs it). As done for repcom: start with a port-80-only site, get the
+   certificate, then put the real site in place:
    ```sh
+   printf 'server {\n    listen 80;\n    server_name marketing.data-shuffle.com;\n}\n' | sudo tee /etc/nginx/sites-available/dsm
+   sudo ln -s /etc/nginx/sites-available/dsm /etc/nginx/sites-enabled/dsm
    sudo nginx -t && sudo systemctl reload nginx
    sudo certbot certonly --nginx -d marketing.data-shuffle.com
+   sudo cp cloud/nginx-site.conf /etc/nginx/sites-available/dsm
+   sudo nginx -t && sudo systemctl reload nginx
    ```
-   uncomment the 443 block, `sudo nginx -t && sudo systemctl reload nginx`.
 4. Optional while the platform is private: uncomment `auth_basic` in the site and create the file with
    `sudo htpasswd -c /etc/nginx/.htpasswd-dsm <user>` (package `apache2-utils`).
 
 ## 4. First deploy
 
 1. Run Actions → Platform deploy → Run workflow on `main`. Its CI run must be green.
-2. **Migrations are not run by the deploy yet** (see "Open items" below). Apply them before the first start.
-3. Open `https://marketing.data-shuffle.com`, log in with the admin from `back.env`.
+2. Migrations run by themselves: `back` applies them at start, under a lock (see "Open items").
+3. Create the first admin (once; it only inserts, so it never changes an existing user's password):
+   `cd /opt/dsm && sudo docker compose -p dsm run --rm back node dist/seed.js`
+4. Open `https://marketing.data-shuffle.com`, log in with the admin from `back.env`.
+
+Known from the repcom deploy: the VM is `apps.serviciostbernal.com` (use that name, not the IP, in
+`MARKETING_DEPLOY_HOST` and the known-hosts line); pushing `.github/workflows` needs `gh auth refresh -s workflow`;
+the very first GHCR push can fail with "denied" while the package is being created, and a re-run of the failed
+job fixes it.
 
 ## Day to day
 
@@ -160,6 +175,7 @@ plugin and the host nginx are already there.
 | Redeploy without new code | The same, or `sudo /opt/dsm/deploy.sh deploy <TAG from /opt/dsm/.env>` on the VM |
 | Logs | On the VM: `sudo docker compose -p dsm logs -f back` (JSON lines); also `worker`, `renderer` |
 | Status | `sudo docker compose -p dsm ps` and `curl -s 127.0.0.1:8320/api/health` |
+| Back up uploads | `/opt/dsm/uploads` holds the presence guide files; the database only has their names |
 
 ## Open items
 
