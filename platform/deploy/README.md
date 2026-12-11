@@ -159,7 +159,7 @@ plugin and the host nginx are already there.
 1. Run Actions → Platform deploy → Run workflow on `main`. Its CI run must be green.
 2. Migrations run by themselves: `back` applies them at start, under a lock (see "Open items").
 3. Create the first admin (once; it only inserts, so it never changes an existing user's password):
-   `cd /opt/dsm && sudo docker compose -p dsm run --rm back node dist/seed.js`
+   `sudo docker compose -p dsm -f /opt/dsm/compose.yml --project-directory /opt/dsm run --rm back node dist/seed.js` (`/opt/dsm` is root-only, so no `cd`)
 4. Open `https://dsm.data-shuffle.com`, log in with the admin from `back.env`.
 
 Known from the repcom deploy: the VM is `apps.serviciostbernal.com` (use that name, not the IP, in
