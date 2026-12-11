@@ -15,16 +15,17 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls the backend under /api; throws ApiError with the backend's {error: {code, message}}. */
-export async function request<R>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<R> {
+/** Calls the backend under /api; throws ApiError with the backend's {error: {code, message}}. A Blob body is sent raw, with its own type. */
+export async function request<R>(path: string, opts: { method?: string; body?: unknown; blob?: boolean } = {}): Promise<R> {
   const token = getToken()
+  const raw = opts.body instanceof Blob
   const res = await fetch(`/api${path}`, {
     method: opts.method ?? 'GET',
     headers: {
-      ...(opts.body !== undefined && { 'content-type': 'application/json' }),
+      ...(opts.body !== undefined && { 'content-type': raw ? (opts.body as Blob).type || 'application/octet-stream' : 'application/json' }),
       ...(token && { authorization: `Bearer ${token}` }),
     },
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    body: opts.body === undefined ? undefined : raw ? (opts.body as Blob) : JSON.stringify(opts.body),
   })
   if (res.status === 401 && token) {
     // Expired or revoked session: start over at login.
@@ -36,6 +37,7 @@ export async function request<R>(path: string, opts: { method?: string; body?: u
     throw new ApiError(res.status, data?.error?.code ?? 'http_error', data?.error?.message ?? `Error ${res.status}`)
   }
   if (res.status === 204) return undefined as R
+  if (opts.blob) return (await res.blob()) as R
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as R
 }
@@ -55,6 +57,10 @@ const post = <R>(path: string, body: unknown = {}) => request<R>(path, { method:
 export const api = {
   login: (body: { email: string; password: string }) => post<T.LoginResponse>('/auth/login', body),
   me: () => request<T.Me>('/me'),
+  createCompany: (name: string) => post<{ company: T.Company; token: string }>('/companies', { name }),
+  switchCompany: (id: T.Id) => post<{ token: string }>(`/companies/${e(id)}/switch`),
+  members: () => request<T.Member[]>('/admin/members'),
+  createMember: (body: { email: string; password: string }) => post<T.Member>('/admin/members', body),
   health: () => request<unknown>('/health'),
 
   tenants: () => request<T.Tenant[]>('/tenants'),
@@ -91,6 +97,15 @@ export const api = {
   createLead: (body: T.CreateLeadBody) => post<T.Lead>('/leads', body),
   updateLead: (id: T.Id, body: T.UpdateLeadBody) => request<T.Lead>(`/leads/${e(id)}`, { method: 'PATCH', body }),
   results: (q: { tenantId?: T.Id; from?: string; to?: string }) => request<T.ResultsResponse>(`/results${qs(q)}`),
+
+  checklist: (tenantId: T.Id) => request<T.ChecklistResponse>(`/checklist${qs({ tenantId })}`),
+  setChecklistContext: (tenantId: T.Id, context: string) => request<{ context: string }>('/checklist/context', { method: 'PUT', body: { tenantId, context } }),
+  setChecklist: (itemId: string, body: T.SetChecklistBody) => request<T.ChecklistProgress>(`/checklist/${e(itemId)}`, { method: 'PUT', body }),
+  uploadChecklistFile: (tenantId: T.Id, itemId: string, fieldId: string, file: File) =>
+    request<T.ChecklistFile>(`/checklist/${e(itemId)}/files/${e(fieldId)}${qs({ tenantId, name: file.name })}`, { method: 'POST', body: file }),
+  /** The file bytes, fetched with the session token (an <img src> could not send it). */
+  checklistFile: (id: T.Id) => request<Blob>(`/checklist/files/${e(id)}`, { blob: true }),
+  deleteChecklistFile: (id: T.Id) => request<void>(`/checklist/files/${e(id)}`, { method: 'DELETE' }),
 
   pause: (body: T.PauseBody) => post<unknown>('/admin/pause', body),
 }

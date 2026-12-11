@@ -39,6 +39,8 @@ const schema = z.object({
   PUBLIC_URL: optional,
   // Repo folder with the versioned workflows. Default: <repo>/workflows, next to back/.
   WORKFLOWS_DIR: blank(z.string().default(fileURLToPath(new URL("../../workflows/", import.meta.url)))),
+  // Files uploaded to the online-presence checklist (logos, photos, documents). Default: <repo>/platform/uploads, gitignored.
+  UPLOADS_DIR: blank(z.string().default(fileURLToPath(new URL("../../uploads/", import.meta.url)))),
   CODE_VERSION: blank(z.string().default("dev")),
   MAX_RUNNING_JOBS_PER_TENANT: blank(z.coerce.number().int().positive().default(2)),
   OVER_BUDGET_FACTOR: blank(z.coerce.number().positive().default(3)),

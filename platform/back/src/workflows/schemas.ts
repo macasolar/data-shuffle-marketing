@@ -112,6 +112,20 @@ export const AuditOutput = z.object({
   ),
 });
 
+// presence-fields: texts ready to paste into a profile field, gaps named instead of invented.
+export const PresenceFieldsOutput = z.object({
+  resumen: z.string(),
+  campos: z.array(
+    z.object({
+      campo: z.string(),
+      texto: z.string(),
+      limite: z.number().int().positive().nullable(), // max characters the guide gives, null when none
+      nota: z.string(),
+    }),
+  ),
+  faltantes: z.array(z.object({ dato: z.string(), motivo: z.string() })),
+});
+
 /** The closed set of schemas a workflow.yaml may reference by name. */
 export const OUTPUT_SCHEMAS = {
   SocialPostsOutput,
@@ -119,6 +133,7 @@ export const OUTPUT_SCHEMAS = {
   ReviewOutput,
   WeeklyPlanOutput,
   AuditOutput,
+  PresenceFieldsOutput,
 } as const;
 export type OutputSchemaName = keyof typeof OUTPUT_SCHEMAS;
 
@@ -128,6 +143,7 @@ export type ArticleOutput = z.infer<typeof ArticleOutput>;
 export type ReviewOutput = z.infer<typeof ReviewOutput>;
 export type WeeklyPlanOutput = z.infer<typeof WeeklyPlanOutput>;
 export type AuditOutput = z.infer<typeof AuditOutput>;
+export type PresenceFieldsOutput = z.infer<typeof PresenceFieldsOutput>;
 export type ClaimT = z.infer<typeof Claim>;
 
 // Input form fields: the portal renders a form from these.

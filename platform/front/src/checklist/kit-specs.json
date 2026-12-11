@@ -1,0 +1,988 @@
+{
+  "logo-primary": {
+    "description": {
+      "es": "La versión oficial y completa del logo (símbolo y nombre) sobre fondo claro. Se usa en la web, documentos, facturas, presentaciones y piezas impresas.",
+      "en": "The official, complete version of the logo (symbol and name) on a light background. Used on the website, documents, invoices, presentations and print."
+    },
+    "rules": {
+      "es": [
+        "Entrega un PNG con fondo transparente de al menos 2000 px de ancho y un SVG para web.",
+        "Para impresión usa el archivo vectorial (PDF, SVG o AI), nunca un PNG ampliado.",
+        "Deja alrededor un espacio libre igual a la altura de una letra del nombre como mínimo.",
+        "Tamaño mínimo recomendado: 120 px de ancho en pantalla y 25 mm en impresión.",
+        "Úsalo sobre fondos blancos o muy claros; para fondos oscuros usa la versión para fondo oscuro."
+      ],
+      "en": [
+        "Provide a transparent-background PNG at least 2000 px wide and an SVG for the web.",
+        "For print use the vector file (PDF, SVG or AI), never an enlarged PNG.",
+        "Leave clear space around it at least equal to the height of one letter of the name.",
+        "Recommended minimum size: 120 px wide on screen and 25 mm in print.",
+        "Use it on white or very light backgrounds; for dark backgrounds use the dark-background version."
+      ]
+    },
+    "sources": []
+  },
+  "logo-dark": {
+    "description": {
+      "es": "Versión del logo en blanco o en colores claros, pensada para fondos oscuros o fotos. Se usa en portadas, videos, pies de página oscuros y merchandising.",
+      "en": "A white or light-coloured version of the logo for dark backgrounds or photos. Used on covers, videos, dark footers and merchandise."
+    },
+    "rules": {
+      "es": [
+        "Entrega PNG transparente (mínimo 2000 px de ancho) y SVG, igual que el logo principal.",
+        "Comprueba que se lea bien: el contraste con el fondo debe ser claro a simple vista.",
+        "Sobre fotos, colócalo en una zona lisa o añade una capa oscura semitransparente detrás.",
+        "Mantén las mismas proporciones y espacio libre que el logo principal.",
+        "No uses el logo principal sobre fondo oscuro ni este sobre fondo claro."
+      ],
+      "en": [
+        "Provide a transparent PNG (at least 2000 px wide) and an SVG, same as the main logo.",
+        "Check legibility: the contrast with the background must be obvious at a glance.",
+        "On photos, place it over a plain area or add a semi-transparent dark layer behind it.",
+        "Keep the same proportions and clear space as the main logo.",
+        "Do not use the main logo on dark backgrounds or this one on light backgrounds."
+      ]
+    },
+    "sources": []
+  },
+  "logo-symbol": {
+    "description": {
+      "es": "El símbolo del logo solo, sin texto, en un formato cuadrado. Se usa como foto de perfil, icono de app, favicon y donde el espacio es pequeño o redondo.",
+      "en": "The logo symbol alone, without text, in a square format. Used as profile picture, app icon, favicon and wherever space is small or round."
+    },
+    "rules": {
+      "es": [
+        "Formato cuadrado 1:1; entrega PNG de 1080 x 1080 px como mínimo y un SVG.",
+        "Centra el símbolo y deja un margen de al menos 15 % por lado, porque muchas redes lo recortan en círculo.",
+        "Prepara una versión con fondo de color sólido (para perfiles) y otra transparente.",
+        "Revísalo reducido a 32 x 32 px: si los detalles se pierden, simplifícalo.",
+        "No pongas texto pequeño dentro del símbolo."
+      ],
+      "en": [
+        "Square 1:1 format; provide a PNG of at least 1080 x 1080 px and an SVG.",
+        "Centre the symbol and leave at least a 15% margin on each side, since many networks crop it to a circle.",
+        "Prepare one version on a solid colour background (for profiles) and one transparent.",
+        "Check it shrunk to 32 x 32 px: if details disappear, simplify it.",
+        "Do not put small text inside the symbol."
+      ]
+    },
+    "sources": []
+  },
+  "logo-vector": {
+    "description": {
+      "es": "Los archivos originales y editables del logo en formato vectorial. Se entregan a imprentas, diseñadores, rotulistas y proveedores de merchandising.",
+      "en": "The original, editable logo files in vector format. Given to printers, designers, sign makers and merchandise suppliers."
+    },
+    "rules": {
+      "es": [
+        "Guarda SVG (web), PDF o EPS (impresión) y el archivo fuente (AI, Figma o similar).",
+        "Convierte los textos a trazos (contornos) para que no dependan de la fuente instalada.",
+        "Incluye versiones en RGB para pantalla y en CMYK para impresión.",
+        "Nombra los archivos de forma clara, por ejemplo logo-principal-cmyk.pdf.",
+        "Guarda una copia en un lugar compartido y con respaldo."
+      ],
+      "en": [
+        "Keep SVG (web), PDF or EPS (print) and the source file (AI, Figma or similar).",
+        "Convert text to outlines so the files do not depend on an installed font.",
+        "Include RGB versions for screen and CMYK versions for print.",
+        "Name files clearly, for example logo-main-cmyk.pdf.",
+        "Store a copy in a shared, backed-up location."
+      ]
+    },
+    "sources": []
+  },
+  "favicon": {
+    "description": {
+      "es": "El icono pequeño que aparece en la pestaña del navegador, en marcadores y junto a tu sitio en los resultados de Google. Normalmente es el isotipo simplificado.",
+      "en": "The small icon shown in the browser tab, in bookmarks and next to your site in Google results. Usually the simplified symbol."
+    },
+    "rules": {
+      "es": [
+        "Debe ser cuadrado (1:1); Google exige al menos 8 x 8 px y recomienda más de 48 x 48 px.",
+        "Entrega un PNG o SVG de 512 x 512 px y un favicon.ico con 16, 32 y 48 px.",
+        "Google admite BMP, GIF, ICO, PNG, JPEG, PPM y TIFF.",
+        "Usa el símbolo sin texto y con buen contraste, que se reconozca a 16 x 16 px.",
+        "Debe representar tu marca; Google puede reemplazar un favicon inadecuado por uno genérico."
+      ],
+      "en": [
+        "It must be square (1:1); Google requires at least 8 x 8 px and recommends larger than 48 x 48 px.",
+        "Provide a 512 x 512 px PNG or SVG and a favicon.ico with 16, 32 and 48 px.",
+        "Google accepts BMP, GIF, ICO, PNG, JPEG, PPM and TIFF.",
+        "Use the symbol without text and with good contrast, recognisable at 16 x 16 px.",
+        "It must represent your brand; Google may replace an inappropriate favicon with a generic one."
+      ]
+    },
+    "sources": [
+      "https://developers.google.com/search/docs/appearance/favicon-in-search"
+    ]
+  },
+  "app-icon": {
+    "description": {
+      "es": "El icono que aparece cuando alguien guarda tu sitio web en la pantalla de inicio del teléfono (apple-touch-icon en iPhone y iPad).",
+      "en": "The icon shown when someone saves your website to their phone home screen (apple-touch-icon on iPhone and iPad)."
+    },
+    "rules": {
+      "es": [
+        "Tamaño recomendado: PNG cuadrado de 180 x 180 px (iPhone con pantalla Retina).",
+        "Nómbralo apple-touch-icon.png y colócalo en la raíz del sitio, o decláralo con <link rel=\"apple-touch-icon\">.",
+        "Usa fondo de color sólido, sin transparencia: iOS rellena lo transparente y redondea las esquinas.",
+        "No redondees tú las esquinas ni añadas sombras; el sistema lo hace.",
+        "Deja un margen alrededor del símbolo para que no quede pegado al borde."
+      ],
+      "en": [
+        "Recommended size: a square 180 x 180 px PNG (iPhone with Retina display).",
+        "Name it apple-touch-icon.png and place it at the site root, or declare it with <link rel=\"apple-touch-icon\">.",
+        "Use a solid colour background, no transparency: iOS fills transparent areas and rounds the corners.",
+        "Do not round the corners or add shadows yourself; the system does it.",
+        "Leave a margin around the symbol so it does not touch the edge."
+      ]
+    },
+    "sources": [
+      "https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html"
+    ]
+  },
+  "logo-usage": {
+    "description": {
+      "es": "Las reglas que todo el mundo (equipo, proveedores, aliados) debe seguir al usar el logo. Evitan que la marca se vea distinta en cada lugar.",
+      "en": "The rules everyone (team, suppliers, partners) must follow when using the logo. They keep the brand looking the same everywhere."
+    },
+    "rules": {
+      "es": [
+        "No lo estires, deformes, rotes ni cambies sus proporciones.",
+        "No cambies sus colores fuera de las versiones aprobadas.",
+        "No le añadas sombras, contornos, degradados ni efectos.",
+        "Respeta el espacio libre y el tamaño mínimo definidos.",
+        "No lo coloques sobre fondos recargados que dificulten leerlo.",
+        "Usa siempre los archivos oficiales, nunca una captura de pantalla."
+      ],
+      "en": [
+        "Do not stretch, distort, rotate or change its proportions.",
+        "Do not change its colours outside the approved versions.",
+        "Do not add shadows, outlines, gradients or effects.",
+        "Respect the defined clear space and minimum size.",
+        "Do not place it on busy backgrounds that make it hard to read.",
+        "Always use the official files, never a screenshot."
+      ]
+    },
+    "sources": []
+  },
+  "colors": {
+    "description": {
+      "es": "Los colores oficiales de la marca, con sus códigos exactos. Se usan en todo: web, redes, documentos, local e impresos.",
+      "en": "The brand's official colours with their exact codes. Used everywhere: website, social media, documents, premises and print."
+    },
+    "rules": {
+      "es": [
+        "Define de 1 a 3 colores principales y de 2 a 4 de apoyo o neutros.",
+        "Para cada color da HEX y RGB (pantalla) y CMYK (impresión); añade Pantone si imprimes mucho.",
+        "El texto debe tener un contraste de al menos 4,5:1 con su fondo (WCAG AA); 3:1 para texto grande.",
+        "Comprueba el contraste con un verificador antes de aprobar combinaciones.",
+        "Pide una prueba de color a la imprenta: el CMYK no se ve igual que en pantalla."
+      ],
+      "en": [
+        "Define 1 to 3 main colours and 2 to 4 supporting or neutral colours.",
+        "For each colour give HEX and RGB (screen) and CMYK (print); add Pantone if you print a lot.",
+        "Text must have a contrast of at least 4.5:1 against its background (WCAG AA); 3:1 for large text.",
+        "Check contrast with a checker before approving combinations.",
+        "Ask the printer for a colour proof: CMYK does not look the same as on screen."
+      ]
+    },
+    "sources": [
+      "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+    ]
+  },
+  "color-usage": {
+    "description": {
+      "es": "Cómo y en qué proporción se combinan los colores de la paleta. Ayuda a que cada pieza se vea de la marca sin parecer improvisada.",
+      "en": "How and in what proportion the palette colours are combined. Helps every piece look on-brand without seeming improvised."
+    },
+    "rules": {
+      "es": [
+        "Usa una proporción de referencia, por ejemplo 60 % neutro, 30 % color principal y 10 % acento.",
+        "Reserva el color de acento para botones, llamados a la acción y datos clave.",
+        "Indica qué color va para texto, cuál para fondos y cuál para enlaces.",
+        "Lista las combinaciones de texto y fondo aprobadas (contraste mínimo 4,5:1).",
+        "No uses colores que no estén en la paleta, salvo en fotos."
+      ],
+      "en": [
+        "Use a reference proportion, for example 60% neutral, 30% main colour and 10% accent.",
+        "Keep the accent colour for buttons, calls to action and key figures.",
+        "State which colour is for text, which for backgrounds and which for links.",
+        "List the approved text and background pairs (minimum contrast 4.5:1).",
+        "Do not use colours outside the palette, except in photos."
+      ]
+    },
+    "sources": [
+      "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+    ]
+  },
+  "font-heading": {
+    "description": {
+      "es": "La tipografía de títulos y frases destacadas. Da carácter a la marca en la web, redes, presentaciones e impresos.",
+      "en": "The typeface for headings and highlighted phrases. Gives the brand its character on the website, social media, presentations and print."
+    },
+    "rules": {
+      "es": [
+        "Confirma que la licencia cubre web, redes, impresión y app; las fuentes con licencia SIL Open Font License (como muchas de Google Fonts) son libres para uso comercial.",
+        "Define 1 o 2 pesos para títulos (por ejemplo, 600 y 700).",
+        "Indica una fuente de respaldo del sistema (por ejemplo, Arial o la sans-serif del sistema) para correos y documentos.",
+        "Comprueba que tenga todos los acentos, la ñ y los signos ¿ ¡ que necesitas.",
+        "No uses más de dos familias tipográficas en total."
+      ],
+      "en": [
+        "Confirm the licence covers web, social media, print and app; fonts under the SIL Open Font License (like many Google Fonts) are free for commercial use.",
+        "Define 1 or 2 weights for headings (for example 600 and 700).",
+        "Name a system fallback font (for example Arial or the system sans-serif) for emails and documents.",
+        "Check it includes all the accents and special characters your languages need.",
+        "Do not use more than two type families in total."
+      ]
+    },
+    "sources": [
+      "https://openfontlicense.org/"
+    ]
+  },
+  "font-body": {
+    "description": {
+      "es": "La tipografía para párrafos, descripciones y textos largos. Debe leerse con comodidad en pantalla pequeña y en papel.",
+      "en": "The typeface for paragraphs, descriptions and long text. It must be comfortable to read on small screens and on paper."
+    },
+    "rules": {
+      "es": [
+        "Elige una fuente muy legible; confirma la licencia para web e impresión.",
+        "Usa peso regular (400) para el texto y uno más grueso (600 o 700) para destacar.",
+        "En web, el texto principal no debería bajar de 16 px; en impresión, de 9 pt.",
+        "Interlineado recomendado entre 1,4 y 1,6 veces el tamaño de letra.",
+        "Define una fuente de respaldo del sistema para correos y documentos de oficina."
+      ],
+      "en": [
+        "Choose a highly legible font; confirm the licence for web and print.",
+        "Use regular weight (400) for text and a heavier one (600 or 700) for emphasis.",
+        "On the web, body text should not go below 16 px; in print, below 9 pt.",
+        "Recommended line height between 1.4 and 1.6 times the font size.",
+        "Define a system fallback font for emails and office documents."
+      ]
+    },
+    "sources": [
+      "https://openfontlicense.org/"
+    ]
+  },
+  "font-notes": {
+    "description": {
+      "es": "Notas prácticas sobre pesos, tamaños y licencias de las fuentes, para que cualquiera las use igual.",
+      "en": "Practical notes on font weights, sizes and licences, so everyone uses them the same way."
+    },
+    "rules": {
+      "es": [
+        "Escribe una escala de tamaños, por ejemplo: título 32 px, subtítulo 24 px, texto 16 px, nota 13 px.",
+        "Lista los pesos permitidos y para qué sirve cada uno.",
+        "Guarda el archivo o enlace de la licencia de cada fuente comprada.",
+        "Si una fuente es de pago, revisa si la licencia limita el número de equipos o de visitas web.",
+        "Instala las fuentes en los equipos de quien diseña o escribe las piezas."
+      ],
+      "en": [
+        "Write a size scale, for example: heading 32 px, subheading 24 px, body 16 px, note 13 px.",
+        "List the allowed weights and what each one is for.",
+        "Keep the licence file or link for each purchased font.",
+        "If a font is paid, check whether the licence limits the number of computers or web visits.",
+        "Install the fonts on the computers of whoever designs or writes the pieces."
+      ]
+    },
+    "sources": [
+      "https://openfontlicense.org/"
+    ]
+  },
+  "profile-picture": {
+    "description": {
+      "es": "La imagen de perfil que identifica a la marca en todas las redes y en Google. Suele ser el isotipo sobre fondo de color, y casi todas las redes la recortan en círculo.",
+      "en": "The profile image that identifies the brand on every network and on Google. Usually the symbol on a colour background, and almost every network crops it to a circle."
+    },
+    "rules": {
+      "es": [
+        "Prepara un solo PNG o JPG cuadrado de 800 x 800 px con el símbolo centrado y margen; sirve para todas las redes.",
+        "Facebook: se muestra a 176 x 176 px en computadora y 196 x 196 px en celular, recortada en círculo; sube 320 x 320 px o más.",
+        "LinkedIn (página): mínimo 268 x 268 px, recomendado 400 x 400 px, PNG o JPG de hasta 3 MB.",
+        "YouTube: se muestra a 98 x 98 px, JPG, PNG, GIF (no animado) o BMP de hasta 15 MB.",
+        "X: recomendado 400 x 400 px, JPG, PNG o GIF de hasta 2 MB.",
+        "Instagram y TikTok no publican un tamaño oficial; el cuadrado de 800 x 800 px funciona y se recorta en círculo.",
+        "Google Business Profile: JPG o PNG entre 10 KB y 5 MB, recomendado 720 x 720 px."
+      ],
+      "en": [
+        "Prepare one square PNG or JPG of 800 x 800 px with the symbol centred and a margin; it works for every network.",
+        "Facebook: shows at 176 x 176 px on computers and 196 x 196 px on phones, cropped to a circle; upload 320 x 320 px or larger.",
+        "LinkedIn (Page): minimum 268 x 268 px, recommended 400 x 400 px, PNG or JPG up to 3 MB.",
+        "YouTube: shows at 98 x 98 px, JPG, PNG, GIF (not animated) or BMP up to 15 MB.",
+        "X: recommended 400 x 400 px, JPG, PNG or GIF up to 2 MB.",
+        "Instagram and TikTok publish no official size; the 800 x 800 px square works and is cropped to a circle.",
+        "Google Business Profile: JPG or PNG between 10 KB and 5 MB, recommended 720 x 720 px."
+      ]
+    },
+    "sources": [
+      "https://www.facebook.com/help/125379114252045",
+      "https://www.linkedin.com/help/linkedin/answer/a563309",
+      "https://support.google.com/youtube/answer/10456525",
+      "https://help.x.com/en/managing-your-account/common-issues-when-uploading-profile-photo",
+      "https://support.google.com/business/answer/6103862"
+    ]
+  },
+  "social-default": {
+    "description": {
+      "es": "La imagen que aparece cuando alguien comparte un enlace de tu sitio en Facebook, LinkedIn, WhatsApp, X y otras apps (imagen Open Graph).",
+      "en": "The image shown when someone shares a link to your site on Facebook, LinkedIn, WhatsApp, X and other apps (Open Graph image)."
+    },
+    "rules": {
+      "es": [
+        "Tamaño recomendado: 1200 x 630 px, proporción 1,91:1.",
+        "Mínimo absoluto 200 x 200 px; para la vista grande, al menos 600 x 315 px.",
+        "El archivo no puede pasar de 8 MB; usa JPG o PNG, idealmente por debajo de 1 MB.",
+        "Mantén logo y texto en el centro: algunas apps la recortan a cuadrado o la muestran pequeña.",
+        "Declárala en la web con la etiqueta og:image y revísala con el depurador de compartir de Meta."
+      ],
+      "en": [
+        "Recommended size: 1200 x 630 px, 1.91:1 ratio.",
+        "Absolute minimum 200 x 200 px; for the large preview, at least 600 x 315 px.",
+        "The file must not exceed 8 MB; use JPG or PNG, ideally under 1 MB.",
+        "Keep the logo and text in the centre: some apps crop it to a square or show it small.",
+        "Declare it on the website with the og:image tag and check it with Meta's Sharing Debugger."
+      ]
+    },
+    "sources": [
+      "https://developers.facebook.com/docs/sharing/webmasters/images/"
+    ]
+  },
+  "cover-google": {
+    "description": {
+      "es": "La foto de portada de tu perfil de empresa en Google (Búsqueda y Maps). Es lo primero que ve quien busca tu negocio.",
+      "en": "The cover photo of your Google Business Profile (Search and Maps). It is the first thing people see when they look up your business."
+    },
+    "rules": {
+      "es": [
+        "Formato JPG o PNG, entre 10 KB y 5 MB.",
+        "Resolución recomendada 720 x 720 px, mínima 250 x 250 px; una foto horizontal de 1080 px o más da buen margen.",
+        "Muestra el negocio real, nítido y bien iluminado, sin filtros fuertes ni texto encima.",
+        "Google recorta según el dispositivo: deja lo importante en el centro.",
+        "Google puede mostrar otra foto si la portada es de baja calidad; revisa tu perfil después de subirla."
+      ],
+      "en": [
+        "JPG or PNG format, between 10 KB and 5 MB.",
+        "Recommended resolution 720 x 720 px, minimum 250 x 250 px; a landscape photo of 1080 px or more gives a good margin.",
+        "Show the real business, sharp and well lit, with no heavy filters or text on top.",
+        "Google crops depending on the device: keep what matters in the centre.",
+        "Google may show another photo if the cover is low quality; check your profile after uploading."
+      ]
+    },
+    "sources": [
+      "https://support.google.com/business/answer/6103862"
+    ]
+  },
+  "cover-facebook": {
+    "description": {
+      "es": "La imagen horizontal en la parte superior de tu página de Facebook. Se ve distinta en computadora y en celular.",
+      "en": "The landscape image at the top of your Facebook Page. It looks different on computers and on phones."
+    },
+    "rules": {
+      "es": [
+        "Mínimo 400 x 150 px.",
+        "Carga más rápido como JPG sRGB de 851 x 315 px y menos de 100 KB.",
+        "En computadora se muestra en proporción 16:9 y en celular en 2,4:1: deja texto y logo en la franja central.",
+        "La foto de perfil tapa unos 40 px de la portada; no pongas nada importante ahí.",
+        "Si lleva logo o texto, un PNG suele verse mejor."
+      ],
+      "en": [
+        "Minimum 400 x 150 px.",
+        "Loads fastest as an sRGB JPG of 851 x 315 px and under 100 KB.",
+        "On computers it shows at 16:9 and on phones at 2.4:1: keep text and logo in the central band.",
+        "The profile picture covers about 40 px of the cover; put nothing important there.",
+        "If it has a logo or text, a PNG usually looks better."
+      ]
+    },
+    "sources": [
+      "https://www.facebook.com/help/125379114252045"
+    ]
+  },
+  "cover-linkedin": {
+    "description": {
+      "es": "La imagen de portada de la página de empresa en LinkedIn. Refuerza a qué te dedicas ante clientes y candidatos.",
+      "en": "The cover image of the company Page on LinkedIn. Reinforces what you do for clients and candidates."
+    },
+    "rules": {
+      "es": [
+        "Tamaño mínimo y recomendado: 1512 x 256 px (LinkedIn actualizó esta medida; la antigua era 1128 x 191 px).",
+        "PNG o JPG de hasta 3 MB; LinkedIn sugiere JPG de alta resolución.",
+        "El logo de la página tapa la esquina inferior izquierda: deja esa zona libre.",
+        "En celular se recorta por los lados: centra el mensaje.",
+        "Usa poco texto, grande y legible."
+      ],
+      "en": [
+        "Minimum and recommended size: 1512 x 256 px (LinkedIn updated this size; the old one was 1128 x 191 px).",
+        "PNG or JPG up to 3 MB; LinkedIn suggests a high-resolution JPG.",
+        "The Page logo covers the lower left corner: keep that area clear.",
+        "On phones it is cropped at the sides: centre the message.",
+        "Use little text, large and legible."
+      ]
+    },
+    "sources": [
+      "https://www.linkedin.com/help/linkedin/answer/a563309"
+    ]
+  },
+  "cover-youtube": {
+    "description": {
+      "es": "El banner de tu canal de YouTube. Se ve en computadora, celular y TV, y cada uno muestra una parte distinta.",
+      "en": "Your YouTube channel banner. It shows on computers, phones and TVs, and each one shows a different part."
+    },
+    "rules": {
+      "es": [
+        "Tamaño recomendado 2560 x 1440 px (16:9), pensado para TV.",
+        "Mínimo 2048 x 1152 px.",
+        "Zona segura para texto y logo: 1235 x 338 px en el centro (a tamaño mínimo); fuera de ella se recorta en celular y computadora.",
+        "Tamaño máximo del archivo: 6 MB.",
+        "Usa JPG o PNG y revisa la vista previa de cada dispositivo antes de publicar."
+      ],
+      "en": [
+        "Recommended size 2560 x 1440 px (16:9), designed for TV.",
+        "Minimum 2048 x 1152 px.",
+        "Safe area for text and logo: 1235 x 338 px in the centre (at minimum size); outside it is cropped on phones and computers.",
+        "Maximum file size: 6 MB.",
+        "Use JPG or PNG and check each device preview before publishing."
+      ]
+    },
+    "sources": [
+      "https://support.google.com/youtube/answer/10456525"
+    ]
+  },
+  "cover-x": {
+    "description": {
+      "es": "La imagen de encabezado de tu perfil en X. Ocupa la parte superior y la foto de perfil se superpone en la esquina inferior izquierda.",
+      "en": "The header image of your X profile. It fills the top and the profile picture overlaps the lower left corner."
+    },
+    "rules": {
+      "es": [
+        "Tamaño recomendado: 1500 x 500 px (3:1).",
+        "Formatos JPG, PNG o GIF.",
+        "X recorta partes según el tamaño de pantalla y navegador: deja lo importante en el centro.",
+        "La foto de perfil tapa la esquina inferior izquierda; no pongas texto ahí.",
+        "Mantén el archivo liviano (por debajo de 2 MB recomendado) para que cargue rápido."
+      ],
+      "en": [
+        "Recommended size: 1500 x 500 px (3:1).",
+        "JPG, PNG or GIF formats.",
+        "X crops parts depending on screen size and browser: keep what matters in the centre.",
+        "The profile picture covers the lower left corner; put no text there.",
+        "Keep the file light (under 2 MB recommended) so it loads fast."
+      ]
+    },
+    "sources": [
+      "https://help.x.com/en/managing-your-account/common-issues-when-uploading-profile-photo"
+    ]
+  },
+  "cover-team": {
+    "description": {
+      "es": "Portadas de marca para los perfiles personales de LinkedIn del equipo. Hacen que cada persona represente a la empresa con la misma imagen.",
+      "en": "Branded covers for the team's personal LinkedIn profiles. They make each person represent the company with the same look."
+    },
+    "rules": {
+      "es": [
+        "Tamaño recomendado: 1584 x 396 px (4:1).",
+        "JPG o PNG de menos de 8 MB.",
+        "La foto de perfil tapa la parte inferior izquierda: coloca el mensaje a la derecha o al centro.",
+        "En celular se recorta por los lados: evita texto en los bordes.",
+        "Haz una plantilla común y, si quieres, una variante por área o rol."
+      ],
+      "en": [
+        "Recommended size: 1584 x 396 px (4:1).",
+        "JPG or PNG under 8 MB.",
+        "The profile picture covers the lower left: place the message on the right or centre.",
+        "On phones it is cropped at the sides: avoid text near the edges.",
+        "Make one shared template and, if you want, a variant per area or role."
+      ]
+    },
+    "sources": [
+      "https://www.linkedin.com/help/linkedin/answer/a568217"
+    ]
+  },
+  "highlight-covers": {
+    "description": {
+      "es": "Los iconos redondos de las historias destacadas en tu perfil de Instagram. Ordenan temas como servicios, clientes o preguntas frecuentes.",
+      "en": "The round icons of the story highlights on your Instagram profile. They organise topics like services, clients or FAQs."
+    },
+    "rules": {
+      "es": [
+        "Instagram no publica un tamaño oficial; lo habitual es diseñar en 1080 x 1920 px (9:16) como una historia.",
+        "El icono se muestra en un círculo pequeño: centra el dibujo en un área de unos 400 x 400 px.",
+        "Usa un icono simple y los colores de la paleta, igual en todas.",
+        "No pongas texto dentro del icono: el nombre de la destacada ya aparece debajo.",
+        "Exporta en PNG o JPG."
+      ],
+      "en": [
+        "Instagram publishes no official size; the usual practice is to design at 1080 x 1920 px (9:16) like a story.",
+        "The icon shows in a small circle: centre the drawing in an area of about 400 x 400 px.",
+        "Use a simple icon and the palette colours, the same across all of them.",
+        "Do not put text inside the icon: the highlight name already appears below.",
+        "Export as PNG or JPG."
+      ]
+    },
+    "sources": []
+  },
+  "photos": {
+    "description": {
+      "es": "Fotos reales del negocio: el trabajo, los productos, el espacio y los clientes (con permiso). Se usan en Google, redes, web y anuncios.",
+      "en": "Real photos of the business: the work, products, space and customers (with permission). Used on Google, social media, the website and ads."
+    },
+    "rules": {
+      "es": [
+        "Toma fotos de al menos 1080 px en el lado corto; mejor en la resolución máxima de la cámara.",
+        "Para Google Business Profile: JPG o PNG, 10 KB a 5 MB, recomendado 720 x 720 px, mínimo 250 x 250 px.",
+        "Fotos nítidas, bien iluminadas y sin filtros fuertes; deben mostrar el negocio como es.",
+        "Ten versiones horizontales, cuadradas y verticales (4:5 y 9:16) para cada red.",
+        "Pide permiso por escrito a toda persona reconocible."
+      ],
+      "en": [
+        "Take photos at least 1080 px on the short side; better at the camera's full resolution.",
+        "For Google Business Profile: JPG or PNG, 10 KB to 5 MB, recommended 720 x 720 px, minimum 250 x 250 px.",
+        "Sharp, well lit photos without heavy filters; they must show the business as it is.",
+        "Have landscape, square and portrait (4:5 and 9:16) versions for each network.",
+        "Get written permission from every recognisable person."
+      ]
+    },
+    "sources": [
+      "https://support.google.com/business/answer/6103862"
+    ]
+  },
+  "photo-storefront": {
+    "description": {
+      "es": "Foto de la fachada o la entrada del negocio. Ayuda a que los clientes te reconozcan al llegar y Google la usa en tu perfil.",
+      "en": "A photo of the business front or entrance. Helps customers recognise you when they arrive, and Google uses it on your profile."
+    },
+    "rules": {
+      "es": [
+        "Tómala de día, de frente y desde donde la vería un cliente que llega.",
+        "Que se vean el letrero y la puerta de entrada.",
+        "Formato JPG o PNG, entre 10 KB y 5 MB, recomendado 720 x 720 px o más.",
+        "Sin personas reconocibles ni placas de autos legibles.",
+        "Actualízala si cambia la fachada o el letrero."
+      ],
+      "en": [
+        "Take it in daylight, from the front, from where an arriving customer would see it.",
+        "Make sure the sign and the entrance door are visible.",
+        "JPG or PNG format, between 10 KB and 5 MB, recommended 720 x 720 px or more.",
+        "No recognisable people or readable licence plates.",
+        "Update it if the front or sign changes."
+      ]
+    },
+    "sources": [
+      "https://support.google.com/business/answer/6103862"
+    ]
+  },
+  "photos-team": {
+    "description": {
+      "es": "Retratos y fotos de grupo del equipo. Se usan en la web, en perfiles personales y en publicaciones que muestran quién está detrás de la marca.",
+      "en": "Portraits and group photos of the team. Used on the website, personal profiles and posts that show who is behind the brand."
+    },
+    "rules": {
+      "es": [
+        "Mismo fondo, luz y encuadre para todos los retratos.",
+        "Retrato cuadrado de al menos 800 x 800 px con la cara centrada (se recortará en círculo).",
+        "Guarda también una versión horizontal y una vertical por persona.",
+        "Pide consentimiento escrito para usar cada foto y respeta si alguien lo retira.",
+        "Actualízalas cuando cambie el equipo o la imagen de alguien."
+      ],
+      "en": [
+        "Same background, light and framing for every portrait.",
+        "Square portrait of at least 800 x 800 px with the face centred (it will be cropped to a circle).",
+        "Also keep a landscape and a portrait version per person.",
+        "Get written consent to use each photo and respect it if someone withdraws it.",
+        "Update them when the team or someone's appearance changes."
+      ]
+    },
+    "sources": []
+  },
+  "videos": {
+    "description": {
+      "es": "Videos de la marca: reels, historias, videos para Google y YouTube. Muestran el trabajo, el equipo y los resultados en movimiento.",
+      "en": "Brand videos: reels, stories, videos for Google and YouTube. They show the work, the team and the results in motion."
+    },
+    "rules": {
+      "es": [
+        "Vertical 9:16 (1080 x 1920 px recomendado) para Reels, TikTok, Historias y Shorts; Instagram acepta de 1,91:1 a 9:16, mínimo 720 px y 30 FPS.",
+        "Horizontal 16:9 (1920 x 1080 px) para YouTube y la web.",
+        "Google Business Profile: hasta 30 segundos, hasta 75 MB y 720p o más.",
+        "Exporta en MP4 (H.264) con sonido AAC.",
+        "Deja libres los bordes superior e inferior en verticales: ahí van los botones y el texto de la app.",
+        "Agrega subtítulos: mucha gente ve los videos sin sonido."
+      ],
+      "en": [
+        "Portrait 9:16 (1080 x 1920 px recommended) for Reels, TikTok, Stories and Shorts; Instagram accepts 1.91:1 to 9:16, minimum 720 px and 30 FPS.",
+        "Landscape 16:9 (1920 x 1080 px) for YouTube and the website.",
+        "Google Business Profile: up to 30 seconds, up to 75 MB and 720p or higher.",
+        "Export as MP4 (H.264) with AAC audio.",
+        "Keep the top and bottom edges clear in portrait videos: the app's buttons and text go there.",
+        "Add subtitles: many people watch videos without sound."
+      ]
+    },
+    "sources": [
+      "https://help.instagram.com/1038071743007909/",
+      "https://support.google.com/business/answer/6103862",
+      "https://ads.tiktok.com/help/article/video-ads-specifications"
+    ]
+  },
+  "photo-style": {
+    "description": {
+      "es": "La guía visual para que todas las fotos parezcan de la misma marca: luz, color, encuadre y temas.",
+      "en": "The visual guide that makes every photo look like the same brand: light, colour, framing and subjects."
+    },
+    "rules": {
+      "es": [
+        "Define el tipo de luz (natural, cálida, de estudio) y úsala siempre.",
+        "Elige un mismo tratamiento de color o un solo filtro suave para todas.",
+        "Prefiere personas reales trabajando a fotos de banco de imágenes.",
+        "Indica qué temas sí se fotografían y cuáles no.",
+        "Guarda 3 a 5 fotos de ejemplo como referencia para quien fotografíe."
+      ],
+      "en": [
+        "Define the type of light (natural, warm, studio) and always use it.",
+        "Choose one colour treatment or a single soft filter for all photos.",
+        "Prefer real people at work over stock photos.",
+        "State which subjects are photographed and which are not.",
+        "Keep 3 to 5 sample photos as a reference for whoever takes pictures."
+      ]
+    },
+    "sources": []
+  },
+  "qr-reviews": {
+    "description": {
+      "es": "Código QR que lleva directo a dejar una reseña en tu perfil de Google. Se pone en mostrador, facturas, empaques o tarjetas.",
+      "en": "A QR code that goes straight to leaving a review on your Google profile. Placed on the counter, invoices, packaging or cards."
+    },
+    "rules": {
+      "es": [
+        "Genera el enlace o QR de reseñas desde tu perfil de empresa en Google.",
+        "Imprime el QR de al menos 2 x 2 cm, con margen blanco alrededor y alto contraste.",
+        "Pruébalo con varios teléfonos antes de imprimir.",
+        "No ofrezcas descuentos ni regalos a cambio de reseñas: Google lo prohíbe.",
+        "Acompáñalo de una frase corta, por ejemplo: Cuéntanos cómo te fue."
+      ],
+      "en": [
+        "Get the review link or QR from your Google Business Profile.",
+        "Print the QR at least 2 x 2 cm, with a white margin around it and high contrast.",
+        "Test it with several phones before printing.",
+        "Do not offer discounts or gifts in exchange for reviews: Google prohibits it.",
+        "Add a short line, for example: Tell us how it went."
+      ]
+    },
+    "sources": [
+      "https://support.google.com/business/answer/3474122"
+    ]
+  },
+  "qr-whatsapp": {
+    "description": {
+      "es": "Código QR que abre un chat de WhatsApp con el negocio. Se usa en local, volantes, vehículos y tarjetas.",
+      "en": "A QR code that opens a WhatsApp chat with the business. Used on the premises, flyers, vehicles and cards."
+    },
+    "rules": {
+      "es": [
+        "Usa el enlace https://wa.me/ seguido del número en formato internacional completo.",
+        "Escribe el número sin +, ceros iniciales, paréntesis ni guiones.",
+        "Puedes añadir un mensaje inicial con ?text= y el texto codificado para URL.",
+        "Imprime el QR de al menos 2 x 2 cm, con margen blanco y alto contraste.",
+        "Pruébalo antes de imprimir y revisa que el número sea el que atiende clientes."
+      ],
+      "en": [
+        "Use the link https://wa.me/ followed by the number in full international format.",
+        "Write the number without +, leading zeros, brackets or dashes.",
+        "You can add an opening message with ?text= and URL-encoded text.",
+        "Print the QR at least 2 x 2 cm, with a white margin and high contrast.",
+        "Test it before printing and check that the number is the one that serves customers."
+      ]
+    },
+    "sources": [
+      "https://faq.whatsapp.com/5913398998672934"
+    ]
+  },
+  "tagline": {
+    "description": {
+      "es": "Una frase corta que resume qué haces y para quién. Va junto al logo, en la bio de redes y como eslogan de la página de LinkedIn.",
+      "en": "A short phrase that sums up what you do and for whom. It goes next to the logo, in social bios and as the LinkedIn Page tagline."
+    },
+    "rules": {
+      "es": [
+        "Que se entienda en menos de 5 segundos, idealmente menos de 10 palabras.",
+        "Si la usas como eslogan de LinkedIn, no puede pasar de 120 caracteres.",
+        "Habla del beneficio para el cliente, no de ti.",
+        "Evita palabras vacías como líder, el mejor o de calidad.",
+        "Usa siempre la misma versión en todas las redes."
+      ],
+      "en": [
+        "It should be understood in under 5 seconds, ideally under 10 words.",
+        "If you use it as the LinkedIn tagline, it cannot exceed 120 characters.",
+        "Talk about the benefit to the customer, not about yourself.",
+        "Avoid empty words like leader, the best or quality.",
+        "Always use the same version across networks."
+      ]
+    },
+    "sources": [
+      "https://www.linkedin.com/learning/growing-your-business-with-linkedin-pages-22873022/creating-your-tagline"
+    ]
+  },
+  "personality": {
+    "description": {
+      "es": "De 3 a 5 adjetivos que describen cómo es la marca si fuera una persona. Guían cómo se escribe y cómo se ven las piezas.",
+      "en": "3 to 5 adjectives that describe the brand as if it were a person. They guide how pieces are written and how they look."
+    },
+    "rules": {
+      "es": [
+        "Elige entre 3 y 5 adjetivos, ni más ni menos.",
+        "Para cada uno escribe qué significa y qué no (por ejemplo: cercana, pero no informal en exceso).",
+        "Que sean verdad hoy, no aspiraciones.",
+        "Evita adjetivos que cualquier negocio diría, como profesional o de calidad.",
+        "Revisa cada pieza preguntando si suena a esos adjetivos."
+      ],
+      "en": [
+        "Choose between 3 and 5 adjectives, no more, no fewer.",
+        "For each, write what it means and what it does not (for example: friendly, but not too casual).",
+        "They should be true today, not aspirations.",
+        "Avoid adjectives any business would claim, like professional or quality.",
+        "Check each piece by asking whether it sounds like those adjectives."
+      ]
+    },
+    "sources": []
+  },
+  "tone": {
+    "description": {
+      "es": "Cómo suena la marca al escribir y hablar, y cómo se adapta según la red y la situación.",
+      "en": "How the brand sounds when writing and speaking, and how it adapts to the network and the situation."
+    },
+    "rules": {
+      "es": [
+        "Define el tono base en una frase (por ejemplo: claro, cercano y seguro).",
+        "Indica cómo varía: más profesional en LinkedIn, más relajado en Instagram y TikTok.",
+        "Para quejas y problemas, usa un tono calmado y de solución, nunca irónico.",
+        "Frases cortas, una idea por frase, voz activa.",
+        "Lee el texto en voz alta: si no lo dirías así, reescríbelo."
+      ],
+      "en": [
+        "Define the base tone in one sentence (for example: clear, friendly and confident).",
+        "State how it varies: more professional on LinkedIn, more relaxed on Instagram and TikTok.",
+        "For complaints and problems, use a calm, solution-focused tone, never ironic.",
+        "Short sentences, one idea per sentence, active voice.",
+        "Read the text aloud: if you would not say it that way, rewrite it."
+      ]
+    },
+    "sources": []
+  },
+  "address": {
+    "description": {
+      "es": "La forma de dirigirse al cliente (tú, usted, vos, nombre de pila) en redes, correos y atención.",
+      "en": "How customers are addressed (informal or formal you, first name) on social media, email and support."
+    },
+    "rules": {
+      "es": [
+        "Elige una forma (tú, usted o vos) según tu país y tu público, y úsala en todas partes.",
+        "No mezcles formas dentro de una misma pieza.",
+        "Si alguien te escribe de usted, puedes responder de usted aunque tu norma sea tú.",
+        "Indica si usas el nombre de pila del cliente en respuestas y correos.",
+        "Usa lenguaje inclusivo sin complicar la lectura."
+      ],
+      "en": [
+        "Pick one form of address (informal or formal) for your country and audience, and use it everywhere.",
+        "Do not mix forms within the same piece.",
+        "If someone writes to you formally, you may reply formally even if your norm is informal.",
+        "State whether you use the customer's first name in replies and emails.",
+        "Use inclusive language without making the text harder to read."
+      ]
+    },
+    "sources": []
+  },
+  "emoji": {
+    "description": {
+      "es": "Cuándo y cuántos emojis usa la marca, y cuáles. Evita que cada persona los use a su manera.",
+      "en": "When the brand uses emojis, how many, and which ones. Prevents each person from using them their own way."
+    },
+    "rules": {
+      "es": [
+        "Define un máximo por publicación, por ejemplo de 0 a 3.",
+        "Haz una lista corta de emojis permitidos que encajen con la marca.",
+        "Nunca uses un emoji en lugar de una palabra importante.",
+        "Evita emojis en LinkedIn, correos formales y respuestas a quejas, salvo que tu marca sea muy informal.",
+        "Revisa qué significa un emoji en tu país antes de usarlo."
+      ],
+      "en": [
+        "Set a maximum per post, for example 0 to 3.",
+        "Make a short list of allowed emojis that fit the brand.",
+        "Never use an emoji in place of an important word.",
+        "Avoid emojis on LinkedIn, in formal emails and in replies to complaints, unless your brand is very informal.",
+        "Check what an emoji means in your country before using it."
+      ]
+    },
+    "sources": []
+  },
+  "words-use": {
+    "description": {
+      "es": "Palabras y expresiones propias de la marca que conviene repetir. Hacen que se reconozca cómo escribe.",
+      "en": "The brand's own words and expressions worth repeating. They make its writing recognisable."
+    },
+    "rules": {
+      "es": [
+        "Lista de 10 a 20 palabras o expresiones, con un ejemplo de uso cada una.",
+        "Incluye cómo nombras tus servicios y productos, siempre igual.",
+        "Prefiere palabras que usa tu cliente a la jerga técnica.",
+        "Indica cómo se escribe el nombre de la marca (mayúsculas, espacios, guiones).",
+        "Revisa la lista cada pocos meses."
+      ],
+      "en": [
+        "List 10 to 20 words or expressions, each with a usage example.",
+        "Include how you name your services and products, always the same way.",
+        "Prefer the words your customers use over technical jargon.",
+        "State how the brand name is written (capitals, spaces, hyphens).",
+        "Review the list every few months."
+      ]
+    },
+    "sources": []
+  },
+  "words-avoid": {
+    "description": {
+      "es": "Palabras y expresiones que la marca no usa porque suenan falsas, confusas u ofensivas, o porque no son ciertas.",
+      "en": "Words and expressions the brand does not use because they sound fake, confusing or offensive, or are not true."
+    },
+    "rules": {
+      "es": [
+        "Lista cada palabra prohibida con su alternativa.",
+        "Evita superlativos que no puedas demostrar (el mejor, número uno, garantizado).",
+        "Evita jerga técnica sin explicar y siglas que el cliente no conoce.",
+        "Evita palabras con doble sentido en los países donde vendes.",
+        "Evita términos que puedan discriminar o excluir a alguien."
+      ],
+      "en": [
+        "List each banned word with its alternative.",
+        "Avoid superlatives you cannot prove (the best, number one, guaranteed).",
+        "Avoid unexplained technical jargon and acronyms the customer does not know.",
+        "Avoid words with double meanings in the countries where you sell.",
+        "Avoid terms that could discriminate against or exclude anyone."
+      ]
+    },
+    "sources": []
+  },
+  "sample-phrases": {
+    "description": {
+      "es": "Frases modelo listas para usar: saludos, llamados a la acción, respuestas frecuentes y cierres. Sirven de guía para quien escribe.",
+      "en": "Ready-to-use model phrases: greetings, calls to action, frequent replies and sign-offs. A guide for whoever writes."
+    },
+    "rules": {
+      "es": [
+        "Incluye al menos un ejemplo de saludo, llamado a la acción, respuesta a pregunta, respuesta a queja y despedida.",
+        "Escríbelas con el tono y la forma de trato definidos.",
+        "Que sean cortas, de una o dos frases.",
+        "Pon al lado un ejemplo de cómo no se dice.",
+        "Actualízalas con las preguntas reales que recibes."
+      ],
+      "en": [
+        "Include at least one example each of greeting, call to action, answer to a question, reply to a complaint and sign-off.",
+        "Write them in the defined tone and form of address.",
+        "Keep them short, one or two sentences.",
+        "Add an example of how not to say it next to each.",
+        "Update them with the real questions you receive."
+      ]
+    },
+    "sources": []
+  },
+  "hashtags": {
+    "description": {
+      "es": "Los hashtags propios de la marca y los del sector que se usan con frecuencia. Ayudan a agrupar contenido y a que te encuentren.",
+      "en": "The brand's own hashtags and the industry ones used often. They help group content and help people find you."
+    },
+    "rules": {
+      "es": [
+        "Ten 1 o 2 hashtags de marca, cortos y fáciles de escribir.",
+        "Instagram limita desde finales de 2025 a 5 hashtags por publicación o reel; usa entre 3 y 5 relevantes.",
+        "En LinkedIn y X, de 1 a 3 hashtags bastan.",
+        "Usa mayúscula al inicio de cada palabra (#MiMarca) para que se lean mejor y los lectores de pantalla los pronuncien bien.",
+        "Busca el hashtag antes de usarlo para comprobar que no tenga otro significado."
+      ],
+      "en": [
+        "Have 1 or 2 brand hashtags, short and easy to type.",
+        "Since late 2025 Instagram limits posts and reels to 5 hashtags; use 3 to 5 relevant ones.",
+        "On LinkedIn and X, 1 to 3 hashtags are enough.",
+        "Capitalise each word (#MyBrand) so they read better and screen readers say them correctly.",
+        "Search the hashtag before using it to check it has no other meaning."
+      ]
+    },
+    "sources": [
+      "https://www.socialmediatoday.com/news/instagram-implements-new-limits-on-hashtag-use/808309/"
+    ]
+  },
+  "dos": {
+    "description": {
+      "es": "Lo que la marca hace siempre, en cualquier pieza y canal. Es la lista de control antes de publicar.",
+      "en": "What the brand always does, in every piece and channel. It is the checklist before publishing."
+    },
+    "rules": {
+      "es": [
+        "Revisa ortografía y datos antes de publicar.",
+        "Usa los archivos oficiales de logo, colores y fuentes.",
+        "Incluye un llamado a la acción claro y un medio de contacto.",
+        "Pide permiso antes de mostrar a clientes o personas.",
+        "Responde comentarios y mensajes en un plazo definido (por ejemplo, 24 horas hábiles).",
+        "Agrega texto alternativo a las imágenes cuando la red lo permita."
+      ],
+      "en": [
+        "Check spelling and facts before publishing.",
+        "Use the official logo, colour and font files.",
+        "Include a clear call to action and a contact method.",
+        "Ask permission before showing customers or people.",
+        "Reply to comments and messages within a set time (for example, 24 business hours).",
+        "Add alt text to images when the network allows it."
+      ]
+    },
+    "sources": []
+  },
+  "donts": {
+    "description": {
+      "es": "Lo que la marca nunca hace, para proteger su reputación y evitar problemas legales.",
+      "en": "What the brand never does, to protect its reputation and avoid legal trouble."
+    },
+    "rules": {
+      "es": [
+        "Nunca prometas resultados o precios que no puedas cumplir.",
+        "Nunca uses imágenes, música o fuentes sin licencia.",
+        "Nunca publiques datos personales de clientes.",
+        "Nunca discutas en público con un cliente; lleva el caso a mensaje privado.",
+        "Nunca ofrezcas regalos a cambio de reseñas.",
+        "Nunca hables mal de la competencia."
+      ],
+      "en": [
+        "Never promise results or prices you cannot deliver.",
+        "Never use images, music or fonts without a licence.",
+        "Never publish customers' personal data.",
+        "Never argue with a customer in public; move it to a private message.",
+        "Never offer gifts in exchange for reviews.",
+        "Never speak badly of competitors."
+      ]
+    },
+    "sources": [
+      "https://support.google.com/business/answer/3474122"
+    ]
+  },
+  "legal-mentions": {
+    "description": {
+      "es": "Los textos legales que deben aparecer en ciertas piezas: datos de la empresa, condiciones de promociones, avisos de privacidad o de publicidad.",
+      "en": "The legal texts that must appear on certain pieces: company details, promotion terms, privacy or advertising notices."
+    },
+    "rules": {
+      "es": [
+        "Revisa con un abogado o contador qué exige la ley de tu país.",
+        "Incluye razón social y número de registro donde lo exija la ley (web, facturas, contratos).",
+        "En promociones y sorteos, indica vigencia, condiciones y bases, y cumple las reglas de cada red.",
+        "Marca el contenido pagado o patrocinado con la herramienta de la red.",
+        "Enlaza tu política de privacidad donde recojas datos personales.",
+        "Ten aquí el texto exacto para copiar y pegar."
+      ],
+      "en": [
+        "Check with a lawyer or accountant what your country's law requires.",
+        "Include the legal name and registration number where the law requires it (website, invoices, contracts).",
+        "For promotions and giveaways, state the dates, conditions and rules, and follow each network's rules.",
+        "Label paid or sponsored content with the network's tool.",
+        "Link your privacy policy wherever you collect personal data.",
+        "Keep the exact text here, ready to copy and paste."
+      ]
+    },
+    "sources": []
+  }
+}

@@ -22,7 +22,8 @@ const usd = (name: string) => numeric(name, { precision: 14, scale: 6, mode: "nu
 const inList = (col: unknown, values: readonly string[]) =>
   sql`${col} in (${sql.raw(values.map((v) => `'${v}'`).join(","))})`;
 
-export const ROLES = ["platform_admin", "tenant_admin", "reviewer"] as const;
+// member: an online-presence user who owns companies through dsm_memberships, with no single tenant.
+export const ROLES = ["platform_admin", "tenant_admin", "reviewer", "member"] as const;
 export const JOB_STATUSES = [
   "queued",
   "running",
@@ -41,6 +42,7 @@ export const ARTIFACT_KINDS = ["social_post", "article", "image", "audit", "plan
 export const ARTIFACT_STATUSES = ["pending", "sending", "scheduled", "proposed", "failed", "needs_attention"] as const;
 export const LEAD_CHANNELS = ["whatsapp", "form", "call", "audit", "other"] as const;
 export const LEAD_STATUSES = ["new", "talking", "won", "lost"] as const;
+export const CHECKLIST_STATUSES = ["pending", "done", "na"] as const;
 
 export type Role = (typeof ROLES)[number];
 export type JobStatus = (typeof JOB_STATUSES)[number];
@@ -99,9 +101,23 @@ export const users = pgTable(
   },
   (t) => [
     check("dsm_users_role", inList(t.role, ROLES)),
-    // Only a platform admin has no tenant.
-    check("dsm_users_tenant", sql`(${t.role} = 'platform_admin') = (${t.tenantId} is null)`),
+    // Only a platform admin or a member has no tenant (a member's companies are in dsm_memberships).
+    check("dsm_users_tenant", sql`(${t.role} in ('platform_admin', 'member')) = (${t.tenantId} is null)`),
   ],
+);
+
+export const memberships = pgTable(
+  "dsm_memberships",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.tenantId] })],
 );
 
 export const tenantWorkflows = pgTable(
@@ -373,6 +389,45 @@ export const leads = pgTable(
     index("dsm_leads_tenant").on(t.tenantId, t.createdAt),
     index("dsm_leads_artifact").on(t.artifactId),
   ],
+);
+
+// Progress on the online-presence checklist. The items themselves live in the portal
+// (front/src/checklist/); itemId is their stable id, so a renamed item keeps its progress.
+export const checklistProgress = pgTable(
+  "dsm_checklist_progress",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    itemId: text("item_id").notNull(),
+    status: text("status").$type<(typeof CHECKLIST_STATUSES)[number]>().notNull().default("pending"),
+    note: text("note"),
+    // The task's saved data, by field id from the portal's sections.json; reused by later drafts.
+    values: jsonb("values").$type<Record<string, string>>().notNull().default({}),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.itemId] }), check("dsm_checklist_status", inList(t.status, CHECKLIST_STATUSES))],
+);
+
+/** A file uploaded to a checklist field (logo, photo, document). Bytes on disk under UPLOADS_DIR at `path`. */
+export const checklistFiles = pgTable(
+  "dsm_checklist_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    itemId: text("item_id").notNull(),
+    fieldId: text("field_id").notNull(),
+    name: text("name").notNull(),
+    path: text("path").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("dsm_checklist_files_item").on(t.tenantId, t.itemId)],
 );
 
 // Platform-wide switches (the global kill switch). Key "paused" -> true/false.

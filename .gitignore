@@ -29,3 +29,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 runs/
+
+# Files uploaded to the presence checklist: client data, kept on this disk only
+platform/uploads/

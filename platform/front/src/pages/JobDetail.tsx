@@ -4,13 +4,12 @@ import { api } from '../api/client.ts'
 import type { JobDetail as Detail, JobStep } from '../api/types.ts'
 import ApprovalPanel from '../components/ApprovalPanel.tsx'
 import { Output } from '../components/Outputs.tsx'
-import { approvalTarget, outputKind } from '../logic.ts'
+import { approvalTarget, outputKind, ACTIVE } from '../logic.ts'
 import { CANCELLABLE, fmtDate, fmtDuration, fmtInt, fmtUsd, RETRYABLE } from '../format.ts'
 import { useT } from '../i18n.tsx'
 import { useAction } from '../hooks.ts'
 import { Button, Card, Empty, ErrorText, Loading, Page, Status, Table } from '../ui.tsx'
 
-const ACTIVE = ['queued', 'running', 'waiting_budget']
 
 const duration = (s: JobStep) => (s.startedAt && s.finishedAt ? Date.parse(s.finishedAt) - Date.parse(s.startedAt) : null)
 

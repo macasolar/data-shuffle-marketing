@@ -1,0 +1,32 @@
+id: presence-fields
+version: 1
+title: Textos para configurar la presencia digital
+description: >-
+  Redacta los textos que pide una tarea de la guía de presencia digital
+  (descripciones, biografías, eslóganes, categorías, respuestas tipo) con el
+  contexto del negocio y sus hechos confirmados, respetando el límite de
+  caracteres de cada campo y diciendo qué dato falta en vez de inventarlo.
+input:
+  fields:
+    - { name: item, label: Tarea de la guía (id), type: text, required: true }
+    - { name: seccion, label: Sección, type: text }
+    - { name: tarea, label: Tarea, type: text, required: true }
+    - { name: campos, label: Campos a redactar, type: textarea, required: true }
+    - { name: pasos, label: Pasos de la tarea, type: textarea }
+    - { name: notas, label: Notas e indicaciones, type: textarea }
+steps:
+  - id: facts
+    kind: kb-retrieve
+    query: "{{input.tarea}} {{input.campos}} nombre dirección teléfono horario servicios descripción"
+    limit: 30
+  - id: write
+    kind: llm
+    system: prompts/sistema.md
+    prompt: prompts/escribir.md
+    output: PresenceFieldsOutput
+    model: default-writer
+    max_output_tokens: 8000
+  - id: checks
+    kind: check
+    target: write
+    checks: [em-dash, banned-phrases]

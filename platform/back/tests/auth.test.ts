@@ -10,6 +10,8 @@ import { makeDeps, TENANT_A, TENANT_B } from "./fakes.js";
 const admin: AuthUser = { id: "u0", email: "a@x", role: "platform_admin", tenantId: null };
 const tadmin: AuthUser = { id: "u1", email: "t@x", role: "tenant_admin", tenantId: TENANT_A };
 const reviewer: AuthUser = { id: "u2", email: "r@x", role: "reviewer", tenantId: TENANT_A };
+const member: AuthUser = { id: "u3", email: "m@x", role: "member", tenantId: TENANT_A };
+const newMember: AuthUser = { id: "u4", email: "n@x", role: "member", tenantId: null };
 
 let app: FastifyInstance;
 const tokens: Record<string, string> = {};
@@ -18,7 +20,8 @@ beforeAll(async () => {
   process.env.NODE_ENV = "test";
   app = await buildApp({ deps: () => makeDeps().deps, jwtSecret: "test-secret-not-real" });
   await app.ready();
-  for (const u of [admin, tadmin, reviewer]) tokens[u.role] = app.jwt.sign(u);
+  for (const u of [admin, tadmin, reviewer, member]) tokens[u.role] = app.jwt.sign(u);
+  tokens.newMember = app.jwt.sign(newMember);
 });
 afterAll(() => app.close());
 
@@ -32,6 +35,13 @@ describe("guards", () => {
     expect(() => tenantScope(reviewer, TENANT_B)).toThrow();
     expect(tenantScope(admin)).toBeNull();
     expect(tenantScope(admin, TENANT_B)).toBe(TENANT_B);
+  });
+
+  test("a member without a company is in no tenant at all, never in all of them", () => {
+    expect(() => tenantScope(newMember)).toThrow();
+    expect(() => assertTenant(newMember, TENANT_A)).toThrow();
+    expect(tenantScope(member)).toBe(TENANT_A);
+    expect(() => tenantScope(member, TENANT_B)).toThrow();
   });
 
   test("tenant admin rights stay inside the tenant; reviewers have none", () => {
@@ -63,6 +73,19 @@ describe("guards", () => {
 });
 
 describe("routes", () => {
+  test("a member reaches only the online presence: no marketing route, no other workflow, no admin", async () => {
+    for (const url of ["/api/costs", "/api/leads", "/api/workflows", "/api/results", "/api/kb/proposals", "/api/tenants", `/api/tenants/${TENANT_A}/users`, "/api/admin/members", "/api/live"]) {
+      expect((await call("GET", url, "member")).statusCode, url).toBe(403);
+    }
+    expect((await call("POST", "/api/jobs", "member", { tenantId: TENANT_A, workflowId: "social-post", input: {} })).statusCode).toBe(403);
+    expect((await call("POST", "/api/jobs", "member", { tenantId: TENANT_B, workflowId: "presence-fields", input: {} })).statusCode).toBe(403);
+    expect((await call("POST", "/api/admin/members", "member", { email: "x@y.com", password: "una-clave-larga" })).statusCode).toBe(403);
+    // Not before it has a company, and other roles cannot create companies.
+    expect((await call("GET", "/api/jobs", "newMember")).statusCode).toBe(403);
+    expect((await call("GET", `/api/checklist?tenantId=${TENANT_A}`, "newMember")).statusCode).toBe(403);
+    expect((await call("POST", "/api/companies", "reviewer", { name: "Otra" })).statusCode).toBe(403);
+  });
+
   test("no token or a bad token is 401 with the error shape", async () => {
     const r = await call("GET", "/api/jobs");
     expect(r.statusCode).toBe(401);
@@ -72,13 +95,15 @@ describe("routes", () => {
   });
 
   test("tenant users cannot read or write another tenant", async () => {
-    for (const url of [`/api/jobs?tenantId=${TENANT_B}`, `/api/costs?tenantId=${TENANT_B}`, `/api/leads?tenantId=${TENANT_B}`, `/api/results?tenantId=${TENANT_B}`, `/api/kb/proposals?tenantId=${TENANT_B}`, `/api/workflows?tenantId=${TENANT_B}`]) {
+    for (const url of [`/api/jobs?tenantId=${TENANT_B}`, `/api/costs?tenantId=${TENANT_B}`, `/api/leads?tenantId=${TENANT_B}`, `/api/checklist?tenantId=${TENANT_B}`, `/api/results?tenantId=${TENANT_B}`, `/api/kb/proposals?tenantId=${TENANT_B}`, `/api/workflows?tenantId=${TENANT_B}`]) {
       const r = await call("GET", url, "reviewer");
       expect(r.statusCode, url).toBe(403);
       expect(r.json().error.code).toBe("forbidden");
     }
     expect((await call("POST", "/api/jobs", "tenant_admin", { tenantId: TENANT_B, workflowId: "social", input: {} })).statusCode).toBe(403);
     expect((await call("POST", "/api/leads", "reviewer", { tenantId: TENANT_B, channel: "whatsapp", contact: "x" })).statusCode).toBe(403);
+    expect((await call("PUT", "/api/checklist/context", "tenant_admin", { tenantId: TENANT_B, context: "x" })).statusCode).toBe(403);
+    expect((await call("PUT", "/api/checklist/dominio-propio", "reviewer", { tenantId: TENANT_B, status: "done" })).statusCode).toBe(403);
     expect((await call("GET", `/api/tenants/${TENANT_B}/users`, "tenant_admin")).statusCode).toBe(403);
     expect((await call("PUT", `/api/tenants/${TENANT_A}/workflows/social`, "reviewer", { activeVersion: 1, enabled: true })).statusCode).toBe(403);
   });

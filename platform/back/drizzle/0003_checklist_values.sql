@@ -1,0 +1,1 @@
+ALTER TABLE "dsm_checklist_progress" ADD COLUMN "values" jsonb DEFAULT '{}'::jsonb NOT NULL;

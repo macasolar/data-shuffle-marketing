@@ -7,7 +7,8 @@
 
 export type Id = string
 
-export type Role = 'platform_admin' | 'tenant_admin' | 'reviewer'
+/** member: an online presence user; owns companies and sees only the presence area. */
+export type Role = 'platform_admin' | 'tenant_admin' | 'reviewer' | 'member'
 
 export type User = {
   id: Id
@@ -36,7 +37,12 @@ export type Tenant = {
 }
 
 /** GET /me. assumed: the user plus its tenant (null for the platform admin). */
-export type Me = { user: User; tenant: Tenant | null }
+export type Me = { user: User; tenant: Tenant | null; companies?: Company[] }
+
+/** A member's company (a tenant, as the member sees it). */
+export type Company = { id: Id; name: string }
+/** GET /admin/members. */
+export type Member = User & { companies: Company[] }
 
 export type LoginResponse = { token: string; user: User }
 
@@ -275,6 +281,12 @@ export type WeeklyPlanOutput = {
   slots: { date: string; network: string; pillar: string; topic: string; source: string; workflowId: string }[]
 }
 
+export type PresenceFieldsOutput = {
+  resumen: string
+  campos: { campo: string; texto: string; limite: number | null; nota: string }[]
+  faltantes: { dato: string; motivo: string }[]
+}
+
 export type AuditOutput = {
   score: number
   summary: string
@@ -403,3 +415,16 @@ export type PauseBody = { tenantId?: Id; paused: boolean }
 
 /** Every error body: {error: {code, message}}. */
 export type ApiErrorBody = { error: { code: string; message: string } }
+
+export type ChecklistStatus = 'pending' | 'done' | 'na'
+export type ChecklistProgress = {
+  itemId: string
+  status: ChecklistStatus
+  note: string | null
+  values: Record<string, string>
+  updatedAt: string
+  updatedBy: string | null
+}
+export type ChecklistFile = { id: Id; itemId: string; fieldId: string; name: string; mime: string; size: number; createdAt: string }
+export type ChecklistResponse = { context: string; progress: ChecklistProgress[]; files: ChecklistFile[] }
+export type SetChecklistBody = { tenantId: Id; status?: ChecklistStatus; note?: string | null; values?: Record<string, string> }

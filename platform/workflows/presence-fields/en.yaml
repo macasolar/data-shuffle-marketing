@@ -1,0 +1,16 @@
+# English display text for the portal, every version. Not hashed: it sits outside the vN folders.
+title: Texts to set up the online presence
+description: >-
+  Drafts the texts an online-presence guide task asks for (descriptions,
+  bios, taglines, categories, reply templates) from the business context and
+  its confirmed facts, within each field's character limit, naming any
+  missing fact instead of inventing it.
+fields:
+  item: { label: Guide task (id) }
+  seccion: { label: Section }
+  tarea: { label: Task }
+  campos: { label: "Fields to draft (id, name and hint)" }
+  valores: { label: Already saved in this task }
+  datos: { label: Data saved in other tasks }
+  pasos: { label: Task steps }
+  notas: { label: Notes and instructions }

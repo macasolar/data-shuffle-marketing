@@ -3,6 +3,7 @@ import type { FastifyRequest } from "fastify";
 import type { Role } from "../db/schema.js";
 import { AppError, forbidden } from "../errors.js";
 
+/** tenantId is the company in scope: a tenant user's own, or the one a member switched to (null = none yet). */
 export type AuthUser = { id: string; email: string; role: Role; tenantId: string | null };
 
 declare module "fastify" {
@@ -18,7 +19,12 @@ declare module "@fastify/jwt" {
   }
 }
 
+/** Everyone with the marketing area. A member is left out: it only reaches the online presence routes. */
 export const ALL_ROLES: Role[] = ["platform_admin", "tenant_admin", "reviewer"];
+/** The online presence routes (checklist, its AI drafts, companies). */
+export const PRESENCE_ROLES: Role[] = [...ALL_ROLES, "member"];
+
+export const isMember = (a: AuthUser) => a.role === "member";
 
 /**
  * onRequest hook: a valid JWT and one of the roles. The token carries id, role and tenant
@@ -43,7 +49,7 @@ export const isPlatformAdmin = (a: AuthUser) => a.role === "platform_admin";
 
 /** A tenant's data: the platform admin, or any user of that tenant. */
 export function assertTenant(a: AuthUser, tenantId: string) {
-  if (!isPlatformAdmin(a) && a.tenantId !== tenantId) throw forbidden();
+  if (!isPlatformAdmin(a) && (!a.tenantId || a.tenantId !== tenantId)) throw forbidden();
 }
 
 /** Administering a tenant: the platform admin, or a tenant_admin of that tenant. */
@@ -58,6 +64,8 @@ export function assertTenantAdmin(a: AuthUser, tenantId: string) {
  */
 export function tenantScope(a: AuthUser, requested?: string): string | null {
   if (isPlatformAdmin(a)) return requested ?? null;
+  // A member with no company yet must not fall through to "all tenants".
+  if (!a.tenantId) throw forbidden();
   if (requested && requested !== a.tenantId) throw forbidden();
   return a.tenantId!;
 }

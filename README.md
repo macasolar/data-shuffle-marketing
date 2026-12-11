@@ -38,6 +38,7 @@ to. That is the normal case for a Google Business Profile post or an offer.
 
 ```
 cd platform/back && npm run dev     # API on :3001, against the dev database
+cd platform/back && npm run dev:worker   # runs the jobs (Gemini drafts included), same database
 cd platform/front && npm run dev    # portal on http://localhost:5173
 ```
 

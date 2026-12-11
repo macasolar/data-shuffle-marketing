@@ -15,6 +15,34 @@
       "when": 1796582889171,
       "tag": "0001_review_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796773709856,
+      "tag": "0002_checklist",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796926373410,
+      "tag": "0003_checklist_values",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796931847302,
+      "tag": "0004_checklist_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796940515487,
+      "tag": "0005_memberships",
+      "breakpoints": true
     }
   ]
 }

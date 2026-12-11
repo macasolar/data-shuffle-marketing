@@ -2,25 +2,32 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
-import { assertTenant, isPlatformAdmin, requireUser, tenantScope } from "../auth/guards.js";
+import { assertTenant, isMember, isPlatformAdmin, PRESENCE_ROLES, requireRole, tenantScope } from "../auth/guards.js";
 import { getDb } from "../db/client.js";
 import { approvals, artifacts, JOB_STATUSES, jobs, jobSteps, llmCalls } from "../db/schema.js";
 import { cancel, createJob, decide, retry } from "../engine/engine.js";
-import { notFound } from "../errors.js";
+import { forbidden, notFound } from "../errors.js";
 import { idParams } from "./shared.js";
 
 const PAGE = 200;
+/** The only workflow a member may run or read: the AI drafts of the online presence guide. */
+export const MEMBER_WORKFLOW = "presence-fields";
 
 export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) => {
-  app.addHook("onRequest", requireUser());
+  app.addHook("onRequest", requireRole(...PRESENCE_ROLES));
 
-  /** The job, after checking the caller may see its tenant. */
+  /** The job, after checking the caller may see its tenant (and, for a member, that it is a presence draft). */
   async function ownJob(auth: Parameters<typeof assertTenant>[0], id: string) {
     const [job] = await getDb().select().from(jobs).where(eq(jobs.id, id));
     if (!job) throw notFound("Trabajo");
     assertTenant(auth, job.tenantId);
+    if (isMember(auth) && job.workflowId !== MEMBER_WORKFLOW) throw forbidden();
     return job;
   }
+  /** Approving, retrying and cancelling belong to the marketing area. */
+  const notMember = (auth: Parameters<typeof assertTenant>[0]) => {
+    if (isMember(auth)) throw forbidden();
+  };
 
   app.post(
     "/jobs",
@@ -38,6 +45,7 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
     },
     async (req, reply) => {
       assertTenant(req.auth, req.body.tenantId);
+      if (isMember(req.auth) && req.body.workflowId !== MEMBER_WORKFLOW) throw forbidden();
       const allowUnreleased = req.body.allowUnreleased === true && isPlatformAdmin(req.auth);
       const job = await createJob(opts.deps(), { ...req.body, allowUnreleased, userId: req.auth.id });
       return reply.code(201).send(job);
@@ -52,7 +60,13 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
       return getDb()
         .select()
         .from(jobs)
-        .where(and(tenantId ? eq(jobs.tenantId, tenantId) : undefined, req.query.status ? eq(jobs.status, req.query.status) : undefined))
+        .where(
+          and(
+            tenantId ? eq(jobs.tenantId, tenantId) : undefined,
+            req.query.status ? eq(jobs.status, req.query.status) : undefined,
+            isMember(req.auth) ? eq(jobs.workflowId, MEMBER_WORKFLOW) : undefined,
+          ),
+        )
         .orderBy(desc(jobs.createdAt))
         .limit(PAGE);
     },
@@ -127,6 +141,7 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
       },
     },
     async (req, reply) => {
+      notMember(req.auth);
       await ownJob(req.auth, req.params.id);
       await decide(opts.deps(), { jobId: req.params.id, stepId: req.params.stepId, ...req.body, userId: req.auth.id });
       return reply.code(204).send();
@@ -137,6 +152,7 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
     "/jobs/:id/retry",
     { schema: { params: idParams, body: z.object({ fromStepId: z.string().min(1).max(100).optional() }).optional() } },
     async (req, reply) => {
+      notMember(req.auth);
       await ownJob(req.auth, req.params.id);
       await retry(opts.deps(), req.params.id, req.body?.fromStepId);
       return reply.code(204).send();
@@ -144,7 +160,8 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
   );
 
   app.post("/jobs/:id/cancel", { schema: { params: idParams } }, async (req, reply) => {
-    await ownJob(req.auth, req.params.id);
+    notMember(req.auth);
+      await ownJob(req.auth, req.params.id);
     await cancel(opts.deps(), req.params.id);
     return reply.code(204).send();
   });

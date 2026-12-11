@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
-import { setToken } from './api/client.ts'
+import { getToken, setToken } from './api/client.ts'
 import type { JobDetail, SocialPostsOutput } from './api/types.ts'
 import { todayPa } from './format.ts'
 import { localizeFields } from './logic.ts'
@@ -55,6 +55,119 @@ test('a reviewer sees no admin screens and no tenant switcher', async () => {
   expect(screen.queryByLabelText('Cliente')).not.toBeInTheDocument()
   expect(screen.getByText('Acme')).toBeInTheDocument()
   expect(await screen.findByText('US$ 1.50')).toBeInTheDocument()
+})
+
+test('the online presence area has its own menu with the guide groups', async () => {
+  setToken('t')
+  mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: '', progress: [] } })
+  renderAt('/presencia')
+  await screen.findByRole('navigation', { name: 'Principal' })
+  expect(navNames()).toEqual(['Guía y contexto', 'Kit de marca', 'Base del negocio', 'Sitio y medición', 'Buscadores y mapas', 'Redes sociales', 'Publicidad y operación', 'Automatización'])
+  const areas = within(screen.getByRole('navigation', { name: 'Áreas' }))
+  expect(areas.getByRole('link', { name: 'Presencia digital' })).toHaveAttribute('aria-current', 'page')
+  expect(areas.getByRole('link', { name: 'Marketing' })).toHaveAttribute('href', '/')
+  expect(await screen.findByText('Correo')).toBeInTheDocument()
+})
+
+test('a member only sees the online presence, is sent there from marketing pages and can switch company', async () => {
+  setToken('t')
+  const companies = [{ id: 't1', name: 'Acme' }, { id: 't2', name: 'Panadería Sol' }]
+  const spy = mockApi({
+    'GET /me': { ...meAs('member'), companies },
+    'GET /checklist?tenantId=t1': { context: '', progress: [] },
+    'POST /companies/t2/switch': { token: 'tok-t2' },
+  })
+  renderAt('/costos')
+  await screen.findByRole('navigation', { name: 'Principal' })
+  expect(navNames()[0]).toBe('Guía y contexto')
+  expect(navNames()).not.toContain('Costos')
+  expect(screen.queryByRole('navigation', { name: 'Áreas' })).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: 't2' } })
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t2/switch', expect.objectContaining({ method: 'POST' })))
+  await waitFor(() => expect(getToken()).toBe('tok-t2'))
+})
+
+test('a member with no company is asked to create one', async () => {
+  setToken('t')
+  const spy = mockApi({ 'GET /me': { ...meAs('member'), tenant: null, companies: [] }, 'POST /companies': { company: { id: 't9', name: 'Sol' }, token: 'tok-t9' } })
+  renderAt('/presencia')
+  expect(await screen.findByRole('heading', { name: 'Cree su primera empresa' })).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Nombre de la empresa'), { target: { value: 'Sol' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies', expect.objectContaining({ method: 'POST' })))
+})
+
+test('the platform admin creates presence users in Administración', async () => {
+  setToken('t')
+  const spy = mockApi({
+    'GET /me': meAs('platform_admin'),
+    'GET /tenants': [],
+    'GET /admin/members': [{ id: 'm1', tenantId: null, email: 'ana@example.com', role: 'member', createdAt: '2026-12-01T00:00:00Z', companies: [{ id: 't1', name: 'Acme' }] }],
+    'POST /admin/members': { id: 'm2', tenantId: null, email: 'bo@example.com', role: 'member', createdAt: '2026-12-01T00:00:00Z', companies: [] },
+  })
+  renderAt('/admin')
+  expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
+  expect(screen.getByText('Acme')).toBeInTheDocument()
+  expect(within(screen.getByRole('navigation', { name: 'Áreas' })).getByRole('link', { name: 'Administración' })).toHaveAttribute('aria-current', 'page')
+  fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'bo@example.com' } })
+  fireEvent.change(screen.getByLabelText('Contraseña inicial'), { target: { value: 'una-clave-larga' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/admin/members', expect.objectContaining({ method: 'POST' })))
+})
+
+test('a step opens a dialog with its detail and moves to the next one', async () => {
+  setToken('t')
+  mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: 'x', progress: [] }, 'GET /jobs?tenantId=t1': [] })
+  renderAt('/presencia/base')
+  await screen.findAllByText('Datos legales del negocio')
+  const steps = within(document.getElementById('identidad-legal')!).getByText('Pasos').parentElement!
+  fireEvent.click(within(steps).getAllByRole('button')[0]!)
+  const dialog = screen.getByRole('dialog')
+  expect(within(dialog).getByText(/^Paso 1 de/)).toBeInTheDocument()
+  fireEvent.click(within(dialog).getByRole('button', { name: /Siguiente/ }))
+  expect(within(dialog).getByText(/^Paso 2 de/)).toBeInTheDocument()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('a task field that lives in the brand kit uploads the raw file into the kit', async () => {
+  setToken('t')
+  const file = { id: 'f1', itemId: 'media-kit', fieldId: 'logo-symbol', name: 'isotipo.png', mime: 'image/png', size: 2048, createdAt: '2026-12-10T00:00:00Z' }
+  const fetchSpy = mockApi({
+    'GET /me': meAs('reviewer'),
+    'GET /checklist?tenantId=t1': { context: 'x', progress: [], files: [] },
+    'GET /jobs?tenantId=t1': [],
+    'POST /checklist/media-kit/files/logo-symbol?tenantId=t1&name=isotipo.png': file,
+  })
+  renderAt('/presencia/base')
+  await screen.findAllByText('Logo y sus variantes')
+  const input = within(document.getElementById('logo-variantes')!).getByLabelText('Isotipo cuadrado')
+  const png = new File(['png'], 'isotipo.png', { type: 'image/png' })
+  fireEvent.change(input, { target: { files: [png] } })
+  await waitFor(() => expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/media-kit/files/logo-symbol'))).toBe(true))
+  const [, init] = fetchSpy.mock.calls.find(([url]) => String(url).includes('/media-kit/files/logo-symbol'))!
+  expect(init?.method).toBe('POST')
+  expect(init?.body).toBe(png)
+  expect((init!.headers as Record<string, string>)['content-type']).toBe('image/png')
+})
+
+test('the brand kit saves its text and palette together under the kit entry', async () => {
+  setToken('t')
+  const fetchSpy = mockApi({
+    'GET /me': meAs('reviewer'),
+    'GET /checklist?tenantId=t1': { context: '', progress: [], files: [] },
+    'PUT /checklist/media-kit': { itemId: 'media-kit', status: 'pending', note: null, values: {}, updatedAt: '2026-12-10T00:00:00Z', updatedBy: null },
+  })
+  renderAt('/presencia/kit')
+  fireEvent.change(await screen.findByLabelText('Tono'), { target: { value: 'cercano' } })
+  fireEvent.click(screen.getByRole('button', { name: '+ Agregar color' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(fetchSpy.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true))
+  const [url, init] = fetchSpy.mock.calls.find(([, i]) => i?.method === 'PUT')!
+  expect(url).toBe('/api/checklist/media-kit')
+  const body = JSON.parse(String(init!.body)) as { values: Record<string, string> }
+  expect(body.values.tone).toBe('cercano')
+  expect(JSON.parse(body.values.colors!)).toEqual([{ name: '', hex: '#888888', role: 'primary' }])
 })
 
 test('a tenant admin gets connections and users but not the live screen', async () => {

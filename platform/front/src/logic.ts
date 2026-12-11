@@ -4,21 +4,58 @@ import type { InputField, JobStep, Role, WorkflowEn } from './api/types.ts'
 import type { Dict, Lang } from './i18n.tsx'
 
 const ALL: Role[] = ['platform_admin', 'tenant_admin', 'reviewer']
+/** The online presence area: everyone, members included. */
+const PRESENCE: Role[] = [...ALL, 'member']
 const ADMINS: Role[] = ['platform_admin', 'tenant_admin']
 
+/** Job statuses that will still change: pages poll while a job is in one. */
+export const ACTIVE: string[] = ['queued', 'running', 'waiting_budget']
+
+/** The areas of the portal; each has its own menu row. A role sees an area only if it has a menu entry there. */
+export type Area = 'presence' | 'marketing' | 'admin'
+export const AREA_HOME: Record<Area, string> = { presence: '/presencia', marketing: '/', admin: '/admin' }
+export const areaOf = (path: string): Area => (path.startsWith('/presencia') ? 'presence' : path.startsWith('/admin') ? 'admin' : 'marketing')
+
+/** Online presence groups, in guide order; sections.json tags each section with one of these ids. */
+export const PRESENCE_GROUPS = [
+  { id: 'base', label: 'presenceBase' },
+  { id: 'web', label: 'presenceWeb' },
+  { id: 'local', label: 'presenceLocal' },
+  { id: 'redes', label: 'presenceSocial' },
+  { id: 'crecimiento', label: 'presenceGrowth' },
+  { id: 'automatizacion', label: 'presenceAutomation' },
+] as const satisfies { id: string; label: keyof Dict['nav'] }[]
+export type PresenceGroup = (typeof PRESENCE_GROUPS)[number]['id']
+
+/** One colour per group, used for its icons, rings and bars. */
+export const GROUP_COLOR: Record<PresenceGroup, string> = {
+  base: '#f5b54a',
+  web: '#38bdf8',
+  local: '#34d399',
+  redes: '#a78bfa',
+  crecimiento: '#e8503a',
+  automatizacion: '#2dd4bf',
+}
+/** The brand kit's own colour. */
+export const KIT_COLOR = '#f472b6'
+
 /** The menu per role. The backend enforces roles; the menu only hides what a role cannot use. */
-export const NAV: { to: string; label: keyof Dict['nav']; roles: Role[] }[] = [
-  { to: '/', label: 'home', roles: ALL },
-  { to: '/nuevo', label: 'newJob', roles: ALL },
-  { to: '/trabajos', label: 'jobs', roles: ALL },
-  { to: '/en-vivo', label: 'live', roles: ['platform_admin'] },
-  { to: '/contactos', label: 'leads', roles: ALL },
-  { to: '/resultados', label: 'results', roles: ALL },
-  { to: '/costos', label: 'costs', roles: ALL },
-  { to: '/flujos', label: 'workflows', roles: ALL },
-  { to: '/conocimiento', label: 'knowledge', roles: ALL },
-  { to: '/conexiones', label: 'connections', roles: ADMINS },
-  { to: '/clientes', label: 'clients', roles: ADMINS },
+export const NAV: { to: string; label: keyof Dict['nav']; roles: Role[]; area: Area }[] = [
+  { to: '/presencia', label: 'presenceHome', roles: PRESENCE, area: 'presence' },
+  { to: '/presencia/kit', label: 'presenceKit', roles: PRESENCE, area: 'presence' },
+  ...PRESENCE_GROUPS.map((g) => ({ to: `/presencia/${g.id}`, label: g.label, roles: PRESENCE, area: 'presence' as const })),
+  { to: '/', label: 'home', roles: ALL, area: 'marketing' },
+  { to: '/nuevo', label: 'newJob', roles: ALL, area: 'marketing' },
+  { to: '/trabajos', label: 'jobs', roles: ALL, area: 'marketing' },
+  { to: '/en-vivo', label: 'live', roles: ['platform_admin'], area: 'marketing' },
+  { to: '/contactos', label: 'leads', roles: ALL, area: 'marketing' },
+  { to: '/resultados', label: 'results', roles: ALL, area: 'marketing' },
+  { to: '/costos', label: 'costs', roles: ALL, area: 'marketing' },
+  { to: '/flujos', label: 'workflows', roles: ALL, area: 'marketing' },
+  { to: '/conocimiento', label: 'knowledge', roles: ALL, area: 'marketing' },
+  { to: '/conexiones', label: 'connections', roles: ADMINS, area: 'marketing' },
+  { to: '/clientes', label: 'clients', roles: ADMINS, area: 'marketing' },
+  { to: '/admin', label: 'members', roles: ['platform_admin'], area: 'admin' },
 ]
 
 /** A workflow's title, description and fields in the chosen language: en.yaml text when present, else the yaml Spanish. */
@@ -66,7 +103,7 @@ export function readInput(form: HTMLFormElement, fields: InputField[]): { input:
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
-export type OutputKind = 'social' | 'article' | 'review' | 'check' | 'audit' | 'plan' | 'other'
+export type OutputKind = 'social' | 'article' | 'review' | 'check' | 'audit' | 'plan' | 'fields' | 'other'
 
 /** Which schema a step output follows, from its shape (steps do not carry the schema name). */
 export function outputKind(o: unknown): OutputKind {
@@ -77,6 +114,7 @@ export function outputKind(o: unknown): OutputKind {
   if (Array.isArray(o.results) && typeof o.passed === 'boolean') return 'check'
   if (typeof o.score === 'number' && Array.isArray(o.findings)) return 'audit'
   if (Array.isArray(o.slots)) return 'plan'
+  if (Array.isArray(o.campos) && Array.isArray(o.faltantes)) return 'fields'
   return 'other'
 }
 

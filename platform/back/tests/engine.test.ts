@@ -707,3 +707,32 @@ steps:
     expect(bad.problems).toHaveLength(1);
   });
 });
+
+test("presence-fields (the real workflow, latest version): drafts from the context and the saved data, without an approval", async () => {
+  const real = new URL("../../workflows/", import.meta.url).pathname;
+  const draft = {
+    resumen: "Revisa el teléfono antes de pegar.",
+    campos: [{ campo: "description", texto: "Ferretería en David. Llama al [FALTA: teléfono principal].", limite: 750, nota: "" }],
+    faltantes: [{ dato: "Teléfono principal", motivo: "Descripción" }],
+  };
+  const env = makeDeps({ workflowsDir: real, loadWorkflow: (id, v) => loadVersion(real, id, v), llmOutputs: [draft] });
+  env.store.tenants.get(TENANT_A)!.settings.businessContext = "Ferretería familiar en David, Chiriquí.";
+  const job = await createJob(env.deps, {
+    tenantId: TENANT_A,
+    workflowId: "presence-fields",
+    input: { item: "gbp-datos-principales", seccion: "Google", tarea: "Datos principales del perfil", campos: "- description: Descripción (máx. 750 caracteres)",
+      valores: "",
+      datos: "nap-canonico / main-phone: +507 775 0000",
+      pasos: "1. Entra",
+      notas: "",
+    },
+    userId: null,
+  });
+  await env.queue.drain((t) => runStep(env.deps, t, "w1"));
+  expect(env.store.jobs.get(job.id)!.status).toBe("succeeded");
+  expect(step(env, job.id, "write").output).toEqual(draft);
+  expect(step(env, job.id, "checks").output).toMatchObject({ passed: true });
+  expect(env.llmRequests[0]!.prompt).toContain("Ferretería familiar en David");
+  expect(env.llmRequests[0]!.prompt).toContain("máx. 750 caracteres");
+  expect(env.llmRequests[0]!.prompt).toContain("main-phone: +507 775 0000");
+});

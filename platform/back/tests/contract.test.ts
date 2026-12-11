@@ -29,7 +29,7 @@ const { makeDeps, TENANT_A } = await import("./fakes.js");
 
 const id = z.string().min(1);
 const iso = z.iso.datetime({ offset: true });
-const role = z.enum(["platform_admin", "tenant_admin", "reviewer"]);
+const role = z.enum(["platform_admin", "tenant_admin", "reviewer", "member"]);
 const User = z.object({ id, tenantId: id.nullable(), email: z.string(), role, createdAt: iso });
 const Connection = z.object({ provider: z.literal("metricool"), scope: z.enum(["read", "write"]), expiresAt: iso.nullable() });
 const Tenant = z.object({
@@ -43,7 +43,9 @@ const Tenant = z.object({
   connections: z.array(Connection).optional(),
 });
 const LoginResponse = z.object({ token: z.string(), user: User });
-const Me = z.object({ user: User, tenant: Tenant.nullable() });
+const Company = z.object({ id, name: z.string() });
+const Me = z.object({ user: User, tenant: Tenant.nullable(), companies: z.array(Company).optional() });
+const Member = User.extend({ companies: z.array(Company) });
 const InputField = z.object({
   name: z.string(),
   label: z.string(),
@@ -146,6 +148,16 @@ const CostsResponse = z.object({
   rows: z.array(z.object({ key: z.string(), amountUsd: z.number(), jobs: z.number().optional(), tokensIn: z.number().optional(), tokensOut: z.number().optional() })),
 });
 const PieceRef = z.object({ artifactId: id, ref: z.string(), jobId: id.nullable(), network: z.string().nullable(), workflowId: z.string(), workflowVersion: z.number().int() });
+const ChecklistProgress = z.object({
+  itemId: z.string(),
+  status: z.enum(["pending", "done", "na"]),
+  note: z.string().nullable(),
+  values: z.record(z.string(), z.string()),
+  updatedAt: iso,
+  updatedBy: z.string().nullable(),
+});
+const ChecklistFile = z.object({ id, itemId: z.string(), fieldId: z.string(), name: z.string(), mime: z.string(), size: z.number().int(), createdAt: iso });
+const ChecklistResponse = z.object({ context: z.string(), progress: z.array(ChecklistProgress), files: z.array(ChecklistFile) });
 const Lead = z.object({
   id,
   tenantId: id,
@@ -265,6 +277,46 @@ describe("contract: back responses match the portal's types", () => {
     Me.parse(await get("/api/me", [[await userRow()], [tenantRow], [connRow]]));
   });
 
+  test("members: login lands in the first company, /me lists them, create and switch re-scope the token", async () => {
+    const memberRow = { ...(await userRow()), role: "member" as const, tenantId: null };
+    const company = { id: TENANT_A, name: "Data-Shuffle" };
+    const scope = (t: string) => (app.jwt.decode(t) as { tenantId: string | null }).tenantId;
+
+    results.push([memberRow], [company]);
+    const login = await app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "jose@example.com", password: "una-clave-larga" } });
+    expect(login.statusCode, login.body).toBe(200);
+    expect(scope(LoginResponse.parse(login.json()).token)).toBe(TENANT_A);
+
+    const member = app.jwt.sign({ id: U, email: "jose@example.com", role: "member", tenantId: TENANT_A });
+    const me = Me.parse(await get("/api/me", [[memberRow], [tenantRow], [connRow], [company]], member));
+    expect(me.companies).toEqual([company]);
+
+    results.push(tenantRow as unknown as unknown[]); // the transaction resolves to the new tenant
+    const created = await app.inject({ method: "POST", url: "/api/companies", payload: { name: "Panadería Sol" }, headers: { authorization: `Bearer ${member}` } });
+    expect(created.statusCode, created.body).toBe(201);
+    expect(scope(created.json().token)).toBe(TENANT_A);
+
+    results.push([{ userId: U, tenantId: TENANT_A, createdAt: at }], [tenantRow], [connRow]);
+    const sw = await app.inject({ method: "POST", url: `/api/companies/${TENANT_A}/switch`, headers: { authorization: `Bearer ${member}` } });
+    expect(sw.statusCode, sw.body).toBe(200);
+    expect(scope(sw.json().token)).toBe(TENANT_A);
+
+    results.push([]); // not a member of that company
+    const other = await app.inject({ method: "POST", url: `/api/companies/${TENANT_A}/switch`, headers: { authorization: `Bearer ${member}` } });
+    expect(other.statusCode).toBe(403);
+  });
+
+  test("GET and POST /admin/members", async () => {
+    const memberRow = { ...(await userRow()), role: "member" as const, tenantId: null };
+    const list = z.array(Member).parse(await get("/api/admin/members", [[memberRow], [{ userId: U, id: TENANT_A, name: "Data-Shuffle" }]], adminToken));
+    expect(list[0]!.companies).toHaveLength(1);
+    results.push([memberRow]);
+    const res = await app.inject({ method: "POST", url: "/api/admin/members", payload: { email: "Ana@Example.com", password: "una-clave-larga" }, headers: { authorization: `Bearer ${adminToken}` } });
+    expect(res.statusCode, res.body).toBe(201);
+    Member.parse(res.json());
+    expect(JSON.stringify(res.json())).not.toContain("passwordHash");
+  });
+
   test("GET /tenants", async () => {
     z.array(Tenant).parse(await get("/api/tenants", [[tenantRow], [connRow]], adminToken));
   });
@@ -297,6 +349,88 @@ describe("contract: back responses match the portal's types", () => {
   test("GET /leads, with and without a piece", async () => {
     const nullPiece = { artifactId: null, ref: null, jobId: null, network: null, workflowId: null, workflowVersion: null };
     z.array(Lead).parse(await get("/api/leads", [[{ lead: leadRow, piece }, { lead: { ...leadRow, ref: null, artifactId: null }, piece: nullPiece }]]));
+  });
+
+  test("GET /checklist and PUT /checklist/:itemId", async () => {
+    const fileRow = { id: "0b5f3c1e-8d2a-4c47-9a39-3f1f2a7c9e11", itemId: "logo-variantes", fieldId: "square-symbol", name: "logo.png", mime: "image/png", size: 3, createdAt: at };
+    const row = { itemId: "dominio-propio", status: "done", note: null, values: { domain: "acme.com" }, updatedAt: at, updatedBy: "jose@example.com" };
+    const r = ChecklistResponse.parse(await get(`/api/checklist?tenantId=${TENANT_A}`, [[{ settings: { businessContext: "Ferretería en David" } }], [row], [fileRow]]));
+    expect(r.context).toBe("Ferretería en David");
+    expect(ChecklistResponse.parse(await get(`/api/checklist?tenantId=${TENANT_A}`, [[{ settings: {} }], [], []])).context).toBe("");
+    results.push([{ id: TENANT_A }]);
+    const ctx = await app.inject({ method: "PUT", url: "/api/checklist/context", headers: { authorization: `Bearer ${token}` }, payload: { tenantId: TENANT_A, context: "  hola  " } });
+    expect(ctx.statusCode, ctx.body).toBe(200);
+    expect(ctx.json()).toEqual({ context: "hola" });
+    results.push([{ itemId: "ga4-propiedad", status: "na", note: "G-123", values: {}, updatedAt: at }]);
+    const res = await app.inject({
+      method: "PUT",
+      url: "/api/checklist/ga4-propiedad",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { tenantId: TENANT_A, status: "na", note: "G-123" },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(ChecklistProgress.parse(res.json()).updatedBy).toBe("jose@example.com");
+    // Saving only the data keeps the status; a field id outside the kebab-case shape is refused.
+    results.push([{ itemId: "nap-canonico", status: "pending", note: null, values: { "main-phone": "+1 555" }, updatedAt: at }]);
+    const put = (values: Record<string, string>) =>
+      app.inject({ method: "PUT", url: "/api/checklist/nap-canonico", headers: { authorization: `Bearer ${token}` }, payload: { tenantId: TENANT_A, values } });
+    const saved = await put({ "main-phone": " +1 555 ", "exact-public-name": "  " });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(ChecklistProgress.parse(saved.json()).values).toEqual({ "main-phone": "+1 555" });
+    expect((await put({ "Bad Id": "x" })).statusCode).toBe(400);
+  });
+
+  test("checklist files: upload to disk, read back with safe headers, delete; other types refused", async () => {
+    const { mkdtemp, readdir } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { config } = await import("../src/config.js");
+    const dir = await mkdtemp(`${tmpdir()}/dsm-uploads-`);
+    config.UPLOADS_DIR = dir;
+    const auth = { authorization: `Bearer ${token}` };
+    const bytes = Buffer.from("<svg/>");
+    results.push([{ id: "f1", itemId: "logo-variantes", fieldId: "square-symbol", name: "Logo Final.svg", mime: "image/svg+xml", size: 6, createdAt: at }]);
+    const up = await app.inject({
+      method: "POST",
+      url: `/api/checklist/logo-variantes/files/square-symbol?tenantId=${TENANT_A}&name=${encodeURIComponent("Logo Final.svg")}`,
+      headers: { ...auth, "content-type": "image/svg+xml" },
+      payload: bytes,
+    });
+    expect(up.statusCode, up.body).toBe(201);
+    const stored = await readdir(`${dir}/${TENANT_A}/logo-variantes/square-symbol`);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatch(/^[0-9a-f-]{36}-logo-final\.svg$/);
+
+    results.push([{ id: "f1", tenantId: TENANT_A, path: `${TENANT_A}/logo-variantes/square-symbol/${stored[0]}`, name: "Logo Final.svg", mime: "image/svg+xml" }]);
+    const down = await app.inject({ method: "GET", url: "/api/checklist/files/0b5f3c1e-8d2a-4c47-9a39-3f1f2a7c9e11?download=1", headers: auth });
+    expect(down.statusCode).toBe(200);
+    expect(down.rawPayload.equals(bytes)).toBe(true);
+    expect(down.headers["content-disposition"]).toContain("attachment");
+    expect(down.headers["content-security-policy"]).toContain("sandbox");
+
+    results.push([{ id: "f1", tenantId: TENANT_A, path: `${TENANT_A}/logo-variantes/square-symbol/${stored[0]}` }], []);
+    const del = await app.inject({ method: "DELETE", url: "/api/checklist/files/0b5f3c1e-8d2a-4c47-9a39-3f1f2a7c9e11", headers: auth });
+    expect(del.statusCode).toBe(204);
+    expect(await readdir(`${dir}/${TENANT_A}/logo-variantes/square-symbol`)).toHaveLength(0);
+
+    const exe = await app.inject({
+      method: "POST",
+      url: `/api/checklist/logo-variantes/files/square-symbol?tenantId=${TENANT_A}&name=x.exe`,
+      headers: { ...auth, "content-type": "application/x-msdownload" },
+      payload: Buffer.from("MZ"),
+    });
+    expect(exe.statusCode).toBe(415);
+
+    // Another tenant's file: the row says tenant B, so a tenant A user gets 403 and the bytes are never read.
+    results.push([{ id: "f2", tenantId: "6f1c2a52-0000-4000-8000-000000000b0b", path: "x", name: "x", mime: "image/png" }]);
+    const other = await app.inject({ method: "GET", url: "/api/checklist/files/0b5f3c1e-8d2a-4c47-9a39-3f1f2a7c9e11", headers: auth });
+    expect(other.statusCode).toBe(403);
+    const otherUp = await app.inject({
+      method: "POST",
+      url: `/api/checklist/logo-variantes/files/square-symbol?tenantId=6f1c2a52-0000-4000-8000-000000000b0b&name=x.png`,
+      headers: { ...auth, "content-type": "image/png" },
+      payload: Buffer.from("x"),
+    });
+    expect(otherUp.statusCode).toBe(403);
   });
 
   test("GET /results", async () => {

@@ -293,3 +293,50 @@ export function Clients() {
     </Page>
   )
 }
+
+// ---------- Usuarios de presencia (platform admin) ----------
+
+export function Members() {
+  const { t } = useT()
+  const q = useQuery({ queryKey: ['members'], queryFn: api.members })
+  const add = useAction(api.createMember)
+  return (
+    <Page title={t.nav.members}>
+      <Card className="space-y-4">
+        <p className="text-sm text-muted">{t.admin.membersHelp}</p>
+        <ErrorText error={q.error} />
+        {q.isPending ? (
+          <Loading />
+        ) : (q.data ?? []).length === 0 ? (
+          <Empty>{t.admin.noMembers}</Empty>
+        ) : (
+          <Table head={t.admin.membersHead}>
+            {q.data!.map((u) => (
+              <tr key={u.id}>
+                <td>{u.email}</td>
+                <td>{u.companies.map((c) => c.name).join(', ') || '-'}</td>
+                <td>{fmtDate(u.createdAt)}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+        <form
+          className="grid items-end gap-3 sm:grid-cols-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const v = formValues(e.currentTarget)
+            const form = e.currentTarget
+            add.mutate({ email: v.email!, password: v.password! }, { onSuccess: () => form.reset() })
+          }}
+        >
+          <Field label={t.admin.email} name="email" type="email" required autoComplete="off" />
+          <Field label={t.admin.initialPassword} name="password" type="password" required minLength={10} autoComplete="new-password" />
+          <Button type="submit" disabled={add.isPending}>
+            {t.admin.createMember}
+          </Button>
+        </form>
+        <ErrorText error={add.error} />
+      </Card>
+    </Page>
+  )
+}

@@ -7,6 +7,7 @@ import type {
   Claim,
   Gap,
   KbProposalDraft,
+  PresenceFieldsOutput,
   ReviewOutput,
   SocialPost,
   SocialPostsOutput,
@@ -16,7 +17,8 @@ import { useT } from '../i18n.tsx'
 import { articleUrls, outputKind } from '../logic.ts'
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-import { Status, Table } from '../ui.tsx'
+import { Button, Status, Table } from '../ui.tsx'
+import { useState } from 'react'
 
 const basename = (p: string) => p.split(/[/\\]/).pop() ?? p
 
@@ -273,6 +275,65 @@ export function Plan({ output }: { output: WeeklyPlanOutput }) {
   )
 }
 
+function CopyButton({ text }: { text: string }) {
+  const { t } = useT()
+  const [done, setDone] = useState(false)
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={() => void navigator.clipboard.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500) })}
+    >
+      {done ? t.output.copied : t.output.copy}
+    </Button>
+  )
+}
+
+// A gap the model marked as [FALTA: ...], highlighted so nobody pastes it by mistake.
+const withGaps = (text: string) =>
+  text.split(/(\[FALTA:[^\]]*\])/).map((part, i) => (i % 2 ? <mark key={i} className="rounded bg-amber-400/25 px-0.5 text-amber-100">{part}</mark> : part))
+
+/** presence-fields: each text ready to paste, its length against the limit, and the facts that were missing. */
+/** AI-drafted field texts. With onUse, a text whose campo is a known field id can be put into that field. */
+export function FieldDrafts({ output, onUse, labels }: { output: PresenceFieldsOutput; onUse?: (fieldId: string, text: string) => void; labels?: Map<string, string> }) {
+  const { t } = useT()
+  const usable = onUse && labels ? output.campos.filter((c) => labels.has(c.campo)) : []
+  return (
+    <div className="space-y-3 text-sm">
+      {output.resumen && <p className="text-muted">{output.resumen}</p>}
+      {usable.length > 1 && (
+        <Button type="button" variant="secondary" onClick={() => usable.forEach((c) => onUse!(c.campo, c.texto))}>{t.output.useAll}</Button>
+      )}
+      {output.campos.map((c, i) => {
+        const over = c.limite != null && c.texto.length > c.limite
+        return (
+          <div key={i} className="rounded border border-line p-3">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{labels?.get(c.campo) ?? c.campo}</span>
+              <span className={`font-mono text-xs ${over ? 'text-red-300' : 'text-muted'}`}>{t.output.chars(c.texto.length, c.limite)}</span>
+              <span className="ml-auto flex gap-2">
+                {onUse && labels?.has(c.campo) && (
+                  <Button type="button" variant="secondary" onClick={() => onUse(c.campo, c.texto)}>{t.output.use}</Button>
+                )}
+                <CopyButton text={c.texto} />
+              </span>
+            </div>
+            <p className="whitespace-pre-wrap rounded bg-bg p-2">{withGaps(c.texto)}</p>
+            {c.nota && <p className="mt-1 text-xs text-muted">{c.nota}</p>}
+          </div>
+        )
+      })}
+      {output.faltantes.length > 0 && (
+        <div className="rounded border border-amber-400/40 p-3">
+          <p className="font-semibold">{t.output.missing}</p>
+          <p className="mb-1 text-xs text-muted">{t.output.missingHint}</p>
+          <ul className="list-disc pl-5">{output.faltantes.map((f, i) => <li key={i}><strong>{f.dato}</strong>: {f.motivo}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export const Json = ({ value }: { value: unknown }) => (
   <pre className="max-h-96 overflow-auto rounded bg-bg p-3 font-mono text-xs">{JSON.stringify(value, null, 2)}</pre>
 )
@@ -292,6 +353,8 @@ export function Output({ output, artifacts }: { output: unknown; artifacts: Arti
       return <Audit output={output as AuditOutput} />
     case 'plan':
       return <Plan output={output as WeeklyPlanOutput} />
+    case 'fields':
+      return <FieldDrafts output={output as PresenceFieldsOutput} />
     default:
       return <Json value={output} />
   }
