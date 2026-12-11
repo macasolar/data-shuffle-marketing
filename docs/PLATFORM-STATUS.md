@@ -106,7 +106,7 @@ Deferred, not fixed yet:
    `KB_MCP_URL`, `KB_API_KEY`, `GCS_BUCKET`, `GOOGLE_APPLICATION_CREDENTIALS`, `PUBLIC_URL`,
    `GITHUB_TOKEN_DATA_SHUFFLE`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`; `PAGESPEED_API_KEY` optional.
 2. **Check the database user may create the `dsm_pgboss` schema** (pg-boss needs it; open in the plan).
-3. **DNS** A record for `marketing.data-shuffle.com`, host nginx and certbot, deploy secrets in the
+3. **DNS** A record for `dsm.data-shuffle.com`, host nginx and certbot, deploy secrets in the
    `production` environment (deploy README).
 4. **GCS bucket** and a write-only service account, and fix the credentials mount above.
 5. **Create the platform's knowledge base and its `kb_` key**, then read its real MCP tool list and

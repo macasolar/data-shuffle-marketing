@@ -24,7 +24,7 @@ in an image.
 |---|---|
 | `platform/deploy/cloud/compose.yml` | The stack (`back`, `worker`, `renderer`, `front`); registry and commit tag come from `/opt/dsm/.env` |
 | `platform/deploy/cloud/deploy.sh` | The only command the CI key can run: `deploy <sha>` |
-| `platform/deploy/cloud/nginx-site.conf` | Host nginx site for `marketing.data-shuffle.com`: TLS, rate limit, 22 MB uploads, client IP for the login limit |
+| `platform/deploy/cloud/nginx-site.conf` | Host nginx site for `dsm.data-shuffle.com`: TLS, rate limit, 22 MB uploads, client IP for the login limit |
 | `.github/workflows/platform.yml` | Typecheck, lint, test and build of `platform/back/` and `platform/front/` on every push and PR |
 | `.github/workflows/platform-deploy.yml` | Manual only: build and push the images of a green commit, then deploy |
 | `docker-compose.yml` (repo root) | Local stack with the same services, built from the folders |
@@ -109,7 +109,7 @@ plugin and the host nginx are already there.
    - `JWT_SECRET`, `TOKEN_KEY`: new, `openssl rand -base64 32` each.
    - `GCS_BUCKET`, `GOOGLE_APPLICATION_CREDENTIALS`: bucket name and the path to the write-only service account file.
    - `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`: first portal user, used once by the seed command.
-   - `PUBLIC_URL`: `https://marketing.data-shuffle.com` (the Metricool OAuth redirect is built from it).
+   - `PUBLIC_URL`: `https://dsm.data-shuffle.com` (the Metricool OAuth redirect is built from it).
    - `GITHUB_TOKEN_DATA_SHUFFLE`: fine-grained token on the website repo only (contents and pull requests
      read and write, checks read), for the site connector.
    - `PAGESPEED_API_KEY`: optional, for the presence audit.
@@ -138,16 +138,16 @@ plugin and the host nginx are already there.
 
 ## 3. Domain and TLS (once)
 
-1. DNS: an `A` record `marketing.data-shuffle.com` → the VM's external IP.
+1. DNS: an `A` record `dsm.data-shuffle.com` → the VM's external IP.
 2. Host nginx site: copy `platform/deploy/cloud/nginx-site.conf` to `/etc/nginx/sites-available/dsm` and
    `sudo ln -s` it into `sites-enabled`.
 3. Certificate first (the 443 block needs it). As done for repcom: start with a port-80-only site, get the
    certificate, then put the real site in place:
    ```sh
-   printf 'server {\n    listen 80;\n    server_name marketing.data-shuffle.com;\n}\n' | sudo tee /etc/nginx/sites-available/dsm
+   printf 'server {\n    listen 80;\n    server_name dsm.data-shuffle.com;\n}\n' | sudo tee /etc/nginx/sites-available/dsm
    sudo ln -s /etc/nginx/sites-available/dsm /etc/nginx/sites-enabled/dsm
    sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot certonly --nginx -d marketing.data-shuffle.com
+   sudo certbot certonly --nginx -d dsm.data-shuffle.com
    sudo cp cloud/nginx-site.conf /etc/nginx/sites-available/dsm
    sudo nginx -t && sudo systemctl reload nginx
    ```
@@ -160,7 +160,7 @@ plugin and the host nginx are already there.
 2. Migrations run by themselves: `back` applies them at start, under a lock (see "Open items").
 3. Create the first admin (once; it only inserts, so it never changes an existing user's password):
    `cd /opt/dsm && sudo docker compose -p dsm run --rm back node dist/seed.js`
-4. Open `https://marketing.data-shuffle.com`, log in with the admin from `back.env`.
+4. Open `https://dsm.data-shuffle.com`, log in with the admin from `back.env`.
 
 Known from the repcom deploy: the VM is `apps.serviciostbernal.com` (use that name, not the IP, in
 `MARKETING_DEPLOY_HOST` and the known-hosts line); pushing `.github/workflows` needs `gh auth refresh -s workflow`;

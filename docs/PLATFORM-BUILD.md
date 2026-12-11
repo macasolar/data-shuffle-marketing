@@ -511,4 +511,4 @@ Same file as the plan's table (`/opt/dsm/back.env`, `platform/back/.env` on a la
 | `BRAND_DIR` | Renderer: folder with `templates/` and `fonts/`. Optional | Default `<repo>/brand`; the renderer image sets nothing and uses `/app/brand` |
 | `CHROMIUM_PATH` | Renderer: a Chromium binary. Optional | Default: Playwright's own, preinstalled in the renderer image |
 | `DSM_DB_TARGET` | `prod` or `dev` (see Database and startup) | Not set in production |
-| `PUBLIC_URL` | Public origin, for the Metricool OAuth redirect URI | `https://marketing.data-shuffle.com` |
+| `PUBLIC_URL` | Public origin, for the Metricool OAuth redirect URI | `https://dsm.data-shuffle.com` |

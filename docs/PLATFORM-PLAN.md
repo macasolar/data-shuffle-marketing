@@ -12,7 +12,7 @@ Dec 5, 2026 · @Jose Vieyra
 
 ## Summary
 
-A multi-tenant platform that turns a topic into a blog post and social posts for each network, gets them approved, publishes them, and shows the results. It runs at marketing.data-shuffle.com on the existing Google Compute Engine VM.
+A multi-tenant platform that turns a topic into a blog post and social posts for each network, gets them approved, publishes them, and shows the results. It runs at dsm.data-shuffle.com on the existing Google Compute Engine VM.
 
 Customer 1 is Data-Shuffle, the company building it. Customer 2 is STB, then others. Data-Shuffle gets no special treatment in the code.
 
@@ -246,7 +246,7 @@ Seven milestones, each ending in something a person can see. M1 comes before the
 
 | # | Milestone | Done when |
 | --- | --- | --- |
-| M0 | Skeleton: monorepo, login, customers, users, CI, deploy | José logs in at https://marketing.data-shuffle.com and sees an empty dashboard |
+| M0 | Skeleton: monorepo, login, customers, users, CI, deploy | José logs in at https://dsm.data-shuffle.com and sees an empty dashboard |
 | M1 | Small tests of the four risks, on the real VM | (1) Metricool OAuth from the server lists the brands; (2) Gemini writes a post in Panamanian Spanish that José would approve; (3) the renderer container outputs a PNG with the real fonts; (4) Metricool accepts a GCS media link in a draft |
 | M2 | Job engine: queue, steps, worker heartbeats, AI calls with cost, limits, kill switch | Live, Runs and Costs screens show a test job with its steps and cost |
 | M3 | Social-only workflow, end to end, for Data-Shuffle | Knowledge base seeded from `marketing/facts/` → 6 posts generated, validated, rendered, approved in the portal → in Metricool as drafts |
@@ -309,7 +309,7 @@ Decided 2026-12-05. The platform uses repcom's cloudclusters Postgres with the s
 
 - [ ] Log in to the knowledge base in Claude Code: `/mcp` → knowledgebase.
 - [ ] Create the platform's knowledge base and its API key, and fill `/opt/dsm/back.env` as in Secrets and configuration: `KB_API_KEY`, and the `PG*` values copied from `/opt/repcom/back.env`.
-- [ ] DNS: an A record for `marketing.data-shuffle.com` pointing at the VM.
+- [ ] DNS: an A record for `dsm.data-shuffle.com` pointing at the VM.
 - [ ] Deploy secrets in a `production` environment, following repcom's README steps 2 and 3 with names starting `marketing-`.
 - [ ] Branch protection on the website's `master`, requiring Validate, Lighthouse and Post PR shape.
 - [ ] A GCS bucket, and a service account that can only write to it.

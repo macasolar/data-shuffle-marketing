@@ -35,7 +35,7 @@ const schema = z.object({
   SEED_ADMIN_EMAIL: optional,
   SEED_ADMIN_PASSWORD: optional,
   PORT: blank(z.coerce.number().int().positive().default(3001)),
-  // Public origin of the portal, for OAuth redirect URIs (e.g. https://marketing.data-shuffle.com).
+  // Public origin of the portal, for OAuth redirect URIs (e.g. https://dsm.data-shuffle.com).
   PUBLIC_URL: optional,
   // Repo folder with the versioned workflows. Default: <repo>/workflows, next to back/.
   WORKFLOWS_DIR: blank(z.string().default(fileURLToPath(new URL("../../workflows/", import.meta.url)))),
