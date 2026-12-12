@@ -7,6 +7,7 @@ import { config } from "../config.js";
 import { getDb } from "../db/client.js";
 import { apiUsage, checklistProgress, jobs, jobSteps, tenants, memberships } from "../db/schema.js";
 import { notFound } from "../errors.js";
+import { CONTEXT_KEY } from "../routes/checklist.routes.js";
 
 /** The authenticated key: who, what it may reach and what the plan allows. */
 export type KeyCtx = { id: string; userId: string; isAdmin: boolean; companyIds: string[] | null; ent: Entitlements };
@@ -34,6 +35,7 @@ type Item = {
   description?: { es?: string };
   steps?: { es?: string[] };
   priority: string;
+  fields?: { id: string; label: { es: string } }[];
 };
 type Catalogue = { id: string; title: { es: string }; items: Item[] }[];
 let catalogue: Catalogue | undefined;
@@ -74,6 +76,29 @@ export async function getProfile(k: KeyCtx, id: string) {
   const c = await companyOfKey(k, id);
   const rows = await progressOf(id);
   return { ...c, profile: rows.find((r) => r.itemId === PROFILE_ITEM)?.values ?? {} };
+}
+
+export const BusinessFacts = z.object({
+  name: z.string(),
+  context: z.string(),
+  facts: z.array(z.object({ task: z.string(), section: z.string(), values: z.record(z.string(), z.string()) })),
+});
+
+/** Everything the business saved, once, readable by its assistant: the free-text context and each task's field values. */
+export async function getBusinessFacts(k: KeyCtx, id: string) {
+  const c = await companyOfKey(k, id);
+  const [t] = await getDb().select({ settings: tenants.settings }).from(tenants).where(eq(tenants.id, id));
+  const context = (t?.settings as Record<string, unknown> | undefined)?.[CONTEXT_KEY];
+  const byId = new Map(tasks().map((i) => [i.id, i]));
+  const facts = (await progressOf(id)).flatMap((r) => {
+    const item = byId.get(r.itemId);
+    const labels = new Map(item?.fields?.map((f) => [f.id, f.label.es]) ?? []);
+    // Internal keys of the profile (plan additions, score baseline) are not business facts.
+    const entries = Object.entries((r.values ?? {}) as Record<string, string>).filter(([key, v]) => typeof v === "string" && v.trim() && !["plan-add", "baseline"].includes(key));
+    if (!item || !entries.length) return [];
+    return [{ task: item.title.es, section: item.section, values: Object.fromEntries(entries.map(([key, v]) => [labels.get(key) ?? key, v])) }];
+  });
+  return { name: c.name, context: typeof context === "string" ? context : "", facts };
 }
 
 /** The latest succeeded presence-plan job's answer, or null. */

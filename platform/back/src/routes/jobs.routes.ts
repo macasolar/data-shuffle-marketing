@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { assertTenant, isMember, isPlatformAdmin, PRESENCE_ROLES, requireRole, tenantScope } from "../auth/guards.js";
+import { requireAi } from "../billing/plans.js";
 import { getDb } from "../db/client.js";
 import { approvals, artifacts, JOB_STATUSES, jobs, jobSteps, llmCalls } from "../db/schema.js";
 import { cancel, createJob, decide, retry } from "../engine/engine.js";
@@ -10,8 +11,8 @@ import { forbidden, notFound } from "../errors.js";
 import { idParams } from "./shared.js";
 
 const PAGE = 200;
-/** The only workflows a member may run or read: the AI drafts and the AI plan of the online presence guide. */
-export const MEMBER_WORKFLOWS = ["presence-fields", "presence-plan"];
+/** The only workflows a member may run or read: the AI drafts, task help and plan of the online presence guide. */
+export const MEMBER_WORKFLOWS = ["presence-fields", "presence-plan", "presence-task"];
 const memberMay = (workflowId: string) => MEMBER_WORKFLOWS.includes(workflowId);
 
 export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) => {
@@ -47,6 +48,7 @@ export const jobRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) 
     async (req, reply) => {
       assertTenant(req.auth, req.body.tenantId);
       if (isMember(req.auth) && !memberMay(req.body.workflowId)) throw forbidden();
+      if (isMember(req.auth)) await requireAi(req.auth, req.body.tenantId);
       const allowUnreleased = req.body.allowUnreleased === true && isPlatformAdmin(req.auth);
       const job = await createJob(opts.deps(), { ...req.body, allowUnreleased, userId: req.auth.id });
       return reply.code(201).send(job);

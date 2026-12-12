@@ -78,6 +78,20 @@
       "when": 1797086481521,
       "tag": "0010_plans_api_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797093540041,
+      "tag": "0011_plan_ai",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797093555327,
+      "tag": "0012_oauth",
+      "breakpoints": true
     }
   ]
 }

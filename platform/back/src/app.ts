@@ -16,6 +16,7 @@ import { checklistRoutes } from "./routes/checklist.routes.js";
 import { billingRoutes } from "./routes/billing.routes.js";
 import { companyRoutes } from "./routes/companies.routes.js";
 import { leadRoutes } from "./routes/leads.routes.js";
+import { oauthRoutes, wellKnownRoutes } from "./routes/oauth.routes.js";
 import { publicApiRoutes } from "./routes/public-api.routes.js";
 import { opsRoutes } from "./routes/ops.routes.js";
 import { tenantRoutes } from "./routes/tenants.routes.js";
@@ -69,12 +70,14 @@ export async function buildApp(opts: AppOptions) {
   const routeOpts = { deps: opts.deps, oauth: opts.oauth ?? stubMetricoolOAuth, queueStats: opts.queueStats ?? (async () => []) };
   await app.register(
     async (api) => {
-      for (const r of [authRoutes, tenantRoutes, workflowRoutes, jobRoutes, opsRoutes, kbRoutes, leadRoutes, checklistRoutes, companyRoutes, billingRoutes, publicApiRoutes]) {
+      for (const r of [authRoutes, tenantRoutes, workflowRoutes, jobRoutes, opsRoutes, kbRoutes, leadRoutes, checklistRoutes, companyRoutes, billingRoutes, publicApiRoutes, oauthRoutes]) {
         await api.register(r, routeOpts);
       }
     },
     { prefix: "/api" },
   );
+  // nginx forwards /.well-known/oauth-* here too; clients look for the discovery documents at the origin root.
+  await app.register(wellKnownRoutes);
   return app;
 }
 

@@ -1,16 +1,16 @@
 // Plans, the caller's plan, the admin setting a plan by hand, and API key management (docs/PRODUCT-PLANS.md).
-import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
-import { PRESENCE_ROLES, isPlatformAdmin, requireRole } from "../auth/guards.js";
-import { newApiKey } from "../billing/api-keys.js";
+import { PRESENCE_ROLES, requireRole } from "../auth/guards.js";
+import { assertCompaniesReachable, newApiKey } from "../billing/api-keys.js";
 import { entitlementsOf, ownedCompanies } from "../billing/plans.js";
 import { config } from "../config.js";
 import { getDb } from "../db/client.js";
-import { apiKeys, memberships, plans, subscriptions, tenants, users } from "../db/schema.js";
+import { apiKeys, plans, subscriptions, users } from "../db/schema.js";
 import { monthSpendUsd } from "../engine/pg-store.js";
-import { AppError, forbidden, notFound, planLimit } from "../errors.js";
+import { AppError, notFound, planLimit } from "../errors.js";
 import { idParams } from "./shared.js";
 
 const MAX_ACTIVE_KEYS = 20;
@@ -82,15 +82,7 @@ export const billingRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
       await needApi(req.auth);
       const db = getDb();
       const ids = [...new Set(req.body.companyIds ?? [])];
-      if (req.body.companyIds) {
-        // Each company must be one the caller reaches: a membership, or any company for the platform admin.
-        const found = ids.length
-          ? await (isPlatformAdmin(req.auth)
-              ? db.select({ id: tenants.id }).from(tenants).where(inArray(tenants.id, ids))
-              : db.select({ id: memberships.tenantId }).from(memberships).where(and(eq(memberships.userId, req.auth.id), inArray(memberships.tenantId, ids))))
-          : [];
-        if (found.length !== ids.length) throw forbidden();
-      }
+      if (req.body.companyIds) await assertCompaniesReachable(req.auth, ids);
       const [active] = await db.select({ n: count() }).from(apiKeys).where(and(eq(apiKeys.userId, req.auth.id), isNull(apiKeys.revokedAt)));
       if ((active?.n ?? 0) >= MAX_ACTIVE_KEYS) throw new AppError(409, "too_many_keys", `Ya tienes ${MAX_ACTIVE_KEYS} claves activas. Revoca alguna para crear otra.`);
       const k = newApiKey();

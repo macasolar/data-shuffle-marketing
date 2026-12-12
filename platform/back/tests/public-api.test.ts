@@ -21,7 +21,7 @@ const { makeDeps, TENANT_A, TENANT_B } = await import("./fakes.js");
 
 const SECRET = "dsk_live_test-secret";
 const auth = { authorization: `Bearer ${SECRET}` };
-const limits = { maxCompanies: 3, maxPeople: 6, api: true, mcp: true, apiDailyRequests: 100 };
+const limits = { maxCompanies: 3, maxPeople: 6, api: true, mcp: true, apiDailyRequests: 100, ai: true };
 const proPlan = { id: "pro", name: "Pro", priceUsd: 15, limits, status: "active", periodEnd: null };
 const keyRow = (over: Record<string, unknown> = {}) => ({
   key: { id: "00000000-0000-4000-8000-0000000000k1", companyIds: null, revokedAt: null, expiresAt: null, ...over },
@@ -86,6 +86,21 @@ describe("GET /api/v1", () => {
     expect(res.json()).toEqual([expect.objectContaining({ id: "identidad-legal", status: "done" })]);
   });
 
+  test("/facts returns the context and each task's values by field label, without internal keys", async () => {
+    const res = await get(`/api/v1/companies/${TENANT_A}/facts`, [
+      ...authed(),
+      [company],
+      [{ settings: { businessContext: "Panadería en David" } }],
+      [
+        { itemId: "nap-canonico", status: "done", note: null, values: { "exact-public-name": "Pan de Casa", extra: " " } },
+        { itemId: "perfil-negocio", status: "pending", note: null, values: { "plan-add": "x", baseline: "40" } },
+      ],
+    ]);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ context: "Panadería en David", facts: [{ section: "Negocio y marca", values: { "Nombre público exacto": "Pan de Casa" } }] });
+    expect(res.json().facts).toHaveLength(1);
+  });
+
   test("/plan is null before any plan job", async () => {
     const res = await get(`/api/v1/companies/${TENANT_A}/plan`, [...authed(), [company], []]);
     expect(res.statusCode, res.body).toBe(200);
@@ -110,7 +125,7 @@ describe("POST /api/mcp", () => {
   test("tools/list and a tools/call", async () => {
     const list = await rpc(authed(), { jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(list.statusCode, list.body).toBe(200);
-    expect(list.json().result.tools.map((t: { name: string }) => t.name)).toEqual(["list_companies", "get_plan", "list_tasks", "get_task", "get_usage"]);
+    expect(list.json().result.tools.map((t: { name: string }) => t.name)).toEqual(["list_companies", "get_business_facts", "get_plan", "list_tasks", "get_task", "get_usage"]);
 
     const call = await rpc([...authed(), [company]], { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_companies", arguments: {} } });
     expect(JSON.parse(call.json().result.content[0].text)).toEqual([company]);

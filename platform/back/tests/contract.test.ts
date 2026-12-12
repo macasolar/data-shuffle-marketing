@@ -239,7 +239,7 @@ const leadRow: Row<typeof schema.leads> = { id: "l1", tenantId: TENANT_A, ref: "
 const piece = { artifactId: "a1", ref: "K7M2QX", jobId: JOB, network: "linkedin", workflowId: "social", workflowVersion: 1 };
 const proposalRow: Row<typeof schema.kbProposals> = { id: "k1", tenantId: TENANT_A, jobId: null, source: "facts/company.md#x", content: "c", reason: null, status: "proposed", kbEntryId: null, decidedBy: null, kind: null, confirmedAt: null, createdAt: at };
 
-const limitsOf = (maxCompanies: number | null, maxPeople: number | null, api: boolean) => ({ maxCompanies, maxPeople, api, mcp: api, apiDailyRequests: api ? 1000 : 0 });
+const limitsOf = (maxCompanies: number | null, maxPeople: number | null, api: boolean) => ({ maxCompanies, maxPeople, api, mcp: api, apiDailyRequests: api ? 1000 : 0, ai: api });
 // The row entitlementsOf reads: the plan joined with the user's subscription (status null = no subscription).
 const freePlan = { id: "free", name: "Gratis", priceUsd: 0, limits: limitsOf(1, 1, false), status: null, periodEnd: null };
 const proPlan = { id: "pro", name: "Pro", priceUsd: 15, limits: limitsOf(3, 6, true), status: "active", periodEnd: null };
@@ -449,6 +449,8 @@ describe("contract: back responses match the portal's types", () => {
     env.deps.workflowsDir = real;
     env.deps.loadWorkflow = (id, v) => loadVersion(real, id, v);
     results.push(
+      [{ id: U, role: "member" }],
+      [proPlan],
       [{ tenantId: TENANT_A, url: "https://laespiga.example/", kind: "home", title: "La Espiga", description: "Pan de masa madre", headings: ["Horario"], text: "Abrimos a las 6." }],
       [{ name: "menu.pdf", text: "Pan integral 2.50" }],
     );
@@ -463,6 +465,26 @@ describe("contract: back responses match the portal's types", () => {
     expect(job).toMatchObject({ workflowId: "presence-plan", workflowVersion: 1 });
     expect(job.input.sitio).toBe("## La Espiga (https://laespiga.example/)\nPan de masa madre\n- Horario\nAbrimos a las 6.");
     expect(job.input.documentos).toBe("## menu.pdf\nPan integral 2.50");
+  });
+
+  test("AI is a paid feature: a free member gets 402 plan_limit starting a job or the plan", async () => {
+    const member = app.jwt.sign({ id: U, email: "m@example.com", role: "member", tenantId: TENANT_A });
+    results.push([{ id: U, role: "member" }], [freePlan]);
+    const job = await app.inject({ method: "POST", url: "/api/jobs", payload: { tenantId: TENANT_A, workflowId: "presence-task", input: {} }, headers: { authorization: `Bearer ${member}` } });
+    expect(job.statusCode, job.body).toBe(402);
+    expect(job.json()).toMatchObject({ error: { code: "plan_limit" } });
+    expect(job.body).toContain("no incluye la IA");
+    results.push([{ id: U, role: "member" }], [freePlan]);
+    const plan = await app.inject({ method: "POST", url: "/api/checklist/plan", payload: { tenantId: TENANT_A, perfil: "p", tareas: "t" }, headers: { authorization: `Bearer ${member}` } });
+    expect(plan.statusCode, plan.body).toBe(402);
+  });
+
+  test("AI follows the company owner's plan: an editor is told it is the company's plan", async () => {
+    const member = app.jwt.sign({ id: U, email: "m@example.com", role: "member", tenantId: TENANT_A });
+    results.push([{ id: "00000000-0000-4000-8000-0000000000aa", role: "member" }], [freePlan]);
+    const job = await app.inject({ method: "POST", url: "/api/jobs", payload: { tenantId: TENANT_A, workflowId: "presence-task", input: {} }, headers: { authorization: `Bearer ${member}` } });
+    expect(job.statusCode, job.body).toBe(402);
+    expect(job.body).toContain("El plan de esta empresa");
   });
 
   test("POST /checklist/help and GET /admin/help-requests", async () => {

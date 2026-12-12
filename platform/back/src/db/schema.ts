@@ -48,7 +48,7 @@ export const SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due", "cancele
 export const API_SCOPES = ["read", "write"] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 /** What a plan allows; null = unlimited. maxPeople counts the owner. */
-export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null };
+export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null; ai: boolean };
 
 export type Role = (typeof ROLES)[number];
 export const MEMBERSHIP_ROLES = ["owner", "editor"] as const;
@@ -560,3 +560,44 @@ export const apiUsage = pgTable(
   },
   (t) => [primaryKey({ columns: [t.keyId, t.day] })],
 );
+
+// OAuth 2.1 for the MCP connector (docs/PLATFORM-STATUS.md). Public clients (PKCE, no secret) register themselves.
+export const oauthClients = pgTable("dsm_oauth_clients", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  redirectUris: text("redirect_uris").array().notNull(),
+  createdAt: createdAt(),
+});
+
+// One-time authorization codes, stored hashed; deleted when exchanged.
+export const oauthCodes = pgTable("dsm_oauth_codes", {
+  codeHash: text("code_hash").primaryKey(),
+  clientId: uuid("client_id")
+    .notNull()
+    .references(() => oauthClients.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  redirectUri: text("redirect_uri").notNull(),
+  codeChallenge: text("code_challenge").notNull(),
+  companyIds: uuid("company_ids").array(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+// A connection = one authorization: the refresh token (hashed, rotated in place) and the current access key.
+export const oauthConnections = pgTable("dsm_oauth_connections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clientId: uuid("client_id")
+    .notNull()
+    .references(() => oauthClients.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  refreshHash: text("refresh_hash").notNull().unique(),
+  apiKeyId: uuid("api_key_id").references(() => apiKeys.id, { onDelete: "set null" }),
+  companyIds: uuid("company_ids").array(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});

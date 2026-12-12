@@ -10,6 +10,7 @@ import type { RouteOptions } from "../app.js";
 import { rateKey, requireApiKey } from "../api/auth.js";
 import * as svc from "../api/service.js";
 import { AppError } from "../errors.js";
+import { mcpMetadataUrl } from "./oauth.routes.js";
 import { idParams } from "./shared.js";
 
 const rateLimit = { rateLimit: { max: Number(process.env.API_RATE_LIMIT ?? 60), timeWindow: "1 minute", keyGenerator: rateKey } };
@@ -40,6 +41,11 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) 
       { ...base, schema: { ...tag("Perfil de una empresa"), params: companyParams, response: { 200: svc.Company.extend({ profile: z.record(z.string(), z.string()) }) } } },
       (req) => svc.getProfile(req.key, req.params.id),
     );
+    v1.get(
+      "/v1/companies/:id/facts",
+      { ...base, schema: { ...tag("Datos guardados del negocio: contexto y valores de cada tarea"), params: companyParams, response: { 200: svc.BusinessFacts } } },
+      (req) => svc.getBusinessFacts(req.key, req.params.id),
+    );
     v1.get("/v1/companies/:id/plan", { ...base, schema: { ...tag("Último plan de presencia (o null)"), params: companyParams, response: { 200: svc.Plan.nullable() } } }, (req) => svc.getPlan(req.key, req.params.id));
     v1.get(
       "/v1/companies/:id/tasks",
@@ -58,6 +64,10 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) 
   // ---------- MCP: stateless Streamable HTTP, a new server per request ----------
   await app.register(async (mcp) => {
     mcp.addHook("onRequest", requireApiKey("mcp"));
+    // Tells an OAuth client (claude.ai, ChatGPT) where to start the sign-in (MCP authorization spec).
+    mcp.addHook("onSend", async (req, res) => {
+      if (res.statusCode === 401) res.header("www-authenticate", `Bearer resource_metadata="${mcpMetadataUrl(req)}"`);
+    });
     const reply = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] });
     const failed = (e: unknown) => {
       if (!(e instanceof AppError)) throw e;
@@ -70,6 +80,11 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) 
       const server = new McpServer({ name: "data-shuffle", version: "1.0.0" });
       const company = { company_id: z.uuid().describe("Id de la empresa (ver list_companies)") };
       server.registerTool("list_companies", { description: "Lista las empresas a las que da acceso la clave." }, () => tool(() => svc.companiesOfKey(k)));
+      server.registerTool(
+        "get_business_facts",
+        { description: "Datos guardados del negocio (nombre, dirección, horarios, descripciones, redes, etc.) y su contexto. Úsalos como fuente de verdad al escribir sobre el negocio.", inputSchema: company },
+        ({ company_id }) => tool(() => svc.getBusinessFacts(k, company_id)),
+      );
       server.registerTool("get_plan", { description: "Plan de presencia en línea más reciente de la empresa, o null si no tiene.", inputSchema: company }, ({ company_id }) => tool(() => svc.getPlan(k, company_id)));
       server.registerTool(
         "list_tasks",

@@ -2,13 +2,14 @@
 import { and, asc, count, eq, isNotNull, or } from "drizzle-orm";
 import type { AuthUser } from "../auth/guards.js";
 import { getDb } from "../db/client.js";
+import { planLimit } from "../errors.js";
 import { memberships, type PlanLimits, plans, subscriptions, tenants, users } from "../db/schema.js";
 
 export type { PlanLimits };
 export type Entitlements = { planId: string; planName: string; priceUsd: number; status: string; limits: PlanLimits; unlimited: boolean };
 
 const GRACE_MS = 7 * 86_400_000;
-const NO_LIMITS: PlanLimits = { maxCompanies: null, maxPeople: null, api: true, mcp: true, apiDailyRequests: null };
+const NO_LIMITS: PlanLimits = { maxCompanies: null, maxPeople: null, api: true, mcp: true, apiDailyRequests: null, ai: true };
 
 /**
  * What the user's plan allows. The platform admin is unlimited. Others get their subscription's plan when it is
@@ -25,6 +26,16 @@ export async function entitlementsOf(user: Pick<AuthUser, "id" | "role">): Promi
   const p = sub ?? rows.find((r) => r.id === "free") ?? rows[0];
   if (!p) throw new Error("plan 'free' is missing: run the migrations");
   return { planId: p.id, planName: p.name, priceUsd: p.priceUsd, status: sub?.status ?? "active", limits: p.limits, unlimited: false };
+}
+
+/** The AI of the platform is a paid feature: 402 plan_limit when the user's plan does not include it. */
+export async function requireAi(user: Pick<AuthUser, "id" | "role">, tenantId?: string | null): Promise<void> {
+  // The company's owner pays, so an editor on a paid owner's company may use the AI.
+  const owner = tenantId ? await ownerOf(tenantId) : null;
+  const e = await entitlementsOf(owner ?? user);
+  if (e.unlimited || e.limits.ai) return;
+  const whose = owner && owner.id !== user.id ? `El plan de esta empresa (${e.planName})` : `Tu plan ${e.planName}`;
+  throw planLimit(`${whose} no incluye la IA de Data-Shuffle. Usa el botón Copiar prompt para tu IA, o cambia de plan.`);
 }
 
 /** The oldest owner of a company (id and role, enough for entitlementsOf), or null if it has none. */

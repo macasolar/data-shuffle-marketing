@@ -8,6 +8,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { assertTenant, PRESENCE_ROLES, requireRole } from "../auth/guards.js";
+import { requireAi } from "../billing/plans.js";
 import { getDb } from "../db/client.js";
 import { config } from "../config.js";
 import { presenceChecks } from "../connectors/audit/checks.js";
@@ -247,6 +248,7 @@ export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
     async (req, reply) => {
       const { tenantId, perfil, tareas } = req.body;
       assertTenant(req.auth, tenantId);
+      await requireAi(req.auth, tenantId);
       const db = getDb();
       const pages = await db.select().from(sitePages).where(eq(sitePages.tenantId, tenantId)).orderBy(asc(sitePages.url));
       const docs = await db

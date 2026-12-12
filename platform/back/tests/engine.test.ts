@@ -752,3 +752,15 @@ test("presence-fields (the real workflow, latest version): drafts from the conte
   expect(env.llmRequests[0]!.prompt).toContain("máx. 750 caracteres");
   expect(env.llmRequests[0]!.prompt).toContain("main-phone: +507 775 0000");
 });
+
+test("presence-task (the real workflow): steps, ready texts and missing data, output in the write step", async () => {
+  const real = new URL("../../workflows/", import.meta.url).pathname;
+  const out = { resumen: "Pide reseñas a tus clientes.", pasos: ["Entra a tu perfil de Google."], textos: [{ titulo: "Mensaje", texto: "Hola, ¿nos dejas una reseña? [FALTA: enlace]" }], faltan: ["Enlace de reseñas"] };
+  const env = makeDeps({ workflowsDir: real, loadWorkflow: (id, v) => loadVersion(real, id, v), llmOutputs: [out] });
+  env.store.tenants.get(TENANT_A)!.settings.businessContext = "Ferretería familiar en David, Chiriquí.";
+  const job = await createJob(env.deps, { tenantId: TENANT_A, workflowId: "presence-task", input: { item: "resenas", seccion: "Google", tarea: "Pedir reseñas", campos: "", valores: "", datos: "", pasos: "1. Abre tu perfil", notas: "" }, userId: null });
+  await env.queue.drain((t) => runStep(env.deps, t, "w1"));
+  expect(env.store.jobs.get(job.id)!.status).toBe("succeeded");
+  expect(step(env, job.id, "write").output).toEqual(out);
+  expect(env.llmRequests[0]!.prompt).toContain("Ferretería familiar en David");
+});

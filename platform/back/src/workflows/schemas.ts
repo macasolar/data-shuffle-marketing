@@ -126,6 +126,14 @@ export const PresenceFieldsOutput = z.object({
   faltantes: z.array(z.object({ dato: z.string(), motivo: z.string() })),
 });
 
+// presence-task: what to do for this business in a task with no text fields, and the texts it needs.
+export const PresenceTaskOutput = z.object({
+  resumen: z.string(),
+  pasos: z.array(z.string()),
+  textos: z.array(z.object({ titulo: z.string(), texto: z.string() })),
+  faltan: z.array(z.string()),
+});
+
 // presence-plan: which guide tasks this business needs, in stages, each with the reason.
 export const PresencePlanOutput = z.object({
   resumen: z.string(), // where the business stands online, two to four sentences
@@ -148,6 +156,7 @@ export const OUTPUT_SCHEMAS = {
   WeeklyPlanOutput,
   AuditOutput,
   PresenceFieldsOutput,
+  PresenceTaskOutput,
   PresencePlanOutput,
 } as const;
 export type OutputSchemaName = keyof typeof OUTPUT_SCHEMAS;
@@ -159,6 +168,7 @@ export type ReviewOutput = z.infer<typeof ReviewOutput>;
 export type WeeklyPlanOutput = z.infer<typeof WeeklyPlanOutput>;
 export type AuditOutput = z.infer<typeof AuditOutput>;
 export type PresenceFieldsOutput = z.infer<typeof PresenceFieldsOutput>;
+export type PresenceTaskOutput = z.infer<typeof PresenceTaskOutput>;
 export type PresencePlanOutput = z.infer<typeof PresencePlanOutput>;
 export type ClaimT = z.infer<typeof Claim>;
 

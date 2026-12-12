@@ -1,0 +1,16 @@
+# English display text for the portal, every version. Not hashed: it sits outside the vN folders.
+title: Personalised help for an online presence task
+description: >-
+  For a guide task with no text fields (turning on an option, asking for
+  reviews, verifying an account), explains what to do in THIS business with
+  concrete steps, gives the ready-to-paste texts the task needs and names the
+  missing facts instead of inventing them.
+fields:
+  item: { label: Guide task (id) }
+  seccion: { label: Section }
+  tarea: { label: Task }
+  campos: { label: Task fields (usually empty) }
+  valores: { label: Already saved in this task }
+  datos: { label: Data saved in other tasks }
+  pasos: { label: Task steps }
+  notas: { label: Notes and instructions }
