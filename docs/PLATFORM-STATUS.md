@@ -70,8 +70,12 @@ the plan's `api`/`mcp` flag, a daily quota (`dsm_api_usage`) and 60 requests/min
 
 | | To-do |
 |---|---|
-| [ ] | OAuth sign-in for the MCP server, so it works as a custom connector in Claude on the web (today: Claude Code, Claude Desktop via mcp-remote, Cursor and other clients that send a header). |
+| [x] | OAuth sign-in for the MCP server (claude.ai and ChatGPT custom connectors): discovery documents, dynamic client registration, authorization code + PKCE S256, refresh rotation, `/conectar` consent page, "Apps conectadas" on API y MCP (`back/src/routes/oauth.routes.ts`, migration 0012). Access tokens are 1 h `dsk_live_` rows in `dsm_api_keys`. Tested end to end locally with the MCP SDK; not yet against real claude.ai or ChatGPT, and nginx must be redeployed for the `/.well-known/oauth-*` proxy. |
 | [ ] | Write tools (mark task done, fill a field) and enforce the key's `write` scope; an audit log of changes by API key. |
+| [ ] | Check the real menu names for adding a custom connector in Claude and ChatGPT, and test both against production (the "API y MCP" page guesses ChatGPT's path). |
+| [ ] | OAuth: dynamic client registration is only rate limited (no cap on stored clients); a connection's "last used" updates only on refresh; CORS is off, so browser MCP clients (Inspector) cannot connect. |
+| [ ] | Roadmap items not built yet (docs/reviews/presence-roadmap.md): monthly re-scan with alerts and reminders (needs a scheduler and email/WhatsApp), read-only Google/Meta connections, competitor benchmark, review QR kit, write tools in the MCP. |
+| [ ] | Presence score baseline is stored in the `perfil-negocio` values by Mi panel; a wizard save from a stale copy can drop it (it is re-taken on the next view). Move it to its own field if it matters. |
 | [ ] | Plan limits are count-then-insert: two simultaneous requests can overshoot by one. Add a lock or constraint if it matters. |
 | [ ] | Payment provider (placeholder `manual` provider; plans are set by the admin). See `docs/PRODUCT-PLANS.md`. |
 | [ ] | AI caps per plan, after measuring real spend. |
