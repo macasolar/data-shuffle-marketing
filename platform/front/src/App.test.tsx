@@ -681,3 +681,117 @@ test('login links to sign-up, and sign-up posts and lands on /presencia', async 
   // the honeypot travels empty; the server refuses it filled
   expect(JSON.parse(String(call[1]!.body))).toEqual({ email: 'a@b.co', password: 'longenough1', human: true, website: '' })
 })
+
+// ---------- plans, API keys, legal placeholders ----------
+
+const limits = (o: Record<string, unknown> = {}) => ({ maxCompanies: 3, maxPeople: 5, api: true, mcp: true, apiDailyRequests: 1000, ...o })
+const PLANS = [
+  { id: 'gratis', name: 'Gratis', priceUsd: 0, limits: limits({ maxCompanies: 1, api: false, mcp: false, apiDailyRequests: null }), sort: 1 },
+  { id: 'esencial', name: 'Esencial', priceUsd: 19, limits: limits(), sort: 2 },
+]
+const myPlan = (p = PLANS[1]!) => ({ planId: p.id, planName: p.name, priceUsd: p.priceUsd, status: 'active', unlimited: false, limits: p.limits, usage: { companies: 2, aiSpentUsd: 1.5, aiLimitUsd: 5 } })
+const keyItem = (o: Record<string, unknown> = {}) => ({ id: 'k1', name: 'Mi script', prefix: 'dsk_ab12', scopes: ['read'], companyIds: null, lastUsedAt: null, createdAt: '2026-12-01T00:00:00Z', revokedAt: null, expiresAt: null, ...o })
+const accountApi = (extra: Record<string, unknown> = {}) =>
+  mockApi({
+    'GET /me': { ...meAs('member'), companies: [{ id: 't1', name: 'Acme', role: 'owner' }] },
+    'GET /companies': [{ id: 't1', name: 'Acme', role: 'owner', progress: [], profile: {} }],
+    'GET /me/plan': myPlan(),
+    'GET /plans': PLANS,
+    'GET /api-keys': [keyItem()],
+    ...extra,
+  })
+
+test('Mi cuenta shows the plan card and the change-plan panel', async () => {
+  setToken('t')
+  accountApi()
+  renderAt('/presencia/cuenta')
+  expect(await screen.findByText('$19/mes')).toBeInTheDocument()
+  expect(screen.getByText('2 de 3')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }))
+  expect(await screen.findByText('Tu plan actual')).toBeInTheDocument()
+  expect(screen.getByText(/Pronto podrás pagar en línea/)).toBeInTheDocument()
+})
+
+test('API keys: list, create shows the secret once, revoke asks first', async () => {
+  setToken('t')
+  const spy = accountApi({
+    'POST /api-keys': { key: keyItem({ id: 'k2', name: 'Nueva' }), secret: 'dsk_SECRET123' },
+    'DELETE /api-keys/k1': undefined,
+  })
+  renderAt('/presencia/cuenta')
+  expect(await screen.findByText('Mi script')).toBeInTheDocument()
+  expect(screen.getByText('dsk_ab12...')).toBeInTheDocument()
+  expect(screen.getByText(`${location.origin}/api/mcp`)).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Nombre de la clave'), { target: { value: 'Nueva' } })
+  fireEvent.click(screen.getByLabelText('Lectura y escritura'))
+  fireEvent.click(screen.getByRole('button', { name: 'Crear clave' }))
+  expect(await screen.findByText('dsk_SECRET123')).toBeInTheDocument()
+  expect(screen.getByText('Cópiala ahora: no la volverás a ver.')).toBeInTheDocument()
+  const post = spy.mock.calls.find((c) => String(c[0]) === '/api/api-keys' && c[1]?.method === 'POST')!
+  expect(JSON.parse(String(post[1]!.body))).toEqual({ name: 'Nueva', scopes: ['read', 'write'] })
+  fireEvent.click(screen.getByRole('button', { name: 'Listo, ya la copié' }))
+  expect(screen.queryByText('dsk_SECRET123')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Revocar Mi script' }))
+  expect(spy.mock.calls.some((c) => c[1]?.method === 'DELETE')).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, revocar' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/api-keys/k1', expect.objectContaining({ method: 'DELETE' })))
+})
+
+test('the free plan sees the upsell and no key form', async () => {
+  setToken('t')
+  accountApi({ 'GET /me/plan': myPlan(PLANS[0]) })
+  renderAt('/presencia/cuenta')
+  expect(await screen.findByText('Disponible desde Esencial.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Crear clave' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Ver planes' }))
+  expect(await screen.findByText('Tu plan actual')).toBeInTheDocument()
+})
+
+test('the platform admin changes a member plan', async () => {
+  setToken('t')
+  const spy = mockApi({
+    'GET /me': meAs('platform_admin'),
+    'GET /tenants': [],
+    'GET /admin/help-requests': [],
+    'GET /plans': PLANS,
+    'GET /admin/members': [{ id: 'm1', tenantId: null, email: 'ana@example.com', role: 'member', createdAt: '2026-12-01T00:00:00Z', companies: [], planId: 'gratis' }],
+    'PUT /admin/members/m1/plan': { userId: 'm1', planId: 'esencial' },
+  })
+  renderAt('/admin')
+  const sel = await screen.findByLabelText('Plan de ana@example.com')
+  await screen.findByRole('option', { name: 'Esencial' })
+  fireEvent.change(sel, { target: { value: 'esencial' } })
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/admin/members/m1/plan', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ planId: 'esencial' }) })))
+})
+
+test('/terminos and /privacidad render the draft notice', async () => {
+  mockApi({})
+  renderAt('/terminos')
+  expect(await screen.findByRole('heading', { name: 'Términos de uso' })).toBeInTheDocument()
+  expect(screen.getByText(/Documento en preparación/)).toBeInTheDocument()
+  cleanup()
+  renderAt('/privacidad')
+  expect(await screen.findByRole('heading', { name: 'Política de privacidad' })).toBeInTheDocument()
+  expect(screen.getByText(/Esta versión es un borrador/)).toBeInTheDocument()
+})
+
+test('sign-up links to the terms and the privacy policy', async () => {
+  mockApi({})
+  renderAt('/registro')
+  expect(await screen.findByRole('link', { name: 'Términos de uso' })).toHaveAttribute('href', '/terminos')
+  expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', '/privacidad')
+})
+
+test('a 402 plan_limit on creating a company shows the server message', async () => {
+  setToken('t')
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+    url === '/api/companies' && init?.method === 'POST'
+      ? new Response(JSON.stringify({ error: { code: 'plan_limit', message: 'Tu plan permite 1 empresa.' } }), { status: 402 })
+      : new Response(JSON.stringify({ ...meAs('member'), tenant: null, companies: [] })),
+  )
+  renderAt('/presencia')
+  await screen.findByRole('heading', { name: 'Cree su primera empresa' })
+  fireEvent.change(screen.getByLabelText('Nombre de la empresa'), { target: { value: 'Sol' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
+  expect(await screen.findByText('Tu plan permite 1 empresa.')).toBeInTheDocument()
+})

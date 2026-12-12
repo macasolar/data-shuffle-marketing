@@ -81,6 +81,12 @@ export const api = {
   switchCompany: (id: T.Id) => post<{ token: string }>(`/companies/${e(id)}/switch`),
   members: () => request<T.Member[]>('/admin/members'),
   createMember: (body: { email: string; password: string }) => post<T.Member>('/admin/members', body),
+  plans: () => request<T.Plan[]>('/plans'),
+  myPlan: () => request<T.MyPlan>('/me/plan'),
+  setMemberPlan: (id: T.Id, planId: string) => request<{ userId: T.Id; planId: string }>(`/admin/members/${e(id)}/plan`, { method: 'PUT', body: { planId } }),
+  apiKeys: () => request<T.ApiKey[]>('/api-keys'),
+  createApiKey: (body: T.CreateApiKeyBody) => post<{ key: T.ApiKey; secret: string }>('/api-keys', body),
+  revokeApiKey: (id: T.Id) => request<void>(`/api-keys/${e(id)}`, { method: 'DELETE' }),
   health: () => request<unknown>('/health'),
 
   tenants: () => request<T.Tenant[]>('/tenants'),

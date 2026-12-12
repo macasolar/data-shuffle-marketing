@@ -301,11 +301,13 @@ export function Members() {
   const { t } = useT()
   const q = useQuery({ queryKey: ['members'], queryFn: api.members })
   const add = useAction(api.createMember)
+  const plans = useQuery({ queryKey: ['plans'], queryFn: api.plans })
+  const setPlan = useAction(({ id, planId }: { id: string; planId: string }) => api.setMemberPlan(id, planId))
   return (
     <Page title={t.nav.members}>
       <Card className="space-y-4">
         <p className="text-sm text-muted">{t.admin.membersHelp}</p>
-        <ErrorText error={q.error} />
+        <ErrorText error={q.error || setPlan.error} />
         {q.isPending ? (
           <Loading />
         ) : (q.data ?? []).length === 0 ? (
@@ -316,6 +318,20 @@ export function Members() {
               <tr key={u.id}>
                 <td>{u.email}</td>
                 <td>{u.companies.map((c) => c.name).join(', ') || '-'}</td>
+                <td>
+                  <select
+                    aria-label={`${t.admin.planOf} ${u.email}`}
+                    className="rounded-md border border-line bg-bg px-2 py-1 text-sm"
+                    value={u.planId ?? ''}
+                    disabled={setPlan.isPending}
+                    onChange={(e) => setPlan.mutate({ id: u.id, planId: e.target.value })}
+                  >
+                    {!u.planId && <option value="" />}
+                    {(plans.data ?? []).map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </td>
                 <td>{fmtDate(u.createdAt)}</td>
               </tr>
             ))}

@@ -1,15 +1,18 @@
 // "Mi cuenta": the personal page. Company management lives in Mi panel and Empresa y equipo.
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client.ts'
 import { useCurrent, useLogout } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
+import { ApiAccess, PlanCard } from './AccountPlan.tsx'
 import { Button, Card, ErrorText, LangSwitch, Loading, Page } from '../ui.tsx'
 
 export default function Account() {
   const { t } = useT()
   const { me } = useCurrent()
   const logout = useLogout()
+  const [planOpen, setPlanOpen] = useState(false)
   const q = useQuery({ queryKey: ['companies'], queryFn: api.companies })
   return (
     <Page title={t.nav.account}>
@@ -18,6 +21,7 @@ export default function Account() {
         <LangSwitch />
         <Button variant="secondary" onClick={logout}>{t.layout.logout}</Button>
       </Card>
+      <PlanCard open={planOpen} setOpen={setPlanOpen} />
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted">{t.account.companies}</h2>
       <ErrorText error={q.error} />
       {q.isPending ? (
@@ -32,6 +36,9 @@ export default function Account() {
           ))}
         </ul>
       )}
+      <div className="mt-6">
+        <ApiAccess onSeePlans={() => setPlanOpen(true)} />
+      </div>
     </Page>
   )
 }

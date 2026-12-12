@@ -43,7 +43,34 @@ export type Me = { user: User; tenant: Tenant | null; companies?: Company[] }
 export type Company = { id: Id; name: string; role?: CompanyRole }
 export type CompanyRole = 'owner' | 'editor'
 /** GET /admin/members. */
-export type Member = User & { companies: Company[] }
+export type Member = User & { companies: Company[]; planId?: string }
+export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null }
+/** GET /plans (public). */
+export type Plan = { id: string; name: string; priceUsd: number; limits: PlanLimits; sort: number }
+/** GET /me/plan. */
+export type MyPlan = {
+  planId: string
+  planName: string
+  priceUsd: number
+  status: string
+  unlimited: boolean
+  limits: PlanLimits
+  usage: { companies: number; aiSpentUsd: number; aiLimitUsd: number | null }
+}
+export type ApiKeyScope = 'read' | 'write'
+/** GET /api-keys item; the secret only exists in the POST answer. */
+export type ApiKey = {
+  id: Id
+  name: string
+  prefix: string
+  scopes: ApiKeyScope[]
+  companyIds: Id[] | null
+  lastUsedAt: string | null
+  createdAt: string
+  revokedAt: string | null
+  expiresAt: string | null
+}
+export type CreateApiKeyBody = { name: string; scopes: ApiKeyScope[]; companyIds?: Id[] }
 /** GET /companies: a member's companies with their task statuses and business profile. */
 export type CompanyProgress = Company & { progress: { itemId: string; status: ChecklistStatus }[]; profile: Record<string, string>; helpRequests?: number }
 /** GET /me/usage: this month's AI spend of the member across companies; limitUsd null = no cap. */

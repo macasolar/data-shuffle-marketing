@@ -4,7 +4,7 @@ import { getToken } from '../api/client.ts'
 import { formValues } from '../format.ts'
 import { signup } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
-import { signup as copy } from '../landing/content.ts'
+import { legal, signup as copy } from '../landing/content.ts'
 import { Button, Card, ErrorText, Field, LangSwitch } from '../ui.tsx'
 
 export default function Signup() {
@@ -51,6 +51,13 @@ export default function Signup() {
             {copy.submit[lang]}
           </Button>
         </form>
+        {/* TODO: store the acceptance (date and document version) once the terms are final. */}
+        <p className="mt-4 text-xs text-muted">
+          {copy.acceptPre[lang]}{' '}
+          <Link to="/terminos" className="text-accent underline">{legal.terms[lang]}</Link>{' '}
+          {copy.acceptAnd[lang]}{' '}
+          <Link to="/privacidad" className="text-accent underline">{legal.privacy[lang]}</Link>.
+        </p>
       </Card>
       <p className="mt-4 text-center text-sm text-muted">
         {copy.have[lang]}{' '}

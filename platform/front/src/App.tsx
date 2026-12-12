@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { getToken } from './api/client.ts'
 import Landing from './landing/Landing.tsx'
+import Legal from './pages/Legal.tsx'
 import Signup from './pages/Signup.tsx'
 import { LangProvider } from './ui.tsx'
 import { Clients, Connections, Live, Members } from './pages/Admin.tsx'
@@ -38,6 +39,8 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Signup />} />
+        <Route path="/terminos" element={<Legal kind="terms" />} />
+        <Route path="/privacidad" element={<Legal kind="privacy" />} />
         <Route path="/invitacion/:token" element={<Suspense><Invite /></Suspense>} />
         <Route path="/" element={<Root />}>
           <Route index element={<Home />} />

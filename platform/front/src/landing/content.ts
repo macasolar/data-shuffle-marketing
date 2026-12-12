@@ -100,16 +100,16 @@ export type Plan = { id: string; name: string; priceUsd: number; period: 'month'
 // Provisional prices approved by José on 2026-12-12 (source: marketing/facts/offers.md). Change them here only.
 export const plans: Plan[] = [
   { id: 'free', name: 'Gratis', priceUsd: 0, period: 'month', highlighted: false, tagline: { es: 'Para empezar a ordenar lo básico', en: 'To start sorting out the basics' },
-    features: { es: ['1 empresa', 'Revisión del sitio', 'Plan con IA una vez al mes', 'Guía completa', 'Ficha para tu desarrollador', 'Pedir ayuda'], en: ['1 company', 'Website check', 'AI plan once a month', 'Full guide', 'Brief for your developer', 'Ask for help'] },
+    features: { es: ['1 empresa, solo tú', 'Revisión del sitio', 'Guía completa', 'Ficha para tu desarrollador', 'Pedir ayuda'], en: ['1 company, just you', 'Website check', 'Full guide', 'Brief for your developer', 'Ask for help'] },
     cta: { es: 'Empezar gratis', en: 'Start free' } },
   { id: 'esencial', name: 'Esencial', priceUsd: 6, period: 'month', highlighted: false, tagline: { es: 'Para no perder el hilo', en: 'To keep on track' },
-    features: { es: ['Todo lo de Gratis', 'Revisión mensual y alertas', 'Borradores con IA', 'Reporte'], en: ['Everything in Free', 'Monthly check and alerts', 'AI drafts', 'Report'] },
+    features: { es: ['1 empresa, tú y 1 persona más', 'Todo lo de Gratis', 'Plan y borradores con IA', 'API y conector MCP para tus herramientas e IA', 'Revisión mensual y alertas'], en: ['1 company, you and 1 more person', 'Everything in Free', 'AI plan and drafts', 'API and MCP connector for your tools and AI', 'Monthly check and alerts'] },
     cta: { es: 'Elegir Esencial', en: 'Choose Esencial' } },
   { id: 'pro', name: 'Pro', priceUsd: 15, period: 'month', highlighted: true, tagline: { es: 'Para un negocio con equipo', en: 'For a business with a team' },
-    features: { es: ['Hasta 3 empresas', 'Más uso de IA', 'Equipo con editores', 'Prioridad en ayuda'], en: ['Up to 3 companies', 'More AI usage', 'Team with editors', 'Priority help'] },
+    features: { es: ['Hasta 3 empresas, equipo de hasta 6', 'Todo lo de Esencial, con API y MCP', 'Más uso de IA', 'Prioridad en ayuda'], en: ['Up to 3 companies, team of up to 6', 'Everything in Esencial, with API and MCP', 'More AI usage', 'Priority help'] },
     cta: { es: 'Elegir Pro', en: 'Choose Pro' } },
   { id: 'agencia', name: 'Agencia', priceUsd: 40, period: 'month', highlighted: false, tagline: { es: 'Para quien lleva varios clientes', en: 'For those who manage several clients' },
-    features: { es: ['Hasta 10 empresas de clientes', 'Reportes con tu marca', 'Gestión de equipo'], en: ['Up to 10 client companies', 'Reports with your brand', 'Team management'] },
+    features: { es: ['Hasta 10 empresas de clientes, equipo sin límite', 'Todo lo de Pro, con API y MCP', 'Reportes con tu marca'], en: ['Up to 10 client companies, unlimited team', 'Everything in Pro, with API and MCP', 'Reports with your brand'] },
     cta: { es: 'Elegir Agencia', en: 'Choose Agencia' } },
 ]
 export const pricing = {
@@ -136,6 +136,11 @@ export const final = {
 
 export const footer = { company: 'Data-Shuffle', tag: { es: 'Una cooperativa de profesionales en Panamá.', en: 'A cooperative of professionals in Panama.' } as L }
 
+export const legal = {
+  terms: { es: 'Términos de uso', en: 'Terms of use' } as L,
+  privacy: { es: 'Política de privacidad', en: 'Privacy policy' } as L,
+}
+
 export const signup = {
   title: { es: 'Crea tu cuenta gratis', en: 'Create your free account' } as L,
   email: { es: 'Correo', en: 'Email' } as L,
@@ -144,5 +149,8 @@ export const signup = {
   human: { es: 'Soy una persona, no un robot', en: "I'm a person, not a robot" } as L,
   submit: { es: 'Crear cuenta', en: 'Create account' } as L,
   have: { es: '¿Ya tienes cuenta?', en: 'Already have an account?' } as L,
+  // TODO: store the acceptance (date and document version) when the terms are final.
+  acceptPre: { es: 'Al crear tu cuenta aceptas los', en: 'By creating your account you accept the' } as L,
+  acceptAnd: { es: 'y la', en: 'and the' } as L,
   haveLink: { es: 'Entrar', en: 'Sign in' } as L,
 }

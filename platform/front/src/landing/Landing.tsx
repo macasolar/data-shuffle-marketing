@@ -211,6 +211,8 @@ export default function Landing() {
           <span>© {year} {c.footer.company}. {c.footer.tag[lang]}</span>
           <a href={c.href.login} className="hover:text-ink">{c.ui.login[lang]}</a>
           <a href={c.href.signup} className="hover:text-ink">{c.ui.cta[lang]}</a>
+          <a href="/terminos" className="hover:text-ink">{c.legal.terms[lang]}</a>
+          <a href="/privacidad" className="hover:text-ink">{c.legal.privacy[lang]}</a>
           <span className="ml-auto font-mono text-xs">v{import.meta.env.VITE_APP_VERSION}</span>
         </div>
       </footer>
