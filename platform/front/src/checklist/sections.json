@@ -646,140 +646,11 @@
           ]
         },
         "related": [
-          "colores-tipografias",
           "datos-estructurados-negocio",
           "favicon-iconos",
           "gbp-fotos-video",
           "imagenes-perfil-portada",
           "open-graph"
-        ]
-      },
-      {
-        "id": "colores-tipografias",
-        "title": {
-          "es": "Colores y tipografías",
-          "en": "Colours and fonts"
-        },
-        "why": {
-          "es": "Colores y tipografías fijos hacen que la marca se reconozca en web, redes y piezas impresas. Definir contraste desde el inicio también cumple accesibilidad.",
-          "en": "Fixed colours and fonts make the brand recognisable across web, social and print. Defining contrast from the start also covers accessibility."
-        },
-        "steps": {
-          "es": [
-            "Extrae los colores del logo y define 1 primario, 1 o 2 secundarios y neutros (fondo, texto).",
-            "Registra cada color en HEX, RGB y, si se imprime, CMYK.",
-            "Comprueba el contraste texto/fondo: al menos 4.5:1 para texto normal (WCAG 2.2 AA).",
-            "Elige una tipografía para títulos y otra para texto, con licencia de uso web (por ejemplo, de Google Fonts) o comprada.",
-            "Define tipografías de respaldo del sistema para la web.",
-            "Arma una hoja de marca de una página con colores, tipografías, logo y ejemplos de uso correcto e incorrecto."
-          ],
-          "en": [
-            "Take the colours from the logo and define 1 primary, 1 or 2 secondary and neutrals (background, text).",
-            "Record each colour in HEX, RGB and, if printed, CMYK.",
-            "Check text/background contrast: at least 4.5:1 for normal text (WCAG 2.2 AA).",
-            "Choose a heading font and a body font, with a web licence (for example from Google Fonts) or bought.",
-            "Define system fallback fonts for the web.",
-            "Build a one-page brand sheet with colours, fonts, logo and examples of right and wrong use."
-          ]
-        },
-        "fields": [
-          {
-            "id": "colours-hex-rgb-cmyk",
-            "label": {
-              "es": "Colores HEX/RGB/CMYK",
-              "en": "Colours HEX/RGB/CMYK"
-            },
-            "kit": [
-              "colors"
-            ]
-          },
-          {
-            "id": "approved-contrast-pairs",
-            "label": {
-              "es": "Pares de contraste aprobados",
-              "en": "Approved contrast pairs"
-            },
-            "kit": [
-              "color-usage"
-            ]
-          },
-          {
-            "id": "heading-font-and-licence",
-            "label": {
-              "es": "Tipografía de títulos y licencia",
-              "en": "Heading font and licence"
-            },
-            "kit": [
-              "font-heading"
-            ]
-          },
-          {
-            "id": "body-font-and-licence",
-            "label": {
-              "es": "Tipografía de texto y licencia",
-              "en": "Body font and licence"
-            },
-            "kit": [
-              "font-body"
-            ]
-          },
-          {
-            "id": "brand-sheet",
-            "label": {
-              "es": "Hoja de marca (enlace)",
-              "en": "Brand sheet (link)"
-            }
-          }
-        ],
-        "links": [
-          {
-            "label": "WebAIM: verificador de contraste",
-            "url": "https://webaim.org/resources/contrastchecker/"
-          },
-          {
-            "label": "WCAG 2.2 (W3C)",
-            "url": "https://www.w3.org/TR/WCAG22/"
-          }
-        ],
-        "priority": "essential",
-        "dependsOn": [
-          "logo-variantes"
-        ],
-        "description": {
-          "es": "Es definir la paleta de colores y las fuentes de la marca con valores exactos y reglas de uso. El resultado es una hoja de marca de una página que cualquier persona (diseñador, desarrollador, agencia) puede seguir para que la web, las redes y los documentos se vean coherentes y legibles.",
-          "en": "This defines the brand colour palette and fonts with exact values and usage rules. The result is a one-page brand sheet anyone (designer, developer, agency) can follow so the website, social media and documents look consistent and readable."
-        },
-        "doAt": [
-          {
-            "label": "Google Fonts",
-            "url": "https://fonts.google.com"
-          }
-        ],
-        "stepDetails": {
-          "es": [
-            "Abre el logo vectorial en un editor y usa el cuentagotas para tomar los colores exactos, no los de una captura de pantalla, que pueden variar. Elige un color principal (el que identifica la marca), uno o dos secundarios para acentos y neutros para fondos y texto. Pocos colores bien definidos dan más coherencia que una paleta amplia.",
-            "Para cada color, escribe el código HEX (para web), RGB (para pantallas y editores) y, si el cliente imprime, CMYK o un color de una guía de impresión. La conversión a CMYK no siempre es exacta; pide a la imprenta una prueba antes de imprimir en cantidad. Pon un nombre a cada color para referirse a él sin ambigüedad.",
-            "Usa un verificador de contraste (como el de WebAIM) con cada combinación de texto y fondo que se vaya a usar. Para texto normal, la referencia WCAG 2.2 nivel AA es 4.5:1; para texto grande el mínimo es menor. Si el color de marca no alcanza, úsalo para fondos o elementos decorativos y no para texto pequeño. Anota qué combinaciones están permitidas.",
-            "Elige una fuente para títulos y otra para texto corrido, o una sola familia con varios pesos. Comprueba que la licencia permita uso web y comercial: Google Fonts ofrece fuentes con licencias abiertas; las comerciales requieren compra y a veces licencias separadas para web y escritorio. Verifica que incluya los caracteres del idioma (tildes, ñ u otros).",
-            "En la web, cada fuente debe tener alternativas del sistema por si no carga, por ejemplo una pila tipo 'NombreFuente, Arial, sans-serif'. Elige alternativas con proporciones parecidas para que el diseño no salte al cargar. Anota la pila completa en la hoja de marca para que el desarrollador la copie tal cual.",
-            "Reúne en una página: logo y variantes, paleta con códigos, fuentes con pesos y tamaños sugeridos, y ejemplos de uso correcto e incorrecto (logo estirado, colores fuera de paleta, poco contraste). Expórtala en PDF y guárdala en la carpeta de marca del cliente. Compártela con cualquier proveedor que produzca piezas."
-          ],
-          "en": [
-            "Open the vector logo in an editor and use the eyedropper to take the exact colours, not those of a screenshot, which can vary. Choose a primary colour (the one that identifies the brand), one or two secondary ones for accents, and neutrals for backgrounds and text. A few well-defined colours give more consistency than a large palette.",
-            "For each colour, write the HEX code (web), RGB (screens and editors) and, if the client prints, CMYK or a colour from a print guide. CMYK conversion is not always exact; ask the printer for a proof before printing in quantity. Give each colour a name so it can be referenced without ambiguity.",
-            "Use a contrast checker (such as WebAIM's) on every text and background combination you plan to use. For normal text the WCAG 2.2 AA reference is 4.5:1; large text has a lower minimum. If the brand colour falls short, use it for backgrounds or decoration, not small text. Record which combinations are allowed.",
-            "Choose one font for headings and another for body text, or a single family with several weights. Check that the licence allows web and commercial use: Google Fonts offers openly licensed fonts; commercial ones must be bought and sometimes need separate web and desktop licences. Make sure it covers the language's characters (accents, ñ or others).",
-            "On the web, each font needs system fallbacks in case it fails to load, for example a stack like 'FontName, Arial, sans-serif'. Pick fallbacks with similar proportions so the layout does not jump when the font loads. Write the full stack on the brand sheet so the developer copies it as is.",
-            "Put on one page: the logo and its variants, the palette with codes, fonts with suggested weights and sizes, and examples of correct and incorrect use (stretched logo, off-palette colours, low contrast). Export it as PDF and store it in the client's brand folder. Share it with any vendor who produces material."
-          ]
-        },
-        "related": [
-          "accesibilidad",
-          "favicon-iconos",
-          "imagenes-perfil-portada",
-          "linkedin-imagenes",
-          "meta-facebook-imagenes",
-          "meta-instagram-destacadas"
         ]
       },
       {
@@ -908,7 +779,6 @@
           ]
         },
         "related": [
-          "colores-tipografias",
           "favicon-iconos",
           "gbp-fotos-video",
           "linkedin-imagenes",
@@ -5139,7 +5009,6 @@
           ]
         },
         "related": [
-          "colores-tipografias",
           "imagenes-perfil-portada",
           "meta-facebook-imagenes",
           "open-graph",
@@ -5344,9 +5213,7 @@
           }
         ],
         "priority": "recommended",
-        "dependsOn": [
-          "colores-tipografias"
-        ],
+        "dependsOn": [],
         "description": {
           "es": "Es revisar y corregir lo básico para que el sitio lo puedan usar personas con discapacidad visual, motora o auditiva, siguiendo las pautas WCAG. El resultado es un sitio con idioma declarado, buen contraste, navegable con teclado, formularios etiquetados, imágenes con texto alternativo y un informe de revisión sin errores graves.",
           "en": "This is checking and fixing the basics so people with visual, motor or hearing disabilities can use the site, following the WCAG guidelines. The end result is a site with its language declared, good contrast, keyboard navigation, labelled forms, images with alternative text and a review report with no serious errors."
@@ -12215,7 +12082,6 @@
           ]
         },
         "related": [
-          "colores-tipografias",
           "favicon-iconos",
           "imagenes-perfil-portada",
           "linkedin-imagenes",
@@ -12715,7 +12581,6 @@
           ]
         },
         "related": [
-          "colores-tipografias",
           "imagenes-perfil-portada",
           "operacion-pilares-cadencia",
           "plan-contenidos"
@@ -13952,7 +13817,6 @@
           ]
         },
         "related": [
-          "colores-tipografias",
           "imagenes-perfil-portada",
           "linkedin-showcase",
           "meta-facebook-imagenes"
