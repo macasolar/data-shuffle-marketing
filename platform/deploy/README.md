@@ -14,7 +14,15 @@ Internet ──443──> host nginx (TLS, rate limit)          VM
                                                   renderer ───> Postgres, Chromium
 ```
 
-Only `front` is published, only on the VM's loopback. `back`, `worker` and `renderer` are reachable only inside
+> **Since 2026-12-12 the VM's TLS proxy is stenmur, not host nginx.** stenmur (in `/opt/stenmur`, console at
+> `https://stenmur.data-shuffle.com` behind its access gate) runs nginx in a container on 80/443 for every site on
+> the VM and reaches the apps through the Docker bridge, so `front` is also published on `172.17.0.1:8320`.
+> Site settings (26 MB uploads, rate limit, certificate) live in stenmur's console; `nginx-site.conf` and the
+> certbot steps below are kept for a fallback to host nginx (`docker compose stop nginx stenmur` in
+> `/opt/stenmur`, then `systemctl start nginx`). The certificates are certbot copies that stenmur does not renew:
+> move each site to a managed certificate before they expire (first one: 2027-01-13).
+
+Only `front` is published, only on the VM's loopback and the Docker bridge (`172.17.0.1`). `back`, `worker` and `renderer` are reachable only inside
 the compose network. No database runs on the VM; its credentials live in `/opt/dsm/back.env` (root-only), never
 in an image.
 

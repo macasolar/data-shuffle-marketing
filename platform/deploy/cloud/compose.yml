@@ -65,6 +65,8 @@ services:
     image: ${REGISTRY}/data-shuffle-marketing-front:${TAG}
     ports:
       - "127.0.0.1:${WEB_PORT:-8320}:80"
+      # Docker bridge address: lets a reverse proxy running in a container (stenmur) reach the portal; not public.
+      - "172.17.0.1:${WEB_PORT:-8320}:80"
     depends_on:
       back:
         condition: service_healthy
