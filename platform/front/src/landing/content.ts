@@ -12,6 +12,7 @@ export const href = { signup: `${APP_BASE}/registro`, login: `${APP_BASE}/login`
 export const nav: { id: string; label: L }[] = [
   { id: 'como', label: { es: 'Cómo funciona', en: 'How it works' } },
   { id: 'incluye', label: { es: 'Qué incluye', en: 'What is included' } },
+  { id: 'tu-ia', label: { es: 'Tu IA', en: 'Your AI' } },
   { id: 'precios', label: { es: 'Precios', en: 'Pricing' } },
   { id: 'preguntas', label: { es: 'Preguntas', en: 'Questions' } },
 ]
@@ -61,6 +62,30 @@ export const memory = {
     { t: { es: 'Tu página web', en: 'Your website' } as L, group: 'web' },
     { t: { es: 'Tu asistente de IA', en: 'Your AI assistant' } as L, group: 'automatizacion' },
   ] as { t: L; group: 'base' | 'web' | 'local' | 'redes' | 'crecimiento' | 'automatizacion' }[],
+}
+
+export const connect = {
+  title: { es: 'Conecta tu negocio a tu asistente de IA', en: 'Connect your business to your AI assistant' } as L,
+  sub: { es: 'ChatGPT o Claude leen los datos reales de tu negocio y tu plan, y te ayudan con lo que te falta. Sin copiar y pegar.', en: 'ChatGPT or Claude read your real business details and your plan, and help you with what is missing. No copying and pasting.' } as L,
+  steps: [
+    { t: { es: 'Carga tus datos aquí', en: 'Add your details here' } as L, d: { es: 'Nombre, horarios, descripción, logo: lo que vas guardando en tu plan.', en: 'Name, hours, description, logo: what you save as you go through your plan.' } as L },
+    { t: { es: 'Agrega el conector', en: 'Add the connector' } as L, d: { es: 'En tu asistente, busca "Agregar conector personalizado" y pega esta dirección:', en: 'In your assistant, look for "Add custom connector" and paste this address:' } as L },
+    { t: { es: 'Inicia sesión y elige', en: 'Sign in and choose' } as L, d: { es: 'Entras con tu cuenta y eliges a qué empresas puede acceder. Solo lectura, y lo desconectas cuando quieras.', en: 'Sign in with your account and pick which companies it can reach. Read-only, and you can disconnect it any time.' } as L },
+  ],
+  askTitle: { es: 'Qué le puedes pedir', en: 'What you can ask' } as L,
+  asks: {
+    es: ['¿Qué me falta para aparecer en Google?', 'Escríbeme la bio de Instagram con los datos de mi negocio.', 'Prepara el mensaje de WhatsApp para pedir reseñas.'],
+    en: ['What is missing for me to show up on Google?', 'Write my Instagram bio with my business details.', 'Draft the WhatsApp message to ask for reviews.'],
+  } as LL,
+  chatUser: { es: '¿Qué me falta para aparecer en Google?', en: 'What is missing for me to show up on Google?' } as L,
+  chatBot: { es: 'Según tu plan, te faltan 3 cosas: verificar tu ficha de Google, subir fotos del local y poner tus horarios. Empecemos por la ficha: ...', en: 'According to your plan, 3 things are missing: verify your Google listing, add photos of your place and set your hours. Let us start with the listing: ...' } as L,
+  devTitle: { es: 'Para desarrolladores y agencias', en: 'For developers and agencies' } as L,
+  dev: {
+    es: ['API con documentación abierta (OpenAPI)', 'Claves por cuenta, para todas tus empresas o solo algunas', 'Solo lectura, con límite diario según tu plan', 'Funciona con Claude Code, Cursor y cualquier cliente MCP'],
+    en: ['API with open documentation (OpenAPI)', 'Keys per account, for all your companies or only some', 'Read-only, with a daily limit by plan', 'Works with Claude Code, Cursor and any MCP client'],
+  } as LL,
+  docs: { es: 'Ver la documentación de la API', en: 'See the API documentation' } as L,
+  plan: { es: 'Incluido desde el plan Esencial.', en: 'Included from the Essential plan.' } as L,
 }
 
 export const problems = {

@@ -654,7 +654,10 @@ test('logged-out "/" shows the landing with prices and no testimonials', async (
   renderAt('/')
   expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
   for (const p of ['$6', '$15', '$40']) expect(screen.getByText(p)).toBeInTheDocument()
-  expect(screen.queryByText('Ejemplo')).not.toBeInTheDocument()
+  // Only the sample chat of the AI section is labelled "Ejemplo": the testimonials stay hidden.
+  expect(screen.getAllByText('Ejemplo')).toHaveLength(1)
+  expect(screen.getByRole('heading', { name: 'Conecta tu negocio a tu asistente de IA' })).toBeInTheDocument()
+  expect(screen.getByText(`${location.origin}/api/mcp`)).toBeInTheDocument()
   expect(screen.getAllByText('Pronto').length).toBeGreaterThan(0)
   expect(screen.getByText(/Prompts listos para copiar/, { selector: 'li' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Ingresar' })).not.toBeInTheDocument()

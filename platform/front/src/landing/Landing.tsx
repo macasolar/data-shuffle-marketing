@@ -106,6 +106,8 @@ export default function Landing() {
   // Signed in: the sign-up buttons lead to the dashboard instead.
   const signedIn = !!getToken()
   const start = signedIn ? c.href.panel : c.href.signup
+  // The connector lives on the app's host (APP_BASE when the landing moves elsewhere).
+  const mcpUrl = `${c.APP_BASE || location.origin}/api/mcp`
   useEffect(() => {
     const prev = document.title
     document.title = c.ui.title[lang]
@@ -253,6 +255,51 @@ export default function Landing() {
           </div>
         </section>
         )}
+
+        <section id="tu-ia" aria-labelledby="tu-ia-h" className="scroll-mt-20 border-y border-line bg-surface/40 py-20">
+          <div className={wrap}>
+            <Heading id="tu-ia-h" sub={c.connect.sub[lang]}>{c.connect.title[lang]}</Heading>
+            <div className="grid gap-10 lg:grid-cols-2">
+              <div>
+                <ol className="space-y-4">
+                  {c.connect.steps.map((st, i) => (
+                    <li key={st.t.es} style={tint(color(i + 1))} className="flex gap-4">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--g)] font-semibold text-bg">{i + 1}</span>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold">{st.t[lang]}</h3>
+                        <p className="mt-1 text-sm text-muted">{st.d[lang]}</p>
+                        {i === 1 && <code className="mt-2 inline-block break-all rounded-md border border-[var(--g)]/50 bg-bg px-2 py-1 font-mono text-sm text-[var(--g)]">{mcpUrl}</code>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-6 text-sm font-semibold">{c.connect.askTitle[lang]}</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {c.connect.asks[lang].map((q, i) => (
+                    <li key={q} style={tint(color(i + 3))} className="rounded-full border border-[var(--g)]/50 px-3 py-1 text-sm">{q}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-4">
+                <div role="img" aria-label={c.connect.chatUser[lang]} className="rounded-2xl border border-line bg-bg p-5">
+                  <span className="rounded bg-line px-2 py-0.5 text-xs text-muted">{c.ui.example[lang]}</span>
+                  <p className="ml-auto mt-3 w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-[#38bdf8]/20 px-4 py-2 text-sm">{c.connect.chatUser[lang]}</p>
+                  <p className="mt-3 w-fit max-w-[85%] rounded-2xl rounded-bl-sm border border-line bg-surface px-4 py-2 text-sm text-muted">{c.connect.chatBot[lang]}</p>
+                </div>
+                <div className="rounded-2xl border border-line bg-surface p-5">
+                  <h3 className="font-semibold">{c.connect.devTitle[lang]}</h3>
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {c.connect.dev[lang].map((d, i) => (
+                      <li key={d} className="flex gap-2"><span aria-hidden style={{ color: color(i) }}>+</span>{d}</li>
+                    ))}
+                  </ul>
+                  <a href={`${c.APP_BASE}/api/v1/docs`} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-accent underline">{c.connect.docs[lang]}</a>
+                </div>
+                <p className="text-sm text-muted">{c.connect.plan[lang]}</p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section id="precios" aria-labelledby="precios-h" className="scroll-mt-20 py-20">
           <div className={wrap}>
