@@ -56,27 +56,24 @@ honeypot stop only naive bots. Before opening to the public:
 | [ ] | **Email verification**: a new account confirms its email before it can create a company or run AI (needs an email sender: SMTP or a transactional service, plus its key in back.env). |
 | [ ] | **Real bot protection** on sign-up (and login): a CAPTCHA such as Cloudflare Turnstile or hCaptcha, verified server-side; the checkbox goes. |
 | [ ] | **Forgot password**: reset link by email, single use, short expiry (same email sender). Also "change password" in Mi cuenta. |
-| [ ] | **Terms of use and privacy policy** (Ley 81 de Panamá: what data, documents and site text are stored, the AI provider, retention, deletion on request), linked from the landing footer and accepted at sign-up with the date stored. |
+| [ ] | **Terms of use and privacy policy**: today `/terminos` and `/privacidad` are placeholder pages marked as drafts, linked from the landing footer and the sign-up page. Write the real texts (Ley 81 de Panamá: what data, documents and site text are stored, the AI provider, retention, deletion on request; plus **API and MCP terms**: acceptable use, quotas, key security, no resale), store the accepted version and date at sign-up, and ask existing users to accept on their next login. |
 | [ ] | Landing: replace the "Ejemplo" testimonials with real ones; review the paid-plan feature lists (several are not built yet) and the FAQ answer on cancelling. |
 
-## To review: public API and MCP connector for the presence tool (product)
+## Public API and MCP connector (read-only v1 built 2026-12-12)
 
-José wants both, as paid product features, not internal plumbing. Not started; review the shape before
-building.
+Plans and design in `docs/PRODUCT-PLANS.md`. Built: plans and subscriptions (manual provider), plan limits
+(402 `plan_limit` on companies, invites, accept, sign-up), API keys (Mi cuenta > Plan), `/api/v1` read
+endpoints (companies, profile, plan, tasks, usage) with OpenAPI at `/api/v1/docs`, and the MCP server at
+`/api/mcp` (list_companies, get_plan, list_tasks, get_task, get_usage). Key auth checks revoked/expired,
+the plan's `api`/`mcp` flag, a daily quota (`dsm_api_usage`) and 60 requests/min per key.
 
-- **Public API** (`/api/v1/...`, versioned, documented with OpenAPI from the existing zod schemas): read a
-  company's profile, plan, tasks and progress; update task status and field values; upload files; trigger a
-  scan or a plan. Auth by **per-company API keys** created by the company owner (hashed, scoped read or
-  read/write, revocable, last-used date), never user passwords. Per-key rate limits and a request log.
-- **MCP connector** on top of the same API, so a business can plug its presence data into Claude or other AI
-  assistants: tools like "list my companies", "what is next in my plan", "mark task done", "fill this field",
-  "draft the Google Business description". OAuth or the same API keys; read-only by default.
-- **Business angle:** both belong in paid tiers (agency and white-label plans from the evaluation): agencies
-  manage many client companies from their own tools; AI spend through the API counts against the same caps
-  as the portal. Decide: which plan includes it, request quotas per plan, whether partners can create
-  companies through the API.
-- **Before building:** billing/plans (no API without a plan to attach quotas to), owners/editors (in
-  progress), an audit log of changes by API key, and terms of use for the API.
+| | To-do |
+|---|---|
+| [ ] | Write tools (mark task done, fill a field) and enforce the key's `write` scope; an audit log of changes by API key. |
+| [ ] | Plan limits are count-then-insert: two simultaneous requests can overshoot by one. Add a lock or constraint if it matters. |
+| [ ] | Payment provider (placeholder `manual` provider; plans are set by the admin). See `docs/PRODUCT-PLANS.md`. |
+| [ ] | AI caps per plan, after measuring real spend. |
+| [ ] | Real 429s (quota, rate limit) not exercised against a live server; only mocked tests. |
 
 ## Built
 
