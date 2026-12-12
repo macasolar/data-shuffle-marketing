@@ -40,11 +40,21 @@ export type Tenant = {
 export type Me = { user: User; tenant: Tenant | null; companies?: Company[] }
 
 /** A member's company (a tenant, as the member sees it). */
-export type Company = { id: Id; name: string }
+export type Company = { id: Id; name: string; role?: CompanyRole }
+export type CompanyRole = 'owner' | 'editor'
 /** GET /admin/members. */
 export type Member = User & { companies: Company[] }
 /** GET /companies: a member's companies with their task statuses and business profile. */
-export type CompanyProgress = Company & { progress: { itemId: string; status: ChecklistStatus }[]; profile: Record<string, string> }
+export type CompanyProgress = Company & { progress: { itemId: string; status: ChecklistStatus }[]; profile: Record<string, string>; helpRequests?: number }
+/** GET /me/usage: this month's AI spend of the member across companies; limitUsd null = no cap. */
+export type Usage = { spentUsd: number; limitUsd: number | null }
+/** GET /companies/:id/team. */
+export type Team = {
+  members: { userId: Id; email: string; role: CompanyRole; createdAt: string }[]
+  invites: { id: Id; role: CompanyRole; createdAt: string; expiresAt: string }[]
+}
+/** GET /invites/:token (public). */
+export type InviteInfo = { company: { name: string }; role: CompanyRole; valid: boolean }
 /** GET /admin/help-requests: a "Que lo haga Data-Shuffle" click. */
 export type HelpRequest = { id: Id; itemId: string; note: string | null; createdAt: string; company: string; email: string | null }
 

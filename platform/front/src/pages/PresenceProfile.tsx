@@ -116,7 +116,7 @@ function Wizard({ tenantId, saved, rows, lang, context, docs }: {
     const kept = Object.fromEntries(Object.entries(v).filter(([k]) => asked.has(k) || !QUESTIONS.some((x) => x.key === k)))
     save.mutate({ ...kept, done: '1' }, { onSuccess: () => setStep(netStep + 1) })
   }
-  const later = () => save.mutate({ ...values, done: values.done || 'skipped' }, { onSuccess: () => navigate('/presencia') })
+  const later = () => save.mutate({ ...values, done: values.done || 'skipped' }, { onSuccess: () => navigate('/presencia/plan') })
 
   const header = (
     <div className="mb-6 space-y-3">
@@ -276,10 +276,10 @@ function Wizard({ tenantId, saved, rows, lang, context, docs }: {
         </ul>
         <p className="text-muted">{t.presence.createPlanHint}</p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" disabled={planRequest.isPending} onClick={() => planRequest.mutate(undefined, { onSuccess: () => navigate('/presencia') })}>
+          <Button type="button" disabled={planRequest.isPending} onClick={() => planRequest.mutate(undefined, { onSuccess: () => navigate('/presencia/plan') })}>
             <span className="inline-flex items-center gap-2"><Glyph name="sparkle" className="h-4 w-4" />{t.presence.createPlan}</span>
           </Button>
-          <Link to="/presencia" className="text-sm text-muted underline hover:text-ink">{t.presence.goToGuide}</Link>
+          <Link to="/presencia/plan" className="text-sm text-muted underline hover:text-ink">{t.presence.goToGuide}</Link>
         </div>
         <ErrorText error={planRequest.error} />
       </div>

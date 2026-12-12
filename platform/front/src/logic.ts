@@ -14,6 +14,10 @@ export const ACTIVE: string[] = ['queued', 'running', 'waiting_budget']
 /** The areas of the portal; each has its own menu row. A role sees an area only if it has a menu entry there. */
 export type Area = 'presence' | 'marketing' | 'admin'
 export const AREA_HOME: Record<Area, string> = { presence: '/presencia', marketing: '/', admin: '/admin' }
+/** Areas left out of the area switcher for now; their pages still open by URL. */
+export const HIDDEN_AREAS: Area[] = ['marketing']
+/** Only same-site paths (one leading slash), so a `next` parameter cannot send the user to another site. */
+export const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') && !n.includes('\\') ? n : AREA_HOME.presence)
 export const areaOf = (path: string): Area => (path.startsWith('/presencia') ? 'presence' : path.startsWith('/admin') ? 'admin' : 'marketing')
 
 /** Online presence groups, in guide order; sections.json tags each section with one of these ids. */
@@ -41,9 +45,11 @@ export const KIT_COLOR = '#f472b6'
 
 /** The menu per role. The backend enforces roles; the menu only hides what a role cannot use. */
 export const NAV: { to: string; label: keyof Dict['nav']; roles: Role[]; area: Area }[] = [
-  { to: '/presencia', label: 'presenceHome', roles: PRESENCE, area: 'presence' },
+  { to: '/presencia', label: 'presenceDashboard', roles: PRESENCE, area: 'presence' },
+  { to: '/presencia/plan', label: 'presenceHome', roles: PRESENCE, area: 'presence' },
   { to: '/presencia/kit', label: 'presenceKit', roles: PRESENCE, area: 'presence' },
-  { to: '/presencia/cuenta', label: 'account', roles: ['member'], area: 'presence' },
+  { to: '/presencia/empresa', label: 'presenceCompany', roles: PRESENCE, area: 'presence' },
+  { to: '/presencia/cuenta', label: 'account', roles: PRESENCE, area: 'presence' },
   ...PRESENCE_GROUPS.map((g) => ({ to: `/presencia/${g.id}`, label: g.label, roles: PRESENCE, area: 'presence' as const })),
   { to: '/', label: 'home', roles: ALL, area: 'marketing' },
   { to: '/nuevo', label: 'newJob', roles: ALL, area: 'marketing' },

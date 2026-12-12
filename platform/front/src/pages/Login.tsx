@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { formValues } from '../format.ts'
 import { login } from '../hooks.ts'
+import { safeNext } from '../logic.ts'
 import { useT } from '../i18n.tsx'
 import { Button, Card, ErrorText, Field, LangSwitch } from '../ui.tsx'
 
 export default function Login() {
+  const [params] = useSearchParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { t } = useT()
@@ -13,7 +15,7 @@ export default function Login() {
     mutationFn: ({ email, password }: Record<string, string>) => login(email!, password!),
     onSuccess: () => {
       qc.clear() // drop data cached for any previous session
-      navigate('/')
+      navigate(safeNext(params.get('next')))
     },
   })
   return (
@@ -23,6 +25,7 @@ export default function Login() {
         <div>
           <h1 className="text-2xl font-semibold">Marketing</h1>
           <p className="text-sm text-muted">{t.login.tagline}</p>
+          <p className="text-xs text-muted">v{import.meta.env.VITE_APP_VERSION}</p>
         </div>
         <div className="ml-auto">
           <LangSwitch />
@@ -44,6 +47,12 @@ export default function Login() {
           </Button>
         </form>
       </Card>
+      <p className="mt-4 text-center text-sm text-muted">
+        {t.login.noAccount}{' '}
+        <Link to="/registro" className="text-accent underline">
+          {t.login.createFree}
+        </Link>
+      </p>
     </main>
   )
 }

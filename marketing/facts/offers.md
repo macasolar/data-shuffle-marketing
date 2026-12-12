@@ -10,6 +10,20 @@
 - Fuente: `website-data-shuffle/src/components/Faq.astro`
 - Última confirmación: 2026-10-30
 
+## Precios de la herramienta de presencia en línea (provisionales)
+Solo para el producto de autoservicio (la landing en dsm.data-shuffle.com). No
+cambian la postura de arriba para los proyectos a la medida.
+- **Gratis:** USD 0.
+- **Esencial:** USD 6 al mes.
+- **Pro:** USD 15 al mes.
+- **Agencia:** USD 40 al mes.
+- Los planes pagos aún no se cobran: la landing dice que estarán disponibles
+  pronto y que hoy se empieza gratis.
+- Provisionales: la mitad de la propuesta de la evaluación de negocio,
+  redondeada. Se cambian en `platform/front/src/landing/content.ts`.
+- Fuente: José, en la sesión del 2026-12-12.
+- Última confirmación: 2026-12-12
+
 ## Plazos que sí se pueden decir
 - La mayoría de los proyectos: **entre 2 y 6 semanas**.
 - Una integración puntual entre dos sistemas: **días**.

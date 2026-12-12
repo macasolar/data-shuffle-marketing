@@ -63,7 +63,7 @@ jobs:
           echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker build --build-context workflows=platform/workflows -t "$registry/data-shuffle-marketing-back:$SHA" platform/back
           docker build -f platform/back/renderer.Dockerfile --build-context brand=marketing/brand --build-context workflows=platform/workflows -t "$registry/data-shuffle-marketing-renderer:$SHA" platform/back
-          docker build -t "$registry/data-shuffle-marketing-front:$SHA" platform/front
+          docker build --build-arg APP_VERSION="$(tr -d '[:space:]' < version.txt)" -t "$registry/data-shuffle-marketing-front:$SHA" platform/front
           docker push "$registry/data-shuffle-marketing-back:$SHA"
           docker push "$registry/data-shuffle-marketing-renderer:$SHA"
           docker push "$registry/data-shuffle-marketing-front:$SHA"

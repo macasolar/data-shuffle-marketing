@@ -1,5 +1,8 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
+import { getToken } from './api/client.ts'
+import Landing from './landing/Landing.tsx'
+import Signup from './pages/Signup.tsx'
 import { LangProvider } from './ui.tsx'
 import { Clients, Connections, Live, Members } from './pages/Admin.tsx'
 import Home from './pages/Home.tsx'
@@ -16,8 +19,17 @@ import { WorkflowVersion, Workflows } from './pages/Workflows.tsx'
 // The checklist content is large; it loads only when its page opens.
 const Presence = lazy(() => import('./pages/Presence.tsx'))
 const MediaKit = lazy(() => import('./pages/MediaKit.tsx'))
+const Invite = lazy(() => import('./pages/Invite.tsx'))
 const Account = lazy(() => import('./pages/Account.tsx'))
+const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
+const CompanySettings = lazy(() => import('./pages/CompanySettings.tsx'))
 const PresenceProfile = lazy(() => import('./pages/PresenceProfile.tsx'))
+
+// "/" is the public landing for visitors without a token; with a token it is the app as before.
+function Root() {
+  const { pathname } = useLocation()
+  return !getToken() && pathname === '/' ? <Landing /> : <Layout />
+}
 
 // The backend enforces roles; Layout only decides what each role sees in the menu.
 export default function App() {
@@ -25,14 +37,18 @@ export default function App() {
     <LangProvider>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route element={<Layout />}>
+        <Route path="/registro" element={<Signup />} />
+        <Route path="/invitacion/:token" element={<Suspense><Invite /></Suspense>} />
+        <Route path="/" element={<Root />}>
           <Route index element={<Home />} />
           <Route path="nuevo" element={<NewJob />} />
           <Route path="trabajos" element={<Jobs />} />
           <Route path="trabajos/:id" element={<JobDetail />} />
           <Route path="en-vivo" element={<Live />} />
           <Route path="contactos" element={<Leads />} />
-          <Route path="presencia" element={<Suspense><Presence /></Suspense>} />
+          <Route path="presencia" element={<Suspense><Dashboard /></Suspense>} />
+          <Route path="presencia/plan" element={<Suspense><Presence /></Suspense>} />
+          <Route path="presencia/empresa" element={<Suspense><CompanySettings /></Suspense>} />
           <Route path="presencia/kit" element={<Suspense><MediaKit /></Suspense>} />
           <Route path="presencia/cuenta" element={<Suspense><Account /></Suspense>} />
           <Route path="presencia/perfil" element={<Suspense><PresenceProfile /></Suspense>} />

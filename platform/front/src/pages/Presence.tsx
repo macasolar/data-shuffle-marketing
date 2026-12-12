@@ -809,7 +809,7 @@ export default function Presence() {
     el.closest('details')?.setAttribute('open', '') // a task set aside by the profile
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [hash, group, q.isPending])
-  if (group && !current) return <Navigate to="/presencia" replace />
+  if (group && !current) return <Navigate to="/presencia/plan" replace />
   const title = current ? t.nav[current.label] : t.nav.presence
   if (!tenantId) return <Page title={title}><PickTenant /></Page>
   // Waits for the plan too, so the page never flashes every task before narrowing to the plan.
@@ -889,7 +889,7 @@ export default function Presence() {
         {!context.trim() && (
           <p className="relative mt-5 flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm">
             <Glyph name="sparkle" className="h-4 w-4 text-amber-300" />
-            <span><Link to="/presencia" className="font-medium text-amber-200 underline">{t.presence.contextTitle}</Link>: {t.presence.contextMissing}</span>
+            <span><Link to="/presencia/plan" className="font-medium text-amber-200 underline">{t.presence.contextTitle}</Link>: {t.presence.contextMissing}</span>
           </p>
         )}
         <div className="relative mt-2"><ErrorText error={q.error} /></div>

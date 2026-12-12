@@ -11,6 +11,12 @@ export async function login(email: string, password: string) {
   return res.user
 }
 
+export async function signup(email: string, password: string, human: boolean, website = '') {
+  const res = await api.signup({ email, password, human, website })
+  setToken(res.token)
+  return res.user
+}
+
 export function useLogout() {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -31,7 +37,7 @@ export function useAction<A>(fn: (arg: A) => Promise<unknown>) {
 export const TENANT_KEY = 'dsm.tenant'
 
 /** What Layout gives every page: the session, and the tenant in scope ('' = all tenants, platform admin only). */
-export type Current = { me: Me; tenantId: Id | ''; tenantName: string; tenant: Tenant | null }
+export type Current = { me: Me; tenantId: Id | ''; tenantName: string; tenant: Tenant | null; selectTenant: (id: string) => void }
 export const useCurrent = () => useOutletContext<Current>()
 
 export const isPlatformAdmin = (role: Role) => role === 'platform_admin'
@@ -43,5 +49,15 @@ export function useCompanyToken() {
   return async (token: string) => {
     setToken(token)
     await qc.resetQueries()
+  }
+}
+
+/** Makes a company the current one: a member swaps the token, the platform admin picks it in the tenant selector. */
+export function useEnterCompany() {
+  const { me, selectTenant } = useCurrent()
+  const applyToken = useCompanyToken()
+  return async (id: string) => {
+    if (isPlatformAdmin(me.user.role)) selectTenant(id)
+    else await applyToken((await api.switchCompany(id)).token)
   }
 }
