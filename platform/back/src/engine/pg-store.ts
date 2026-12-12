@@ -24,6 +24,17 @@ import type { Artifact, Job, Step, Store, Tenant } from "./types.js";
 const isUniqueViolation = (e: unknown): boolean =>
   typeof e === "object" && e !== null && (("code" in e && e.code === "23505") || ("cause" in e && isUniqueViolation(e.cause)));
 
+/** What a user's jobs cost this calendar month (UTC), across companies. */
+export async function monthSpendUsd(db: Db, userId: string, now: Date): Promise<number> {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const [r] = await db
+    .select({ total: sql<string | null>`sum(${costs.amountUsd})` })
+    .from(costs)
+    .innerJoin(jobs, eq(jobs.id, costs.jobId))
+    .where(and(eq(jobs.createdBy, userId), gte(costs.createdAt, start)));
+  return Number(r?.total ?? 0);
+}
+
 export function createPgStore(db: Db): Store {
   return {
     async getTenant(id) {
@@ -122,13 +133,7 @@ export function createPgStore(db: Db): Store {
     async memberMonthSpend(userId, now) {
       const [u] = await db.select({ role: users.role }).from(users).where(eq(users.id, userId));
       if (u?.role !== "member") return null;
-      const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-      const [r] = await db
-        .select({ total: sql<string | null>`sum(${costs.amountUsd})` })
-        .from(costs)
-        .innerJoin(jobs, eq(jobs.id, costs.jobId))
-        .where(and(eq(jobs.createdBy, userId), gte(costs.createdAt, start)));
-      return Number(r?.total ?? 0);
+      return monthSpendUsd(db, userId, now);
     },
     async avgJobCost(workflowId) {
       const [r] = await db

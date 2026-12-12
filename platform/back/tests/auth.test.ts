@@ -1,11 +1,17 @@
-// Guards and error shapes, through the real app with no database: every case is refused before a query.
+// Guards and error shapes, through the real app with no database: every case is refused before a query,
+// except the member guard's own membership lookup, answered here as "still a member".
 import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { buildApp } from "../src/app.js";
 import { assertTenant, assertTenantAdmin, tenantScope, type AuthUser } from "../src/auth/guards.js";
 import { hashPassword, verifyPassword } from "../src/auth/password.js";
 import { loadConfig } from "../src/config.js";
 import { makeDeps, TENANT_A, TENANT_B } from "./fakes.js";
+
+vi.mock("../src/db/client.js", () => {
+  const chain = { select: () => chain, from: () => chain, where: async () => [{ tenantId: "member-of-it" }] };
+  return { getDb: () => chain };
+});
 
 const admin: AuthUser = { id: "u0", email: "a@x", role: "platform_admin", tenantId: null };
 const tadmin: AuthUser = { id: "u1", email: "t@x", role: "tenant_admin", tenantId: TENANT_A };

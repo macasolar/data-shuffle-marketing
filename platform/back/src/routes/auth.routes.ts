@@ -1,12 +1,13 @@
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { isMember, PRESENCE_ROLES, requireRole } from "../auth/guards.js";
-import { verifyPassword } from "../auth/password.js";
+import { hashPassword, verifyPassword } from "../auth/password.js";
+import { config } from "../config.js";
 import { getDb } from "../db/client.js";
 import { users } from "../db/schema.js";
-import { AppError } from "../errors.js";
+import { AppError, conflictOnUnique } from "../errors.js";
 import { companiesOf, signFor } from "./companies.routes.js";
 import { publicUser, tenantById } from "./shared.js";
 
@@ -29,6 +30,36 @@ export const authRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
       const tenantId = u.role === "member" ? ((await companiesOf(u.id))[0]?.id ?? null) : u.tenantId;
       const token = signFor(app, u, tenantId);
       return { token, user: publicUser(u) };
+    },
+  );
+
+  // Public sign-up from the landing page: a member with no company yet; the portal then asks for the first one.
+  app.post(
+    "/auth/signup",
+    {
+      config: { rateLimit: { max: Number(process.env.AUTH_RATE_LIMIT ?? 10), timeWindow: "1 minute" } },
+      schema: {
+        body: z.object({
+          email: z.email(),
+          password: z.string().min(10, "La contraseña debe tener al menos 10 caracteres").max(200),
+          human: z.literal(true, "Marca la casilla para confirmar que eres una persona"),
+          // Honeypot: hidden from people, filled by simple bots.
+          website: z.string().max(0, "No se pudo crear la cuenta").optional(),
+        }),
+      },
+    },
+    async (req, reply) => {
+      // shortcut: count then insert can overshoot by a few under concurrent sign-ups; fine for a soft cap.
+      const [n] = await getDb().select({ n: count() }).from(users).where(eq(users.role, "member"));
+      if ((n?.n ?? 0) >= config.SIGNUP_MAX_USERS) {
+        throw new AppError(403, "signup_closed", "Por ahora no hay cupos para cuentas nuevas. Escríbenos y te avisamos cuando abramos más.");
+      }
+      const [u] = await getDb()
+        .insert(users)
+        .values({ tenantId: null, email: req.body.email.toLowerCase(), passwordHash: await hashPassword(req.body.password), role: "member" })
+        .returning()
+        .catch((e) => conflictOnUnique(e, "Ya hay una cuenta con ese correo. Entra con ella."));
+      return reply.code(201).send({ token: signFor(app, u!, null), user: publicUser(u!) });
     },
   );
 

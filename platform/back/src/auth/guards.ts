@@ -1,6 +1,8 @@
 // Who may do what. Every route that touches tenant data goes through tenantScope or assertTenant.
+import { and, eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
-import type { Role } from "../db/schema.js";
+import { getDb } from "../db/client.js";
+import { memberships, type Role } from "../db/schema.js";
 import { AppError, forbidden } from "../errors.js";
 
 /** tenantId is the company in scope: a tenant user's own, or the one a member switched to (null = none yet). */
@@ -40,6 +42,14 @@ export function requireRole(...roles: Role[]) {
     const { id, email, role, tenantId } = req.user;
     req.auth = { id, email, role, tenantId };
     if (!roles.includes(role)) throw forbidden();
+    // A member removed from a company (or whose company was deleted) loses it now, not when the 12 h token expires.
+    if (role === "member" && tenantId) {
+      const [m] = await getDb()
+        .select({ tenantId: memberships.tenantId })
+        .from(memberships)
+        .where(and(eq(memberships.userId, id), eq(memberships.tenantId, tenantId)));
+      if (!m) req.auth.tenantId = null;
+    }
   };
 }
 

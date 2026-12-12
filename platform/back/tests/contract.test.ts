@@ -43,7 +43,7 @@ const Tenant = z.object({
   connections: z.array(Connection).optional(),
 });
 const LoginResponse = z.object({ token: z.string(), user: User });
-const Company = z.object({ id, name: z.string() });
+const Company = z.object({ id, name: z.string(), role: z.enum(["owner", "editor"]).optional() });
 const Me = z.object({ user: User, tenant: Tenant.nullable(), companies: z.array(Company).optional() });
 const Member = User.extend({ companies: z.array(Company) });
 const InputField = z.object({
@@ -251,6 +251,14 @@ beforeAll(async () => {
   env = makeDeps();
   app = await buildApp({ deps: () => env.deps, jwtSecret: "test-secret-not-real", queueStats: async () => [{ name: "llm", queued: 1, active: 0 }] });
   await app.ready();
+  // The member guard looks up the membership first on every request with a member token: answer "still a member".
+  const inject = app.inject.bind(app) as (o: { headers?: Record<string, string> }) => unknown;
+  app.inject = ((o: { headers?: Record<string, string> }) => {
+    const bearer = o.headers?.authorization?.slice(7);
+    const p = bearer ? (app.jwt.decode(bearer) as { role?: string; tenantId?: string | null } | null) : null;
+    if (p?.role === "member" && p.tenantId) results.unshift([{ tenantId: p.tenantId }]);
+    return inject(o);
+  }) as unknown as typeof app.inject;
   token = app.jwt.sign({ id: U, email: "jose@example.com", role: "tenant_admin", tenantId: TENANT_A });
   adminToken = app.jwt.sign({ id: U, email: "a@example.com", role: "platform_admin", tenantId: null });
 });
@@ -274,13 +282,31 @@ describe("contract: back responses match the portal's types", () => {
     expect(JSON.stringify(res.json())).not.toContain("passwordHash");
   });
 
+  test("POST /auth/signup: a member with no company, a scoped-to-nothing token, no hash in the answer", async () => {
+    results.push([{ n: 3 }], [{ ...(await userRow()), role: "member", tenantId: null }]);
+    const res = await app.inject({ method: "POST", url: "/api/auth/signup", payload: { email: "Nuevo@Example.com", password: "una-clave-larga", human: true, website: "" } });
+    expect(res.statusCode, res.body).toBe(201);
+    const body = LoginResponse.parse(res.json());
+    expect((app.jwt.decode(body.token) as { role: string; tenantId: string | null })).toMatchObject({ role: "member", tenantId: null });
+    expect(JSON.stringify(res.json())).not.toContain("passwordHash");
+    const ok = { email: "x@example.com", password: "una-clave-larga", human: true };
+    expect((await app.inject({ method: "POST", url: "/api/auth/signup", payload: { ...ok, password: "corta" } })).statusCode).toBe(400);
+    expect((await app.inject({ method: "POST", url: "/api/auth/signup", payload: { ...ok, human: false } })).statusCode).toBe(400);
+    expect((await app.inject({ method: "POST", url: "/api/auth/signup", payload: { ...ok, website: "spam.example" } })).statusCode).toBe(400);
+    // full: SIGNUP_MAX_USERS (default 10) member accounts already exist
+    results.push([{ n: 10 }]);
+    const full = await app.inject({ method: "POST", url: "/api/auth/signup", payload: ok });
+    expect(full.statusCode).toBe(403);
+    expect(full.json().error.code).toBe("signup_closed");
+  });
+
   test("GET /me", async () => {
     Me.parse(await get("/api/me", [[await userRow()], [tenantRow], [connRow]]));
   });
 
   test("members: login lands in the first company, /me lists them, create and switch re-scope the token", async () => {
     const memberRow = { ...(await userRow()), role: "member" as const, tenantId: null };
-    const company = { id: TENANT_A, name: "Data-Shuffle" };
+    const company = { id: TENANT_A, name: "Data-Shuffle", role: "owner" as const };
     const scope = (t: string) => (app.jwt.decode(t) as { tenantId: string | null }).tenantId;
 
     results.push([memberRow], [company]);
@@ -305,12 +331,74 @@ describe("contract: back responses match the portal's types", () => {
     const list = (await get("/api/companies", [[company], [
       { tenantId: TENANT_A, itemId: "spf", status: "done", values: { registro: "v=spf1" } },
       { tenantId: TENANT_A, itemId: "perfil-negocio", status: "pending", values: { model: "local", done: "1" } },
-    ]], member)) as { id: string; progress: unknown[]; profile: unknown }[];
-    expect(list).toEqual([{ ...company, progress: [{ itemId: "spf", status: "done" }, { itemId: "perfil-negocio", status: "pending" }], profile: { model: "local", done: "1" } }]);
+    ], [{ tenantId: TENANT_A, n: 2 }]], member)) as { id: string; progress: unknown[]; profile: unknown }[];
+    expect(list).toEqual([{ ...company, progress: [{ itemId: "spf", status: "done" }, { itemId: "perfil-negocio", status: "pending" }], profile: { model: "local", done: "1" }, helpRequests: 2 }]);
 
     results.push([]); // not a member of that company
     const other = await app.inject({ method: "POST", url: `/api/companies/${TENANT_A}/switch`, headers: { authorization: `Bearer ${member}` } });
     expect(other.statusCode).toBe(403);
+  });
+
+  test("company team: owner-only management, invites store a hash, accept, signup, last owner, usage", async () => {
+    const editor = app.jwt.sign({ id: U, email: "jose@example.com", role: "member", tenantId: TENANT_A });
+    const call = (method: "POST" | "PATCH" | "DELETE" | "GET", url: string, auth: string | null, payload?: object) =>
+      app.inject({ method, url: `/api${url}`, payload, headers: auth ? { authorization: `Bearer ${auth}` } : {} });
+    const base = `/companies/${TENANT_A}`;
+    const invite = { id: JOB, tenantId: TENANT_A, role: "editor", acceptedAt: null, expiresAt: new Date(Date.now() + 86_400_000), name: "Data-Shuffle" };
+
+    // POST /companies as platform admin: token without a company
+    results.push(tenantRow as unknown as unknown[]);
+    const made = await call("POST", "/companies", adminToken, { name: "Panadería Sol" });
+    expect(made.statusCode, made.body).toBe(201);
+    expect((app.jwt.decode(made.json().token) as { tenantId: string | null }).tenantId).toBeNull();
+
+    // an editor cannot rename, delete or invite
+    for (const [m, u, b] of [["PATCH", base, { name: "Nuevo" }], ["DELETE", base, undefined], ["POST", `${base}/invites`, {}]] as const) {
+      results.push([{ role: "editor" }]);
+      expect((await call(m, u, editor, b)).statusCode).toBe(403);
+    }
+    // an owner renames and deletes (memberships, invites, paused in one transaction)
+    results.push([{ role: "owner" }], [tenantRow]);
+    expect((await call("PATCH", base, editor, { name: "Nuevo" })).json()).toEqual({ id: TENANT_A, name: "Data-Shuffle" });
+    results.push([{ role: "owner" }], []);
+    expect((await call("DELETE", base, editor)).statusCode).toBe(204);
+
+    // invite create returns the raw token; only its hash is stored
+    results.push([{ role: "owner" }], [{ id: JOB }]);
+    const created = await call("POST", `${base}/invites`, editor, {});
+    expect(created.statusCode, created.body).toBe(201);
+    expect(created.json().token).toMatch(/^[\w-]{32}$/);
+
+    // GET /invites/:token: public, valid and expired
+    results.push([invite]);
+    expect((await call("GET", "/invites/abcdefghijkl", null)).json()).toEqual({ company: { name: "Data-Shuffle" }, role: "editor", valid: true });
+    results.push([{ ...invite, expiresAt: new Date(Date.now() - 1000) }]);
+    expect((await call("GET", "/invites/abcdefghijkl", null)).json().valid).toBe(false);
+    results.push([]);
+    expect((await call("GET", "/invites/abcdefghijkl", null)).statusCode).toBe(404);
+
+    // accept scopes the token to the company; an expired one is 410
+    results.push([invite], []);
+    const accepted = await call("POST", "/invites/abcdefghijkl/accept", editor);
+    expect(accepted.statusCode, accepted.body).toBe(200);
+    expect((app.jwt.decode(accepted.json().token) as { tenantId: string }).tenantId).toBe(TENANT_A);
+    results.push([{ ...invite, acceptedAt: at }]);
+    expect((await call("POST", "/invites/abcdefghijkl/accept", editor)).statusCode).toBe(410);
+
+    // signup creates the member and returns a scoped token
+    results.push([invite], [{ ...(await userRow()), role: "member", tenantId: null }]);
+    const signup = await call("POST", "/invites/abcdefghijkl/signup", null, { email: "Nuevo@Example.com", password: "una-clave-larga" });
+    expect(signup.statusCode, signup.body).toBe(201);
+    expect(signup.json().company).toEqual({ id: TENANT_A, name: "Data-Shuffle" });
+
+    // the last owner cannot be removed; a leaving editor can
+    results.push([{ userId: U }]);
+    expect((await call("DELETE", `${base}/members/${U}`, editor)).statusCode).toBe(409);
+    results.push([{ userId: "00000000-0000-4000-8000-000000000002" }], []);
+    expect((await call("DELETE", `${base}/members/${U}`, editor)).statusCode).toBe(204);
+
+    // usage
+    expect(await get("/api/me/usage", [[{ total: "0.25" }]], editor)).toEqual({ spentUsd: 0.25, limitUsd: 1 });
   });
 
   test("POST /checklist/scan runs a quick audit and maps it to guide tasks; internal hosts are refused", async () => {

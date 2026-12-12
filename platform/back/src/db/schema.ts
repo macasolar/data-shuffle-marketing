@@ -45,6 +45,8 @@ export const LEAD_STATUSES = ["new", "talking", "won", "lost"] as const;
 export const CHECKLIST_STATUSES = ["pending", "done", "na"] as const;
 
 export type Role = (typeof ROLES)[number];
+export const MEMBERSHIP_ROLES = ["owner", "editor"] as const;
+export type MembershipRole = (typeof MEMBERSHIP_ROLES)[number];
 export type JobStatus = (typeof JOB_STATUSES)[number];
 export type StepStatus = (typeof STEP_STATUSES)[number];
 export type CostKind = (typeof COST_KINDS)[number];
@@ -115,9 +117,30 @@ export const memberships = pgTable(
     tenantId: uuid("tenant_id")
       .notNull()
       .references(() => tenants.id, { onDelete: "cascade" }),
+    // owner manages the company (rename, delete, team); editor works on its presence.
+    role: text("role").$type<MembershipRole>().notNull().default("owner"),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.tenantId] })],
+  (t) => [primaryKey({ columns: [t.userId, t.tenantId] }), check("dsm_memberships_role", inList(t.role, MEMBERSHIP_ROLES))],
+);
+
+// A link a company owner shares; only the sha256 of the token is stored.
+export const invites = pgTable(
+  "dsm_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    role: text("role").$type<MembershipRole>().notNull().default("editor"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedBy: uuid("accepted_by").references(() => users.id, { onDelete: "set null" }),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  },
+  (t) => [check("dsm_invites_role", inList(t.role, MEMBERSHIP_ROLES))],
 );
 
 export const tenantWorkflows = pgTable(

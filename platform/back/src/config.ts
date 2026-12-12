@@ -46,6 +46,8 @@ const schema = z.object({
   OVER_BUDGET_FACTOR: blank(z.coerce.number().positive().default(3)),
   // What one member (a self-serve user) may spend on AI per calendar month, across all their companies.
   MEMBER_MONTHLY_LIMIT_USD: blank(z.coerce.number().nonnegative().default(1)),
+  // Public sign-up closes once this many member accounts exist (all members, however they were created).
+  SIGNUP_MAX_USERS: blank(z.coerce.number().int().nonnegative().default(10)),
   TRUST_PROXY: z.string().optional(),
 });
 
