@@ -148,6 +148,7 @@ export default function Landing() {
           </div>
         </section>
 
+        {c.SHOW_TESTIMONIALS && (
         <section aria-labelledby="testi-h" className="border-y border-line bg-surface/40 py-20">
           <div className={wrap}>
             <Heading id="testi-h">{c.testimonials.title[lang]}</Heading>
@@ -162,6 +163,7 @@ export default function Landing() {
             </div>
           </div>
         </section>
+        )}
 
         <section id="precios" aria-labelledby="precios-h" className="scroll-mt-20 py-20">
           <div className={wrap}>
@@ -176,8 +178,11 @@ export default function Landing() {
                   <p className="mt-3"><span className="font-display text-4xl font-semibold">${p.priceUsd}</span>{p.priceUsd > 0 && <span className="text-sm text-muted">{c.ui.perMonth[lang]}</span>}</p>
                   <p className="mt-1 text-sm text-muted">{p.tagline[lang]}</p>
                   <ul className="mt-4 flex-1 space-y-2 text-sm">
-                    {p.features[lang].map((f) => <li key={f} className="flex gap-2"><span aria-hidden className="text-accent">+</span>{f}</li>)}
+                    {p.features.map((f) => (
+                      <li key={f.t.es} className="flex gap-2"><span aria-hidden className="text-accent">+</span>{f.t[lang]}{f.soon && <span className="ml-1 self-start rounded bg-line px-1.5 py-0.5 text-xs text-muted">{c.ui.soon[lang]}</span>}</li>
+                    ))}
                   </ul>
+                  {p.dev && <p className="mt-3 text-xs text-muted">{p.dev[lang]}</p>}
                   <a href={start} className={`mt-6 ${p.highlighted ? primary : secondary}`}>{p.cta[lang]}</a>
                 </div>
               ))}

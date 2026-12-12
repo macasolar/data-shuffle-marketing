@@ -11,6 +11,8 @@ const L = (es: string, en: string): Text => ({ es, en })
 
 /** Every answer is optional: a missing one ("no sé") never hides a task. */
 export type Answers = {
+  /** Business type (id in packs.ts BUSINESS_TYPES); picks the starter pack. */
+  type?: 'food' | 'health' | 'beauty' | 'retail' | 'tourism' | 'services' | 'education' | 'other'
   site?: string
   model?: 'local' | 'showcase' | 'social' | 'hybrid' | 'online'
   sells?: 'physical' | 'digital' | 'services'
@@ -44,6 +46,20 @@ export type Question = {
 }
 
 export const QUESTIONS: Question[] = [
+  {
+    key: 'type',
+    title: L('¿Qué tipo de negocio tienes?', 'What kind of business do you have?'),
+    options: [
+      { value: 'food', label: L('Restaurante o comida', 'Restaurant or food') },
+      { value: 'health', label: L('Salud (clínica, consultorio)', 'Health (clinic, practice)') },
+      { value: 'beauty', label: L('Belleza y bienestar', 'Beauty and wellness') },
+      { value: 'retail', label: L('Tienda o comercio', 'Shop or retail') },
+      { value: 'tourism', label: L('Turismo y hospedaje', 'Tourism and lodging') },
+      { value: 'services', label: L('Servicios profesionales', 'Professional services') },
+      { value: 'education', label: L('Educación', 'Education') },
+      { value: 'other', label: L('Otro', 'Other') },
+    ],
+  },
   {
     key: 'model',
     title: L('¿Qué papel tiene internet en tu negocio?', 'What role does the internet play in your business?'),

@@ -1,5 +1,7 @@
 // All landing and sign-up copy lives here (ES/EN), so the page can move to another host later.
 // Links into the app go through APP_BASE: '' means same host; set an absolute URL when the landing moves.
+import { SECTIONS } from '../checklist/data.ts'
+
 export const APP_BASE = ''
 export type Lang = 'es' | 'en'
 export type L = Record<Lang, string>
@@ -15,6 +17,7 @@ export const nav: { id: string; label: L }[] = [
 ]
 
 export const ui = {
+  soon: { es: 'Pronto', en: 'Soon' } as L,
   title: { es: 'Data-Shuffle | Tu presencia en línea, paso a paso', en: 'Data-Shuffle | Your online presence, step by step' } as L,
   login: { es: 'Entrar', en: 'Sign in' } as L,
   panel: { es: 'Ir a mi panel', en: 'Go to my dashboard' } as L,
@@ -29,8 +32,8 @@ export const ui = {
 export const hero = {
   h1: { es: 'Que te encuentren y te elijan en internet', en: 'Get found and chosen online' } as L,
   sub: {
-    es: 'Te decimos exactamente qué hacer para que tu negocio aparezca, se vea confiable y reciba clientes. Y llevamos la cuenta.',
-    en: 'We tell you exactly what to do so your business shows up, looks trustworthy and gets customers. And we keep track.',
+    es: 'Te decimos exactamente qué hacer para que tu negocio aparezca, se vea confiable y reciba clientes. Y todo lo de tu negocio queda en un solo lugar, listo para tus perfiles, tu web y tu asistente de IA.',
+    en: 'We tell you exactly what to do so your business shows up, looks trustworthy and gets customers. And everything about your business stays in one place, ready for your profiles, your website and your AI assistant.',
   } as L,
   mockTitle: { es: 'Tu plan', en: 'Your plan' } as L,
   mockStages: { es: ['Base', 'Mapas', 'Sitio'], en: ['Base', 'Maps', 'Website'] } as LL,
@@ -51,19 +54,22 @@ export const problems = {
   ],
 }
 
+const TASKS = SECTIONS.reduce((n, s) => n + s.items.length, 0)
+const SECTION_COUNT = SECTIONS.length
+
 export const how = {
   title: { es: 'Cómo funciona', en: 'How it works' } as L,
   steps: [
     { t: { es: 'Pones tu sitio web', en: 'Enter your website' } as L, d: { es: 'Leemos la página de inicio y las más relevantes, sin IA. Encontramos redes, teléfonos, WhatsApp y correo, y hacemos revisiones técnicas rápidas (HTTPS, velocidad).', en: 'We read the home page and the most relevant ones, no AI. We find social profiles, phones, WhatsApp and email, and run quick technical checks (HTTPS, speed).' } as L },
     { t: { es: 'Cuentas de tu negocio', en: 'Tell us about your business' } as L, d: { es: 'Contestas pocas preguntas (qué vendes, a quién y qué quieres lograr) y subes texto o documentos en PDF, Word o PowerPoint.', en: 'Answer a few questions (what you sell, to whom, your goal) and add text or documents in PDF, Word or PowerPoint.' } as L },
     { t: { es: 'La IA arma tu plan', en: 'AI builds your plan' } as L, d: { es: 'Prioridad, etapas y las tareas que importan para tu negocio, con el porqué y los datos que faltan.', en: 'Priority, stages and the tasks that matter for your business, with the why and the data that is missing.' } as L },
-    { t: { es: 'Lo haces a tu ritmo', en: 'Do it at your pace' } as L, d: { es: 'Lo haces tú, se lo pasas a tu desarrollador con una ficha lista, o le pides a Data-Shuffle que lo haga por ti.', en: 'Do it yourself, hand your developer a ready brief, or ask Data-Shuffle to do it for you.' } as L },
+    { t: { es: 'Lo haces a tu ritmo', en: 'Do it at your pace' } as L, d: { es: 'Lo haces tú, se lo pasas a tu desarrollador con una ficha lista, o, en los planes pagos, usas "Hazlo con IA".', en: 'Do it yourself, hand your developer a ready brief, or, on paid plans, use "Do it with AI".' } as L },
   ],
 }
 
 export const covers = {
   title: { es: 'Qué incluye', en: 'What is included' } as L,
-  sub: { es: 'Una guía de unas 150 tareas, ordenada en seis grupos.', en: 'A guide of about 150 tasks, organised in six groups.' } as L,
+  sub: { es: `Una guía de ${TASKS} tareas en ${SECTION_COUNT} secciones, ordenada en seis grupos.`, en: `A guide of ${TASKS} tasks in ${SECTION_COUNT} sections, organised in six groups.` } as L,
   groups: [
     { glyph: 'layers', t: { es: 'Base del negocio', en: 'Business base' } as L, d: { es: 'Identidad y kit de marca: lo que todo lo demás copia.', en: 'Identity and brand kit: what everything else copies.' } as L },
     { glyph: 'monitor', t: { es: 'Sitio web y medición', en: 'Website and measurement' } as L, d: { es: 'Un sitio que carga rápido y te dice qué funciona.', en: 'A site that loads fast and tells you what works.' } as L },
@@ -77,14 +83,16 @@ export const covers = {
 export const features = {
   title: { es: 'Lo que lo hace útil', en: 'What makes it useful' } as L,
   items: [
+    { glyph: 'layers', t: { es: 'La memoria de tu negocio', en: 'Your business memory' } as L, d: { es: 'Nombre, dirección, horarios, descripciones, logos y documentos se guardan una vez y se reutilizan en cada perfil. Conecta ChatGPT o Claude y tu asistente responde con los datos reales de tu negocio.', en: 'Name, address, hours, descriptions, logos and documents are saved once and reused on every profile. Connect ChatGPT or Claude and your assistant answers with your business facts.' } as L },
     { glyph: 'sparkle', t: { es: 'Plan con IA', en: 'AI plan' } as L, d: { es: 'Solo ves lo que necesitas. El resto está a un clic.', en: 'You only see what you need. The rest is one click away.' } as L },
     { glyph: 'calendar', t: { es: 'Quién y cuánto tarda', en: 'Who and how long' } as L, d: { es: 'Cada tarea dice si la haces tú o un desarrollador, y cuánto toma. Un botón copia la ficha para tu desarrollador.', en: 'Each task says whether you or a developer should do it, and how long it takes. A button copies the brief for your developer.' } as L },
-    { glyph: 'users', t: { es: 'Ayuda de Data-Shuffle', en: 'Help from Data-Shuffle' } as L, d: { es: 'El botón "Que lo haga Data-Shuffle" nos pide hacerla por ti.', en: 'The "Have Data-Shuffle do it" button asks us to do it for you.' } as L },
+    { glyph: 'users', t: { es: 'Prompts listos para tu IA', en: 'Ready prompts for your AI' } as L, d: { es: 'Prompts listos para copiar en tu propio asistente de IA, en todos los planes. En los planes pagos, "Hazlo con IA".', en: 'Prompts ready to copy into your own AI assistant, on every plan. On paid plans, "Do it with AI".' } as L },
     { glyph: 'palette', t: { es: 'Kit de marca', en: 'Brand kit' } as L, d: { es: 'Logo, colores y archivos en un solo lugar.', en: 'Logo, colours and files in one place.' } as L },
     { glyph: 'briefcase', t: { es: 'Equipo y varias empresas', en: 'Team and several companies' } as L, d: { es: 'Varias empresas en una cuenta e invitas a tu equipo como dueños o editores.', en: 'Several companies in one account, and you invite your team as owners or editors.' } as L },
-    { glyph: 'shield', t: { es: 'Tope de gasto en IA', en: 'AI spend cap' } as L, d: { es: 'El uso de IA tiene un límite, para que no haya sorpresas.', en: 'AI usage has a cap, so there are no surprises.' } as L },
-  ] as { glyph: 'sparkle' | 'calendar' | 'users' | 'palette' | 'briefcase' | 'shield'; t: L; d: L }[],
+  ] as { glyph: 'layers' | 'sparkle' | 'calendar' | 'users' | 'palette' | 'briefcase'; t: L; d: L }[],
 }
+
+export const SHOW_TESTIMONIALS = false // keep false until José fills in real quotes below
 
 // PLACEHOLDERS: these three cards are examples, not real people. Replace them with real quotes
 // (and remove the "Ejemplo" badge) before sharing the page with anyone.
@@ -97,21 +105,25 @@ export const testimonials = {
   ],
 }
 
-export type Plan = { id: string; name: string; priceUsd: number; period: 'month'; tagline: L; features: LL; cta: L; highlighted: boolean }
+export type Feature = { t: L; soon?: boolean }
+export type Plan = { id: string; name: string; priceUsd: number; period: 'month'; tagline: L; features: Feature[]; dev?: L; cta: L; highlighted: boolean }
+const F = (es: string, en: string, soon?: boolean): Feature => ({ t: { es, en }, soon })
+const API: L = { es: 'Para desarrolladores y agencias: API y conector MCP', en: 'For developers and agencies: API and MCP connector' }
 // Provisional prices approved by José on 2026-12-12 (source: marketing/facts/offers.md). Change them here only.
+// `soon` marks paid features not built yet (no scheduler or report export in the back end): they show a "Pronto" badge.
 export const plans: Plan[] = [
   { id: 'free', name: 'Gratis', priceUsd: 0, period: 'month', highlighted: false, tagline: { es: 'Para empezar a ordenar lo básico', en: 'To start sorting out the basics' },
-    features: { es: ['1 empresa, solo tú', 'Revisión del sitio', 'Guía completa', 'Ficha para tu desarrollador', 'Pedir ayuda'], en: ['1 company, just you', 'Website check', 'Full guide', 'Brief for your developer', 'Ask for help'] },
+    features: [F('1 empresa, solo tú', '1 company, just you'), F('Revisión del sitio', 'Website check'), F('Guía completa', 'Full guide'), F('Ficha para tu desarrollador', 'Brief for your developer'), F('Prompts listos para copiar en tu propio asistente de IA', 'Prompts ready to copy into your own AI assistant')],
     cta: { es: 'Empezar gratis', en: 'Start free' } },
   { id: 'esencial', name: 'Esencial', priceUsd: 6, period: 'month', highlighted: false, tagline: { es: 'Para no perder el hilo', en: 'To keep on track' },
-    features: { es: ['1 empresa, tú y 1 persona más', 'Todo lo de Gratis', 'Plan y borradores con IA', 'API y conector MCP para tus herramientas e IA', 'Revisión mensual y alertas'], en: ['1 company, you and 1 more person', 'Everything in Free', 'AI plan and drafts', 'API and MCP connector for your tools and AI', 'Monthly check and alerts'] },
-    cta: { es: 'Elegir Esencial', en: 'Choose Esencial' } },
+    features: [F('1 empresa, tú y 1 persona más', '1 company, you and 1 more person'), F('Todo lo de Gratis', 'Everything in Free'), F('Hazlo con IA', 'Do it with AI'), F('Plan y borradores con IA', 'AI plan and drafts'), F('Revisión mensual y alertas', 'Monthly check and alerts', true)],
+    dev: API, cta: { es: 'Elegir Esencial', en: 'Choose Esencial' } },
   { id: 'pro', name: 'Pro', priceUsd: 15, period: 'month', highlighted: true, tagline: { es: 'Para un negocio con equipo', en: 'For a business with a team' },
-    features: { es: ['Hasta 3 empresas, equipo de hasta 6', 'Todo lo de Esencial, con API y MCP', 'Más uso de IA', 'Prioridad en ayuda'], en: ['Up to 3 companies, team of up to 6', 'Everything in Esencial, with API and MCP', 'More AI usage', 'Priority help'] },
-    cta: { es: 'Elegir Pro', en: 'Choose Pro' } },
+    features: [F('Hasta 3 empresas, equipo de hasta 6', 'Up to 3 companies, team of up to 6'), F('Todo lo de Esencial', 'Everything in Esencial'), F('Más uso de IA', 'More AI usage'), F('Prioridad en ayuda', 'Priority help', true)],
+    dev: API, cta: { es: 'Elegir Pro', en: 'Choose Pro' } },
   { id: 'agencia', name: 'Agencia', priceUsd: 40, period: 'month', highlighted: false, tagline: { es: 'Para quien lleva varios clientes', en: 'For those who manage several clients' },
-    features: { es: ['Hasta 10 empresas de clientes, equipo sin límite', 'Todo lo de Pro, con API y MCP', 'Reportes con tu marca'], en: ['Up to 10 client companies, unlimited team', 'Everything in Pro, with API and MCP', 'Reports with your brand'] },
-    cta: { es: 'Elegir Agencia', en: 'Choose Agencia' } },
+    features: [F('Hasta 10 empresas de clientes, equipo sin límite', 'Up to 10 client companies, unlimited team'), F('Todo lo de Pro', 'Everything in Pro'), F('Reportes con tu marca', 'Reports with your brand', true)],
+    dev: API, cta: { es: 'Elegir Agencia', en: 'Choose Agencia' } },
 ]
 export const pricing = {
   title: { es: 'Precios', en: 'Pricing' } as L,
@@ -123,7 +135,7 @@ export const faq = {
   items: [
     { q: { es: '¿Necesito saber de tecnología?', en: 'Do I need technical knowledge?' } as L, a: { es: 'No. Cada tarea dice si la haces tú o un desarrollador, y cuánto toma. Para las técnicas, un botón copia una ficha lista para pasársela a quien te ayude.', en: 'No. Each task says whether you or a developer should do it, and how long it takes. For technical ones, a button copies a ready brief to hand to whoever helps you.' } as L },
     { q: { es: '¿Qué hace la IA con mis datos?', en: 'What does the AI do with my data?' } as L, a: { es: 'Se usan solo para armar tu plan. Tus archivos se quedan en tu cuenta.', en: 'They are used only to build your plan. Your files stay in your account.' } as L },
-    { q: { es: '¿Data-Shuffle puede hacerlo por mí?', en: 'Can Data-Shuffle do it for me?' } as L, a: { es: 'Sí. En cada tarea hay un botón, "Que lo haga Data-Shuffle", para pedirnos que la hagamos por ti.', en: 'Yes. Each task has a "Have Data-Shuffle do it" button to ask us to do it for you.' } as L },
+    { q: { es: '¿Puedo usar IA para hacer las tareas?', en: 'Can I use AI to do the tasks?' } as L, a: { es: 'Sí. Todos los planes traen prompts listos para copiar en tu propio asistente de IA. En los planes pagos, "Hazlo con IA" la usa por ti.', en: 'Yes. Every plan has prompts ready to copy into your own AI assistant. On paid plans, "Do it with AI" uses it for you.' } as L },
     { q: { es: '¿Puedo cancelar?', en: 'Can I cancel?' } as L, a: { es: 'Sí. Hoy puedes empezar gratis y, cuando estén los planes pagos, podrás cancelar cuando quieras.', en: 'Yes. Today you can start free and, once paid plans are available, you will be able to cancel any time.' } as L },
     { q: { es: '¿Es solo para Panamá?', en: 'Is it only for Panama?' } as L, a: { es: 'Se hizo en Panamá, pero sirve para cualquier negocio que trabaje en español.', en: 'It was built in Panama, but it works for any business that operates in Spanish.' } as L },
     { q: { es: '¿Cuánto me cuesta la IA?', en: 'How much does the AI cost me?' } as L, a: { es: 'El uso de IA tiene un tope por cuenta, así que no hay cobros sorpresa.', en: 'AI usage has a cap per account, so there are no surprise charges.' } as L },

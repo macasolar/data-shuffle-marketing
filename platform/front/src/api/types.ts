@@ -44,7 +44,7 @@ export type Company = { id: Id; name: string; role?: CompanyRole }
 export type CompanyRole = 'owner' | 'editor'
 /** GET /admin/members. */
 export type Member = User & { companies: Company[]; planId?: string }
-export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null }
+export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null; ai?: boolean }
 /** GET /plans (public). */
 export type Plan = { id: string; name: string; priceUsd: number; limits: PlanLimits; sort: number }
 /** GET /me/plan. */
@@ -70,6 +70,9 @@ export type ApiKey = {
   revokedAt: string | null
   expiresAt: string | null
 }
+/** An app connected through OAuth (Claude, ChatGPT...); companyIds null = all the user's companies. */
+export type OAuthConnection = { id: Id; name: string; companyIds: Id[] | null; createdAt: string; lastUsedAt: string | null }
+export type OAuthApproveBody = { client_id: string; redirect_uri: string; code_challenge: string; state?: string; companyIds?: Id[] }
 export type CreateApiKeyBody = { name: string; scopes: ApiKeyScope[]; companyIds?: Id[] }
 /** GET /companies: a member's companies with their task statuses and business profile. */
 export type CompanyProgress = Company & { progress: { itemId: string; status: ChecklistStatus }[]; profile: Record<string, string>; helpRequests?: number }

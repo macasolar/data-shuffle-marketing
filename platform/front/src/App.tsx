@@ -21,6 +21,7 @@ import { WorkflowVersion, Workflows } from './pages/Workflows.tsx'
 const Presence = lazy(() => import('./pages/Presence.tsx'))
 const MediaKit = lazy(() => import('./pages/MediaKit.tsx'))
 const Invite = lazy(() => import('./pages/Invite.tsx'))
+const OAuthConsent = lazy(() => import('./pages/OAuthConsent.tsx'))
 const Account = lazy(() => import('./pages/Account.tsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 const CompanySettings = lazy(() => import('./pages/CompanySettings.tsx'))
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/terminos" element={<Legal kind="terms" />} />
         <Route path="/privacidad" element={<Legal kind="privacy" />} />
         <Route path="/invitacion/:token" element={<Suspense><Invite /></Suspense>} />
+        <Route path="/conectar" element={<Suspense><OAuthConsent /></Suspense>} />
         <Route path="/" element={<Root />}>
           <Route index element={<Home />} />
           <Route path="nuevo" element={<NewJob />} />

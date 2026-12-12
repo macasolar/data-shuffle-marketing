@@ -144,6 +144,7 @@ test('a task field that lives in the brand kit uploads the raw file into the kit
     'POST /checklist/media-kit/files/logo-symbol?tenantId=t1&name=isotipo.png': file,
   })
   renderAt('/presencia/base')
+  fireEvent.click(await screen.findByRole('button', { name: /Ver todas las tareas/ }))
   await screen.findAllByText('Logo y sus variantes')
   const input = within(document.getElementById('logo-variantes')!).getByLabelText('Isotipo cuadrado')
   const png = new File(['png'], 'isotipo.png', { type: 'image/png' })
@@ -329,6 +330,7 @@ test('the first visit to the guide opens the business profile wizard, which save
   fireEvent.change(screen.getByLabelText('¿Algo más que debamos saber?'), { target: { value: 'Panadería de masa madre en Bella Vista.' } })
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/context', expect.objectContaining({ body: expect.stringContaining('masa madre') })))
+  fireEvent.click(screen.getByRole('button', { name: /Restaurante o comida/ }))
   fireEvent.click(screen.getByRole('button', { name: /Vendemos en persona/ }))
   // A local business is asked how it serves in person, not what it sells online.
   fireEvent.click(screen.getByRole('button', { name: /Los clientes vienen a mi local/ }))
@@ -564,7 +566,7 @@ test('the website check reads the site, fills empty task fields and preselects t
   const ig = spy.mock.calls.find((c) => c[0] === '/api/checklist/meta-instagram-perfil')!
   expect(JSON.parse(ig[1]!.body as string).values).toEqual({ username: 'sol' })
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-  for (let i = 0; i < 9; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
+  for (let i = 0; i < 10; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
   expect(screen.getByRole('checkbox', { name: 'Instagram' })).toBeChecked()
 })
 
@@ -647,12 +649,14 @@ test('a group page shows only the plan; the rest is one click away and can be ad
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/perfil-negocio', expect.objectContaining({ body: expect.stringContaining('"plan-add"') })))
 })
 
-test('logged-out "/" shows the landing with prices and example badges', async () => {
+test('logged-out "/" shows the landing with prices and no testimonials', async () => {
   mockApi({})
   renderAt('/')
   expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
   for (const p of ['$6', '$15', '$40']) expect(screen.getByText(p)).toBeInTheDocument()
-  expect(screen.getAllByText('Ejemplo')).toHaveLength(3)
+  expect(screen.queryByText('Ejemplo')).not.toBeInTheDocument()
+  expect(screen.getAllByText('Pronto').length).toBeGreaterThan(0)
+  expect(screen.getByText(/Prompts listos para copiar/, { selector: 'li' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Ingresar' })).not.toBeInTheDocument()
 })
 
@@ -715,6 +719,8 @@ const accountApi = (extra: Record<string, unknown> = {}) =>
     'GET /me/plan': myPlan(),
     'GET /plans': PLANS,
     'GET /api-keys': [keyItem()],
+    'DELETE /oauth/connections/n1': undefined,
+    'GET /oauth/connections': [{ id: 'n1', name: 'Claude', companyIds: null, createdAt: '2026-12-01T00:00:00Z', lastUsedAt: null }],
     ...extra,
   })
 
@@ -738,8 +744,7 @@ test('API keys: list, create shows the secret once, revoke asks first', async ()
   renderAt('/presencia/api')
   expect(await screen.findByText('Mi script')).toBeInTheDocument()
   expect(screen.getByText('dsk_ab12...')).toBeInTheDocument()
-  expect(screen.getByText(`${location.origin}/api/mcp`)).toBeInTheDocument()
-  expect(screen.getByText('Cómo conectarte')).toBeInTheDocument()
+  expect(screen.getAllByText(`${location.origin}/api/mcp`).length).toBeGreaterThan(0)
   fireEvent.change(screen.getByLabelText('Nombre de la clave'), { target: { value: 'Nueva' } })
   fireEvent.click(screen.getByRole('button', { name: 'Crear clave' }))
   expect(await screen.findByText('dsk_SECRET123')).toBeInTheDocument()
@@ -826,4 +831,102 @@ test('a 402 plan_limit on creating a company shows the server message', async ()
   fireEvent.change(screen.getByLabelText('Nombre de la empresa'), { target: { value: 'Sol' } })
   fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
   expect(await screen.findByText('Tu plan permite 1 empresa.')).toBeInTheDocument()
+})
+
+const noTextTask = 'imagenes-perfil-portada'
+const aiPlan = (ai: boolean) => ({ ...myPlan(), limits: limits({ ai }) })
+
+test('Hazlo con IA on a plan without AI shows the prompt to paste elsewhere', async () => {
+  setToken('t')
+  mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1' })] }, 'GET /jobs?tenantId=t1': [], 'GET /me/plan': aiPlan(false) })
+  renderAt('/presencia/base')
+  fireEvent.click(await screen.findByRole('button', { name: /Ver todas las tareas/ }))
+  await screen.findAllByText('Hazlo con IA')
+  const row = document.getElementById(noTextTask)!
+  fireEvent.click(within(row).getByRole('button', { name: 'Hazlo con IA' }))
+  expect(within(row).getByText('Pégalo en ChatGPT, Claude o Gemini.')).toBeInTheDocument()
+  expect(within(row).getByRole('link', { name: /plan pago/ })).toHaveAttribute('href', '/presencia/cuenta')
+  expect(screen.getAllByRole('button', { name: 'Copiar prompt para tu IA' }).length).toBeGreaterThan(0)
+})
+
+test('Hazlo con IA on a plan with AI starts a presence-task job for a task without text fields', async () => {
+  setToken('t')
+  const spy = mockApi({
+    'GET /me': meAs('reviewer'),
+    'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1' })] },
+    'GET /jobs?tenantId=t1': [],
+    'GET /me/plan': aiPlan(true),
+    'POST /jobs': { id: 'j9', tenantId: 't1', workflowId: 'presence-task', status: 'queued', input: { item: noTextTask }, createdAt: '2026-12-10T00:00:00Z' },
+  })
+  renderAt('/presencia/base')
+  fireEvent.click(await screen.findByRole('button', { name: /Ver todas las tareas/ }))
+  await screen.findAllByText('Hazlo con IA')
+  await waitFor(() => expect(spy.mock.calls.some(([u]) => String(u).endsWith('/me/plan'))).toBe(true))
+  const row = document.getElementById(noTextTask)!
+  await waitFor(() => expect(within(row).getByRole('button', { name: 'Hazlo con IA' })).toBeEnabled())
+  fireEvent.click(within(row).getByRole('button', { name: 'Hazlo con IA' }))
+  await waitFor(() => expect(spy.mock.calls.some(([u, i]) => String(u) === '/api/jobs' && i?.method === 'POST')).toBe(true))
+  const body = JSON.parse(String(spy.mock.calls.find(([u, i]) => String(u) === '/api/jobs' && i?.method === 'POST')![1]!.body))
+  expect(body.workflowId).toBe('presence-task')
+  expect(body.input.item).toBe(noTextTask)
+})
+
+test('Mi panel shows the presence score and saves the first one as the baseline', async () => {
+  setToken('t')
+  const spy = mockApi({
+    'GET /me': { ...meAs('member'), companies: [{ id: 't1', name: 'Acme', role: 'owner' }] },
+    'GET /companies': [{ id: 't1', name: 'Acme', role: 'owner', progress: [{ itemId: 'nap-canonico', status: 'done' }], profile: { done: '1', type: 'food' } }],
+    'GET /me/usage': { spentUsd: 0, limitUsd: 1 },
+    'PUT /checklist/perfil-negocio': { itemId: 'perfil-negocio', status: 'pending', values: {} },
+  })
+  renderAt('/presencia')
+  expect(await screen.findByText(/Presencia en línea/)).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /Datos del negocio: \d+/ })).toBeInTheDocument()
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/perfil-negocio', expect.objectContaining({ body: expect.stringContaining('"baseline"') })))
+})
+
+const consentUrl = '/conectar?client_id=c1&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&code_challenge=abc&state=s1&app=Claude'
+const proLimits = { maxCompanies: 3, maxPeople: 6, api: true, mcp: true, apiDailyRequests: 100, ai: true }
+const planOf = (mcp: boolean) => ({ planId: 'pro', planName: 'Pro', priceUsd: 15, status: 'active', unlimited: false, limits: { ...proLimits, mcp }, usage: { companies: 1, aiSpentUsd: 0, aiLimitUsd: 1 } })
+
+test('the connect page sends a visitor to login and keeps the request', async () => {
+  mockApi({})
+  renderAt(consentUrl)
+  expect(await screen.findByRole('button', { name: 'Ingresar' })).toBeInTheDocument()
+})
+
+test('the connect page approves with the companies the user picked', async () => {
+  setToken('t')
+  const spy = memberApi({ 'GET /me/plan': planOf(true), 'POST /oauth/authorize/approve': { redirectUrl: 'about:blank', appName: 'Claude' } })
+  renderAt(consentUrl)
+  expect(await screen.findByRole('heading', { name: 'Claude quiere conectarse a tu cuenta' })).toBeInTheDocument()
+  fireEvent.click(screen.getByLabelText('Solo las que elija'))
+  fireEvent.click(screen.getByRole('button', { name: 'Permitir acceso' }))
+  expect(await screen.findByText('Elige al menos una empresa.')).toBeInTheDocument()
+  fireEvent.click(screen.getByLabelText('Panadería Sol'))
+  fireEvent.click(screen.getByRole('button', { name: 'Permitir acceso' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/oauth/authorize/approve', expect.anything()))
+  expect(JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/oauth/authorize/approve')![1]!.body as string)).toEqual({
+    client_id: 'c1', redirect_uri: 'https://claude.ai/cb', code_challenge: 'abc', state: 's1', companyIds: ['t2'],
+  })
+})
+
+test('the connect page explains a plan without MCP instead of approving', async () => {
+  setToken('t')
+  memberApi({ 'GET /me/plan': planOf(false) })
+  renderAt(consentUrl)
+  expect(await screen.findByText(/no incluye conectar asistentes/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Permitir acceso' })).not.toBeInTheDocument()
+})
+
+test('API y MCP: plain connect steps first, connected apps can be disconnected', async () => {
+  setToken('t')
+  const spy = accountApi()
+  renderAt('/presencia/api')
+  expect(await screen.findByRole('heading', { name: 'Conecta tu asistente de IA' })).toBeInTheDocument()
+  expect(screen.queryByText(/todavía no/)).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Para desarrolladores' })).toBeInTheDocument()
+  fireEvent.click(await screen.findByRole('button', { name: 'Desconectar Claude' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, desconectar' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/oauth/connections/n1', expect.objectContaining({ method: 'DELETE' })))
 })

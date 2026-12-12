@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
-import { api } from '../api/client.ts'
+import { api, ApiError } from '../api/client.ts'
 import type { ChecklistFile, ChecklistProgress, ChecklistStatus, Job, PresenceFieldsOutput, PresencePlanOutput, ScanCheck } from '../api/types.ts'
 import { devBrief, type Effort, effectiveStatus, effortOf, fitGuide, NETWORK_LABEL, type Network, profileSeen, profileText, PROFILE_ITEM, QUESTIONS, scanOf, startHere, type Verdict, WHY } from '../checklist/profile.ts'
 import { byItem, draftInput, isFile, itemHref, ITEMS, type Item, type Priority, savedData, type Section, tally } from '../checklist/data.ts'
@@ -10,7 +10,9 @@ import { SlotSpec } from '../checklist/SlotSpec.tsx'
 import { KIT_ITEM, KIT_SLOTS, kitProgress, parseColors } from '../checklist/kit.ts'
 import { Glyph, GroupIcon, Ring, SectionIcon } from '../checklist/icons.tsx'
 import { PlanPanel } from '../checklist/PlanPanel.tsx'
+import { businessTypeOf, starterPack } from '../checklist/packs.ts'
 import { addedOf, currentStage, type Plan, PLAN_WORKFLOW, readPlan } from '../checklist/plan.ts'
+import { sectionPrompt, taskPrompt, type PromptCtx } from '../checklist/prompts.ts'
 import { FieldDrafts } from '../components/Outputs.tsx'
 import { fmtDate } from '../format.ts'
 import { useAction, useCurrent } from '../hooks.ts'
@@ -20,8 +22,10 @@ import { Button, ErrorText, Loading, Page, PickTenant } from '../ui.tsx'
 
 type Filter = 'all' | 'essential' | 'open' | 'stage'
 type Guide = ReturnType<typeof fitGuide>
+type TaskOutput = { resumen: string; pasos: string[]; textos: { titulo: string; texto: string }[]; faltan: string[] }
 
 const DRAFT_WORKFLOW = 'presence-fields'
+const TASK_WORKFLOW = 'presence-task'
 const MAX_CONTEXT = 30_000 // same limit as the API
 
 const PRIORITY_TONE: Record<Priority, string> = {
@@ -257,12 +261,80 @@ function KitRef({ slots, kitValues, kitFiles, tenantId }: { slots: string[]; kit
   )
 }
 
-/** Who usually does a task and how long it takes, plus the two ways to hand it off. */
-function Handoff({ item, effort, tenantId }: { item: Item; effort: Effort; tenantId: string }) {
+/** Copies a text and flips its label to "Copiado" for a moment. */
+function CopyButton({ text, label }: { text: string; label?: string }) {
+  const { t } = useT()
+  const [copied, setCopied] = useState(false)
+  return (
+    <Button type="button" variant="secondary" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+      {copied ? t.presence.copied : (label ?? t.presence.copy)}
+    </Button>
+  )
+}
+
+/** The result of "Hazlo con IA" for a task with no text fields: summary, steps, ready texts and what is missing. */
+function TaskResult({ job }: { job: Job }) {
+  const { t } = useT()
+  const q = useQuery({
+    queryKey: ['job', job.id],
+    queryFn: () => api.job(job.id),
+    refetchInterval: (query) => (ACTIVE.includes(query.state.data?.job.status ?? job.status) ? 3_000 : false),
+  })
+  const current = q.data?.job ?? job
+  const out = q.data?.steps.find((x) => x.stepId === 'write')?.output as TaskOutput | undefined
+  return (
+    <div className="space-y-3 rounded-xl border border-accent/25 bg-accent/5 p-4">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <Glyph name="sparkle" className="h-4 w-4 text-accent" />
+        <span>{t.presence.draftOf(fmtDate(current.createdAt))}</span>
+        <Link className="text-accent underline" to={`/trabajos/${current.id}`}>{t.presence.viewJob}</Link>
+      </div>
+      {ACTIVE.includes(current.status) ? (
+        <p className="flex items-center gap-2 text-sm">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden />
+          {current.status === 'waiting_budget' ? (current.error ?? t.jobStatus.waiting_budget) : t.presence.aiDoing}
+        </p>
+      ) : out ? (
+        <div className="space-y-3 text-sm">
+          <p>{out.resumen}</p>
+          {out.pasos?.length > 0 && (
+            <div>
+              <Heading>{t.presence.taskSteps}</Heading>
+              <ol className="list-decimal space-y-1 pl-5">{out.pasos.map((p, i) => <li key={i}>{p}</li>)}</ol>
+            </div>
+          )}
+          {out.textos?.length > 0 && (
+            <div className="space-y-2">
+              <Heading>{t.presence.taskTexts}</Heading>
+              {out.textos.map((x, i) => (
+                <div key={i} className="rounded-lg border border-line bg-bg/50 p-3">
+                  <p className="font-medium">{x.titulo}</p>
+                  <p className="my-1 whitespace-pre-wrap">{x.texto}</p>
+                  <CopyButton text={x.texto} />
+                </div>
+              ))}
+            </div>
+          )}
+          {out.faltan?.length > 0 && (
+            <div>
+              <Heading>{t.presence.taskMissing}</Heading>
+              <ul className="list-disc space-y-1 pl-5">{out.faltan.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-red-300">{current.error ?? t.jobStatus[current.status]}</p>
+      )}
+      <ErrorText error={q.error} />
+    </div>
+  )
+}
+
+/** Who usually does a task and how long it takes, plus the brief for a developer. The AI button goes in `children`. */
+function Handoff({ item, effort, children }: { item: Item; effort: Effort; children?: ReactNode }) {
   const { t, lang } = useT()
   const { tenantName } = useCurrent()
   const [copied, setCopied] = useState(false)
-  const help = useAction(() => api.requestHelp(tenantId, item.id))
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <span className="inline-flex items-center gap-1 rounded-full bg-line/60 px-2.5 py-1 text-muted" title={t.presence.whoTitle}>
@@ -277,17 +349,12 @@ function Handoff({ item, effort, tenantId }: { item: Item; effort: Effort; tenan
           {copied ? t.presence.copied : t.presence.sendToDev}
         </Button>
       )}
-      {help.isSuccess ? (
-        <span className="text-emerald-300">{t.presence.helpSent}</span>
-      ) : (
-        <Button type="button" variant="secondary" disabled={help.isPending} onClick={() => help.mutate(undefined)}>{t.presence.helpMe}</Button>
-      )}
-      <ErrorText error={help.error} />
+      {children}
     </div>
   )
 }
 
-function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, open, lastDraft, hasContext, others, verdict, scan, planWhy, onAddToPlan }: {
+function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, open, lastDraft, lastTask, hasAi, prompt, hasContext, others, verdict, scan, planWhy, onAddToPlan }: {
   section: Section
   item: Item
   verdict?: Verdict
@@ -303,6 +370,11 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
   tenantId: string
   open: boolean
   lastDraft?: Job
+  /** The latest presence-task job of this task. */
+  lastTask?: Job
+  hasAi: boolean
+  /** The pre-compiled prompt; a function so it is built only when shown. */
+  prompt: () => string
   hasContext: boolean
   /** What the other tasks saved, for the draft prompt. A function so it is built only on click. */
   others: () => string
@@ -317,6 +389,8 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
     api.setChecklist(item.id, { tenantId, ...body }),
   )
   const draft = useAction(() => api.createJob({ tenantId, workflowId: DRAFT_WORKFLOW, input: draftInput(section, item, note, values, others()) }))
+  const task = useAction(() => api.createJob({ tenantId, workflowId: TASK_WORKFLOW, input: draftInput(section, item, note, values, others()) }))
+  const [showPrompt, setShowPrompt] = useState(false)
   const labels = new Map(item.fields.map((f) => [f.id, f.label[lang]]))
   const use = (fieldId: string, text: string) => {
     setValues((v) => ({ ...v, [fieldId]: text }))
@@ -330,6 +404,10 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
   const title = item.title[lang]
   const done = status === 'done'
   const drafting = draft.isPending || (lastDraft && ACTIVE.includes(lastDraft.status))
+  const aiBusy = canDraft ? !!drafting : task.isPending || !!(lastTask && ACTIVE.includes(lastTask.status))
+  const refused = [draft.error, task.error].some((e) => e instanceof ApiError && e.code === 'plan_limit')
+  const promptMode = !hasAi || refused
+  const doWithAi = () => (promptMode ? setShowPrompt((v) => !v) : canDraft ? draft.mutate(undefined) : task.mutate(undefined))
   return (
     <li
       id={item.id}
@@ -375,7 +453,23 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
           {planWhy && <p className="rounded-lg border-l-2 border-accent bg-accent/5 px-4 py-2 text-sm"><strong>{t.presence.planWhy}. </strong>{planWhy}</p>}
           {onAddToPlan && <Button type="button" variant="secondary" onClick={onAddToPlan}>+ {t.presence.addToPlan}</Button>}
           {verdict?.level === 'lower' && verdict.why && <p className="text-xs text-muted">{t.presence.lowered(WHY[verdict.why][lang])}</p>}
-          <Handoff item={item} effort={effortOf(section.id, item.id)} tenantId={tenantId} />
+          <Handoff item={item} effort={effortOf(section.id, item.id)}>
+            <Button type="button" disabled={aiBusy} onClick={doWithAi}>
+              <span className="inline-flex items-center gap-2"><Glyph name="sparkle" className="h-4 w-4" />{aiBusy ? t.presence.aiDoing : t.presence.aiDo}</span>
+            </Button>
+          </Handoff>
+          {promptMode && (showPrompt || refused) && (
+            <div className="space-y-2 rounded-xl border border-line p-4">
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs text-muted">{prompt()}</pre>
+              <div className="flex flex-wrap items-center gap-3">
+                <CopyButton text={prompt()} label={t.presence.copyPrompt} />
+                <span className="text-xs text-muted">{t.presence.promptPaste}</span>
+                <Link to="/presencia/cuenta" className="text-xs text-accent underline">{t.presence.promptUpgrade}</Link>
+              </div>
+            </div>
+          )}
+          {hasAi && !canDraft && <ErrorText error={task.error} />}
+          {hasAi && !canDraft && lastTask && <TaskResult job={lastTask} />}
           {item.doAt?.length ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t.presence.doAt}</span>
@@ -664,6 +758,10 @@ function ProfileCard({ guide, values, status, hasPlan }: { guide: Guide; values:
   )
 }
 
+/** The tasks in scope: the AI plan's, or without one (Gratis, or none made yet) the business type's starter pack. */
+const scopeOf = (plan: Plan | null, profile: Record<string, string>) =>
+  plan?.ids ?? new Set([...starterPack(businessTypeOf(profile)), ...addedOf(profile)])
+
 /** Overview: how to use the guide, progress per group and the business context. */
 function Overview({ tenantId, context, status, progress, files, guide, plan, planJob }: {
   tenantId: string
@@ -679,7 +777,8 @@ function Overview({ tenantId, context, status, progress, files, guide, plan, pla
   const { tenantName } = useCurrent()
   const profile = progress.find((r) => r.itemId === PROFILE_ITEM)?.values
   // With a plan, the home counts only the plan's tasks: that is what this business needs.
-  const inScope = (i: Item) => !plan || plan.ids.has(i.id)
+  const ids = scopeOf(plan, profile ?? {})
+  const inScope = (i: Item) => ids.has(i.id)
   const all = tally(guide.sections.flatMap((s) => s.items).filter(inScope), status)
   const stage = plan ? plan.stages[currentStage(plan, status)] : undefined
   const saved = progress.reduce((n, r) => n + Object.keys(r.values ?? {}).length, 0) + files.length
@@ -778,12 +877,15 @@ function Overview({ tenantId, context, status, progress, files, guide, plan, pla
 }
 
 export default function Presence() {
-  const { tenantId } = useCurrent()
+  const { tenantId, me } = useCurrent()
   const { t, lang } = useT()
   const { group } = useParams()
   const current = PRESENCE_GROUPS.find((g) => g.id === group)
   const [filter, setFilter] = useState<Filter>('all')
   const [showAll, setShowAll] = useState(false)
+  const [hideDev, setHideDev] = useState(false)
+  const planMine = useQuery({ queryKey: ['me', 'plan'], queryFn: () => api.myPlan() })
+  const { tenantName } = useCurrent()
   // Bumped by "open all / close all" so every item remounts with the new default.
   const [openAll, setOpenAll] = useState({ open: false, key: 0 })
   const q = useQuery({ queryKey: ['checklist', tenantId], queryFn: () => api.checklist(tenantId), enabled: !!tenantId })
@@ -824,7 +926,8 @@ export default function Presence() {
   const autoHidden = (id: string) => guide.fit.get(id)?.level === 'hidden' && rows.get(id)?.status !== 'done'
   const status = effectiveStatus(guide.fit, (id) => rows.get(id)?.status)
   const plan = readPlan(planQ.data?.steps.find((x) => x.stepId === 'write')?.output as PresencePlanOutput | undefined, addedOf(profile))
-  const inPlan = (id: string) => !plan || plan.ids.has(id)
+  const planIds = scopeOf(plan, profile)
+  const inPlan = (id: string) => planIds.has(id)
   if (!current) {
     return (
       <section>
@@ -840,6 +943,21 @@ export default function Presence() {
     const item = j.input.item
     if (j.workflowId === DRAFT_WORKFLOW && typeof item === 'string' && !lastDraft.has(item)) lastDraft.set(item, j)
   }
+  const lastTask = new Map<string, Job>()
+  for (const j of jobsQ.data ?? []) {
+    const item = j.input.item
+    if (j.workflowId === TASK_WORKFLOW && typeof item === 'string' && !lastTask.has(item)) lastTask.set(item, j)
+  }
+  // The company owner's plan decides on the server; an editor, or a plan still loading, gets the button and the
+  // server's answer (a refusal falls back to the copy-paste prompt).
+  const editorHere = me.companies?.find((c) => c.id === tenantId)?.role === 'editor'
+  const hasAi = !planMine.data || editorHere || planMine.data.unlimited || !!planMine.data.limits.ai
+  const pctx: PromptCtx = {
+    business: tenantName,
+    context,
+    values: Object.fromEntries((q.data?.progress ?? []).map((r) => [r.itemId, r.values ?? {}])),
+    done: (id) => status(id) === 'done',
+  }
   const color = GROUP_COLOR[current.id]
   const index = PRESENCE_GROUPS.indexOf(current)
   const prev = PRESENCE_GROUPS[index - 1]
@@ -848,11 +966,12 @@ export default function Presence() {
   // Without "show all", a page shows only the plan's tasks; the rest is one click away.
   const scoped = (i: Item) => showAll || inPlan(i.id)
   const sum = tally(sections.flatMap((s) => s.items).filter(scoped), status)
-  const offPlan = plan ? sections.flatMap((s) => s.items).filter((i) => !plan.ids.has(i.id) && !autoHidden(i.id)).length : 0
+  const offPlan = sections.flatMap((s) => s.items).filter((i) => !planIds.has(i.id) && !autoHidden(i.id)).length
   const planWhy = new Map(plan?.stages.flatMap((st) => st.tasks.map((x) => [x.id, x.why] as const)) ?? [])
   const addToPlan = (id: string) => saveProfile.mutate({ ...profile, 'plan-add': [...addedOf(profile), id].join(',') })
-  const shown = (i: Item) =>
+  const shown = (sec: Section, i: Item) =>
     scoped(i) &&
+    !(hideDev && effortOf(sec.id, i.id).who === 'dev') &&
     !autoHidden(i.id) &&
     (filter === 'all' || (filter === 'essential' ? i.priority === 'essential' : filter === 'stage' ? guide.fit.get(i.id)?.stage === 1 : status(i.id) === 'pending'))
   const scan = scanOf(profile)
@@ -910,7 +1029,10 @@ export default function Presence() {
             </button>
           ))}
         </div>
-        {plan && offPlan > 0 && (
+        <button type="button" aria-pressed={hideDev} onClick={() => setHideDev((v) => !v)} className={`rounded-md border px-3 py-1 ${hideDev ? 'border-[var(--g)] bg-[var(--g)]/20 text-ink' : 'border-dashed border-line text-muted hover:border-[var(--g)] hover:text-ink'}`}>
+          {t.presence.hideDev}
+        </button>
+        {offPlan > 0 && (
           <button type="button" aria-pressed={showAll} onClick={() => setShowAll((v) => !v)} className="rounded-md border border-dashed border-line px-3 py-1 text-muted hover:border-[var(--g)] hover:text-ink">
             {showAll ? t.presence.onlyPlan : t.presence.showAll(offPlan)}
           </button>
@@ -922,7 +1044,7 @@ export default function Presence() {
       </div>
 
       {sections.map((s) => {
-        const items = s.items.filter(shown)
+        const items = s.items.filter((i) => shown(s, i))
         const hidden = s.items.filter((i) => autoHidden(i.id))
         if (!items.length && (!hidden.length || !s.items.some(scoped))) return null
         const c = tally(s.items.filter(scoped), status)
@@ -933,6 +1055,10 @@ export default function Presence() {
               <div className="min-w-56 flex-1">
                 <h2 id={`sec-title-${s.id}`} className="text-xl font-semibold">{s.title[lang]}</h2>
                 <p className="mt-1 max-w-3xl text-sm text-muted">{s.summary[lang]}</p>
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <CopyButton text={sectionPrompt(s, s.items.filter(scoped), pctx)} label={t.presence.copyPrompt} />
+                <span className="max-w-56 text-right text-xs text-muted">{t.presence.sectionPromptHint}</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="font-mono text-sm text-muted">{c.done}/{c.total}</span>
@@ -952,11 +1078,14 @@ export default function Presence() {
                   tenantId={tenantId}
                   open={openAll.open}
                   lastDraft={lastDraft.get(i.id)}
+                  lastTask={lastTask.get(i.id)}
+                  hasAi={hasAi}
+                  prompt={() => taskPrompt(s, i, pctx)}
                   hasContext={!!context.trim()}
                   others={() => [profileText(guide.answers), savedData(q.data?.progress ?? [], i.id)].filter(Boolean).join('\n')}
                   verdict={guide.fit.get(i.id)}
                   planWhy={planWhy.get(i.id)}
-                  onAddToPlan={plan && !plan.ids.has(i.id) ? () => addToPlan(i.id) : undefined}
+                  onAddToPlan={!planIds.has(i.id) ? () => addToPlan(i.id) : undefined}
                   scan={scan?.checks[i.id]}
                 />
               ))}

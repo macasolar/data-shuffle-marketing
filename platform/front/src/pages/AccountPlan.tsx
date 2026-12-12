@@ -123,6 +123,75 @@ function Snippet({ title, text }: { title: string; text: string }) {
   )
 }
 
+/** "Conecta tu asistente de IA": plain steps for people who will never see a key. */
+function Connect({ mcp }: { mcp: string }) {
+  const { t } = useT()
+  const steps = (title: string, list: string[]) => (
+    <div>
+      <h4 className="mb-1 font-medium">{title}</h4>
+      <ol className="list-decimal space-y-1 pl-5">{list.map((s) => <li key={s}>{s}</li>)}</ol>
+    </div>
+  )
+  return (
+    <Card className="space-y-4 text-sm">
+      <h2 className="text-lg font-semibold">{t.connect.title}</h2>
+      <p>{t.connect.intro}</p>
+      <Snippet title={t.connect.urlLabel} text={mcp} />
+      {steps(t.connect.claudeTitle, t.connect.claudeSteps)}
+      {steps(t.connect.chatgptTitle, t.connect.chatgptSteps)}
+      <div>
+        <h4 className="mb-1 font-medium">{t.connect.otherTitle}</h4>
+        <p>{t.connect.other}</p>
+      </div>
+      <div>
+        <h4 className="mb-1 font-medium">{t.connect.askTitle}</h4>
+        <ul className="list-disc space-y-1 pl-5">{t.connect.asks.map((s) => <li key={s}>{s}</li>)}</ul>
+      </div>
+    </Card>
+  )
+}
+
+function Connections({ names }: { names: Map<string, string> }) {
+  const { t } = useT()
+  const qc = useQueryClient()
+  const list = useQuery({ queryKey: ['oauth-connections'], queryFn: api.oauthConnections })
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const off = useMutation({ mutationFn: api.oauthDisconnect, onSuccess: () => { setConfirm(null); void qc.invalidateQueries({ queryKey: ['oauth-connections'] }) } })
+  return (
+    <Card className="space-y-3">
+      <h3 className="font-medium">{t.connect.appsTitle}</h3>
+      <ErrorText error={list.error || off.error} />
+      {list.isPending ? (
+        <Loading />
+      ) : (list.data ?? []).length === 0 ? (
+        <p className="text-sm text-muted">{t.connect.appsEmpty}</p>
+      ) : (
+        <Table head={t.connect.appsHead}>
+          {list.data!.map((c) => (
+            <tr key={c.id}>
+              <td>{c.name}</td>
+              <td>{c.companyIds === null ? t.keys.all : c.companyIds.map((id) => names.get(id) ?? id).join(', ')}</td>
+              <td>{c.lastUsedAt ? fmtDate(c.lastUsedAt) : t.keys.never}</td>
+              <td>{fmtDate(c.createdAt)}</td>
+              <td className="whitespace-nowrap">
+                {confirm === c.id ? (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs">{t.connect.disconnectAsk}</span>
+                    <Button variant="danger" disabled={off.isPending} onClick={() => off.mutate(c.id)}>{t.connect.disconnectYes}</Button>
+                    <Button variant="secondary" onClick={() => setConfirm(null)}>{t.keys.cancel}</Button>
+                  </span>
+                ) : (
+                  <Button variant="danger" aria-label={`${t.connect.disconnect} ${c.name}`} onClick={() => setConfirm(c.id)}>{t.connect.disconnect}</Button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </Card>
+  )
+}
+
 function Keys() {
   const { t } = useT()
   const qc = useQueryClient()
@@ -147,6 +216,9 @@ function Keys() {
   const companiesText = (k: ApiKey) => (k.companyIds === null ? t.keys.all : k.companyIds.map((id) => names.get(id) ?? id).join(', '))
   return (
     <div className="space-y-4">
+      <Connect mcp={mcp} />
+      <Connections names={names} />
+      <h2 className="pt-4 text-lg font-semibold">{t.connect.devTitle}</h2>
       <p className="text-sm text-muted">{t.keys.help}</p>
       {secret && (
         <div role="status" className="space-y-2 rounded-lg border border-accent bg-accent/10 p-4">
@@ -254,7 +326,6 @@ function Keys() {
         <Snippet title={t.keys.generic} text={generic} />
         <Snippet title={t.keys.curl} text={curl} />
         <p className="text-muted">{t.keys.tools}</p>
-        <p className="text-muted">{t.keys.webNote}</p>
       </Card>
     </div>
   )

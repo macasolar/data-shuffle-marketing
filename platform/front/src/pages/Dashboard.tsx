@@ -1,13 +1,14 @@
 // "Mi panel": every company of the user with its progress, the next tasks across them and the AI usage.
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client.ts'
 import type { CompanyProgress } from '../api/types.ts'
 import { itemHref, tally } from '../checklist/data.ts'
 import { Ring } from '../checklist/icons.tsx'
 import { nextTasks } from '../checklist/next.ts'
-import { effectiveStatus, fitGuide, profileSeen } from '../checklist/profile.ts'
+import { effectiveStatus, fitGuide, PROFILE_ITEM, profileSeen, scanOf } from '../checklist/profile.ts'
+import { AREAS, presenceScore } from '../checklist/score.ts'
 import { isPlatformAdmin, useCurrent, useEnterCompany } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
 import { Card, ErrorText, Loading, Page } from '../ui.tsx'
@@ -22,6 +23,21 @@ function CompanyCard({ company, current, onOpen }: { company: CompanyProgress; c
   const saved = new Map(company.progress.map((p) => [p.itemId, p.status]))
   const sum = tally(guide.sections.flatMap((s) => s.items), effectiveStatus(guide.fit, (id) => saved.get(id)))
   const site = company.profile.site
+  const score = presenceScore(guide.sections, effectiveStatus(guide.fit, (id) => saved.get(id)), scanOf(company.profile)?.checks)
+  const baseline = Number(company.profile.baseline)
+  // The first score is kept in the profile values (no back-end field): written once, after the profile is done.
+  const qc = useQueryClient()
+  const saveBaseline = useMutation({
+    mutationFn: () => api.setChecklist(PROFILE_ITEM, { tenantId: company.id, values: { ...company.profile, baseline: String(score.total) } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['companies'] }),
+  })
+  const tried = useRef(false)
+  useEffect(() => {
+    if (seen && !company.profile.baseline && !tried.current) {
+      tried.current = true
+      saveBaseline.mutate()
+    }
+  })
   const help = company.helpRequests ?? 0
   return (
     <li>
@@ -35,6 +51,21 @@ function CompanyCard({ company, current, onOpen }: { company: CompanyProgress; c
           <span className="block truncate text-lg font-semibold">{company.name}</span>
           {site && <span className="block truncate text-xs text-muted">{site}</span>}
           <span className="block text-sm text-muted">{seen ? t.presence.progress(sum.done, sum.total) : t.dashboard.noProfile}</span>
+          {seen && (
+            <span className="mt-2 block">
+              <span className="block text-sm"><strong className="font-display text-2xl">{score.total}</strong><span className="text-muted"> / 100 · {t.dashboard.score}</span>{company.profile.baseline && <span className="text-xs text-muted"> · {t.dashboard.scoreBaseline(baseline)}</span>}</span>
+              <span className="mt-1 grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">
+                {AREAS.map((a) => (
+                  <span key={a} className="flex items-center gap-2 text-xs text-muted">
+                    <span className="w-32 truncate">{t.dashboard.scoreAreas[a]}</span>
+                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="img" aria-label={`${t.dashboard.scoreAreas[a]}: ${score.areas[a] ?? 0}`}>
+                      <span className="block h-full rounded-full bg-accent" style={{ width: `${score.areas[a] ?? 0}%` }} />
+                    </span>
+                  </span>
+                ))}
+              </span>
+            </span>
+          )}
           {help > 0 && <span className="block text-xs text-amber-200">{t.dashboard.helpRequests(help)}</span>}
         </span>
         {company.role && (

@@ -87,6 +87,9 @@ export const api = {
   apiKeys: () => request<T.ApiKey[]>('/api-keys'),
   createApiKey: (body: T.CreateApiKeyBody) => post<{ key: T.ApiKey; secret: string }>('/api-keys', body),
   revokeApiKey: (id: T.Id) => request<void>(`/api-keys/${e(id)}`, { method: 'DELETE' }),
+  oauthApprove: (body: T.OAuthApproveBody) => post<{ redirectUrl: string; appName: string }>('/oauth/authorize/approve', body),
+  oauthConnections: () => request<T.OAuthConnection[]>('/oauth/connections'),
+  oauthDisconnect: (id: T.Id) => request<void>(`/oauth/connections/${e(id)}`, { method: 'DELETE' }),
   health: () => request<unknown>('/health'),
 
   tenants: () => request<T.Tenant[]>('/tenants'),
