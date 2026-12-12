@@ -5,6 +5,79 @@ statement below is "written, typed and unit-tested", not "works in production". 
 `docs/PLATFORM-BUILD.md` (its last section lists what changed during the build); the why is in
 `docs/PLATFORM-PLAN.md`.
 
+## IMPORTANT: shared VM after the move to stenmur (2026-12-12)
+
+stenmur (`/opt/stenmur`) now terminates TLS for every site on the VM from a container, so each app it
+proxies is also published on the Docker bridge `172.17.0.1`. The VM was changed by hand; the sources below
+must follow, or the next hand copy of a compose file drops the line and takes that site offline.
+
+| Done | What | Where |
+|---|---|---|
+| [x] | dsm: `front` also on `172.17.0.1:8320` | this repo, `platform/deploy/cloud/compose.yml` (c650bde) |
+| [ ] | repcom: add `- "172.17.0.1:${WEB_PORT:-8310}:80"` under the `127.0.0.1` line, update the "host nginx" comment and its deploy README | repo `repcom`, `deploy/cloud/compose.yml` line 31 (José or repcom's agent) |
+| [ ] | STBPOS: add `- "172.17.0.1:${WEB_PORT:-8300}:80"` the same way, update its README | repo `NelosoftSTB`, `NelosoftPymesInstaller/cloud/compose.yml` line 19 (José or its agent) |
+| [ ] | **Before 2027-01-13**: move every site to a stenmur managed certificate (the current ones are certbot copies stenmur does not renew; POS expires first, then doccano 01-18, n8n 01-19, repcom 03-01, dsm 03-11, stenmur 03-12), then `systemctl disable --now certbot.timer` | stenmur console, one site at a time |
+| [ ] | `systemctl disable nginx` once stenmur has run cleanly for a few days (else host nginx grabs 80/443 after a reboot) | VM |
+| [ ] | WAF to `detect` on every site, read the audit log for a week, then `block` with exclusions | stenmur console |
+| [ ] | n8n (5678) and doccano (8000) listen on `0.0.0.0`: confirm the GCP firewall blocks them from the internet | GCP console |
+| [ ] | dsm login limit behind stenmur: if every visitor looks like one IP, set `TRUST_PROXY` in `/opt/dsm/back.env` | VM |
+| [ ] | redash (5000) and `apps.serviciostbernal.com` (3000) were dead before the move and were not migrated: decide whether they still exist | José |
+
+**Moving the certificates to stenmur (do it before the first expiry, 2027-01-13).** Today every site uses
+TLS source "Your own" with certbot copies in `/opt/stenmur/certs/<domain>/` (`fullchain.pem`, `privkey.pem`).
+Nothing renews them: certbot's own renewal needs host nginx, which is stopped. For each site, one at a time,
+on a quiet day (console through `ssh -N -L 9200:127.0.0.1:9200 maca@apps.serviciostbernal.com`, then
+`http://localhost:9200`):
+
+1. Certificates page: new certificate for the domain, HTTP-01 challenge. stenmur owns port 80 now, so it can
+   answer the challenge. Wait until it shows issued. If it fails, read the error before retrying: Let's
+   Encrypt allows only 5 failed attempts per domain per hour.
+2. The site: TLS, source **Managed**, pick that certificate, keep "Redirect HTTP to HTTPS", Save, **Apply**
+   (Save alone does not reach nginx).
+3. Check: `echo | openssl s_client -connect <domain>:443 -servername <domain> 2>/dev/null | openssl x509 -noout -enddate -issuer`
+   shows a new expiry date.
+4. When all six are managed: `sudo systemctl disable --now certbot.timer`, and delete the copies in
+   `/opt/stenmur/certs/`.
+
+stenmur warns 14 days before a certificate expires (checked every 6 h), but the warning is not a renewal.
+
+Fallback to host nginx: `cd /opt/stenmur && sudo docker compose stop nginx stenmur && sudo systemctl start nginx`.
+
+## IMPORTANT: public sign-up is open (2026-12-12), with only light guards
+
+The landing page (`/` for visitors) lets anyone create an account at `/registro` (`POST /auth/signup`).
+Guards today: a "Soy una persona" checkbox plus a hidden honeypot field, the login rate limit (10/min per IP),
+and a cap of `SIGNUP_MAX_USERS` member accounts (default 10, counted over all members; raise it in
+`/opt/dsm/back.env`). AI spend is capped per user (1 USD/month) and per company (5 USD/month). The checkbox and
+honeypot stop only naive bots. Before opening to the public:
+
+| Done | What |
+|---|---|
+| [ ] | **Email verification**: a new account confirms its email before it can create a company or run AI (needs an email sender: SMTP or a transactional service, plus its key in back.env). |
+| [ ] | **Real bot protection** on sign-up (and login): a CAPTCHA such as Cloudflare Turnstile or hCaptcha, verified server-side; the checkbox goes. |
+| [ ] | **Forgot password**: reset link by email, single use, short expiry (same email sender). Also "change password" in Mi cuenta. |
+| [ ] | **Terms of use and privacy policy** (Ley 81 de Panamá: what data, documents and site text are stored, the AI provider, retention, deletion on request), linked from the landing footer and accepted at sign-up with the date stored. |
+| [ ] | Landing: replace the "Ejemplo" testimonials with real ones; review the paid-plan feature lists (several are not built yet) and the FAQ answer on cancelling. |
+
+## To review: public API and MCP connector for the presence tool (product)
+
+José wants both, as paid product features, not internal plumbing. Not started; review the shape before
+building.
+
+- **Public API** (`/api/v1/...`, versioned, documented with OpenAPI from the existing zod schemas): read a
+  company's profile, plan, tasks and progress; update task status and field values; upload files; trigger a
+  scan or a plan. Auth by **per-company API keys** created by the company owner (hashed, scoped read or
+  read/write, revocable, last-used date), never user passwords. Per-key rate limits and a request log.
+- **MCP connector** on top of the same API, so a business can plug its presence data into Claude or other AI
+  assistants: tools like "list my companies", "what is next in my plan", "mark task done", "fill this field",
+  "draft the Google Business description". OAuth or the same API keys; read-only by default.
+- **Business angle:** both belong in paid tiers (agency and white-label plans from the evaluation): agencies
+  manage many client companies from their own tools; AI spend through the API counts against the same caps
+  as the portal. Decide: which plan includes it, request quotas per plan, whether partners can create
+  companies through the API.
+- **Before building:** billing/plans (no API without a plan to attach quotas to), owners/editors (in
+  progress), an audit log of changes by API key, and terms of use for the API.
+
 ## Built
 
 | Area | Where | State |
