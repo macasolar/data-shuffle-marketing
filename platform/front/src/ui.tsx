@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { ApiError } from './api/client.ts'
 import { setLocale } from './format.ts'
 import { DICTS, type Lang, LANG_KEY, LangContext, useT } from './i18n.tsx'
 
@@ -57,7 +58,7 @@ export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null
   return (
     <p role="alert" className="text-sm text-red-300">
-      {error instanceof Error ? error.message : t.common.unexpectedError}
+      {error instanceof ApiError ? (t.apiErrors[error.code] ?? error.message) : error instanceof Error ? error.message : t.common.unexpectedError}
     </p>
   )
 }

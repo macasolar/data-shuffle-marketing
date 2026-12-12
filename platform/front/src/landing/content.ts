@@ -30,27 +30,45 @@ export const ui = {
 }
 
 export const hero = {
-  h1: { es: 'Que te encuentren y te elijan en internet', en: 'Get found and chosen online' } as L,
+  eyebrow: { es: 'Para negocios que están empezando en internet', en: 'For businesses just getting started online' } as L,
+  h1: { es: 'Pon tu negocio en internet, paso a paso', en: 'Put your business online, step by step' } as L,
+  h1Accent: { es: 'sin saber de tecnología', en: 'no tech skills needed' } as L,
   sub: {
-    es: 'Te decimos exactamente qué hacer para que tu negocio aparezca, se vea confiable y reciba clientes. Y todo lo de tu negocio queda en un solo lugar, listo para tus perfiles, tu web y tu asistente de IA.',
-    en: 'We tell you exactly what to do so your business shows up, looks trustworthy and gets customers. And everything about your business stays in one place, ready for your profiles, your website and your AI assistant.',
+    es: 'No necesitas página web ni experiencia. Te decimos qué hacer primero y cómo, en palabras simples: tu ficha en Google, tu WhatsApp de negocio, tus redes. Y todo lo de tu negocio queda guardado en un solo lugar.',
+    en: 'You do not need a website or experience. We tell you what to do first and how, in plain words: your Google listing, your business WhatsApp, your social profiles. And everything about your business stays in one place.',
   } as L,
-  mockTitle: { es: 'Tu plan', en: 'Your plan' } as L,
-  mockStages: { es: ['Base', 'Mapas', 'Sitio'], en: ['Base', 'Maps', 'Website'] } as LL,
+  mockTitle: { es: 'Tu plan inicial', en: 'Your starter plan' } as L,
+  mockStages: { es: ['Tu negocio', 'Google y mapas', 'Redes'], en: ['Your business', 'Google and maps', 'Social'] } as LL,
   mockNext: {
-    es: ['Reclamar tu ficha en Google', 'Activar HTTPS en el sitio', 'Configurar el correo para que no caiga en spam'],
-    en: ['Claim your Google listing', 'Turn on HTTPS on your site', 'Set up email so it does not land in spam'],
+    es: ['Escribir la descripción de tu negocio', 'Crear tu ficha en Google', 'Activar WhatsApp Business'],
+    en: ['Write your business description', 'Create your Google listing', 'Turn on WhatsApp Business'],
   } as LL,
   mockProgress: { es: 'Progreso', en: 'Progress' } as L,
   mockNextLabel: { es: 'Lo siguiente', en: 'Up next' } as L,
 }
 
+export const memory = {
+  title: { es: 'La memoria de tu negocio', en: 'Your business memory' } as L,
+  sub: { es: 'Guardas tus datos una sola vez y los usas en todas partes, siempre iguales. Tu asistente de IA también los puede leer.', en: 'Save your details once and use them everywhere, always the same. Your AI assistant can read them too.' } as L,
+  center: { es: 'Tu negocio', en: 'Your business' } as L,
+  centerItems: { es: ['Nombre y dirección', 'Horarios y teléfono', 'Descripción', 'Logo y colores'], en: ['Name and address', 'Hours and phone', 'Description', 'Logo and colours'] } as LL,
+  // `group` picks the colour, the same one the task group has in the tool.
+  nodes: [
+    { t: { es: 'Google', en: 'Google' } as L, group: 'local' },
+    { t: { es: 'Mapas', en: 'Maps' } as L, group: 'local' },
+    { t: { es: 'WhatsApp', en: 'WhatsApp' } as L, group: 'redes' },
+    { t: { es: 'Instagram y Facebook', en: 'Instagram and Facebook' } as L, group: 'redes' },
+    { t: { es: 'Tu página web', en: 'Your website' } as L, group: 'web' },
+    { t: { es: 'Tu asistente de IA', en: 'Your AI assistant' } as L, group: 'automatizacion' },
+  ] as { t: L; group: 'base' | 'web' | 'local' | 'redes' | 'crecimiento' | 'automatizacion' }[],
+}
+
 export const problems = {
-  title: { es: 'Si te suena familiar', en: 'If this sounds familiar' } as L,
+  title: { es: '¿Te pasa esto?', en: 'Does this sound like you?' } as L,
   items: [
-    { t: { es: 'No sales en el mapa', en: 'You are not on the map' } as L, d: { es: 'Buscan tu tipo de negocio cerca de ellos y aparece tu competencia, no tú.', en: 'People search for your kind of business nearby and your competitors show up, not you.' } as L },
-    { t: { es: 'Tus correos caen en spam', en: 'Your emails land in spam' } as L, d: { es: 'Mandas una cotización y el cliente nunca la ve. Casi siempre es una configuración que falta.', en: 'You send a quote and the customer never sees it. It is usually a missing setting.' } as L },
     { t: { es: 'No sabes por dónde empezar', en: 'You do not know where to start' } as L, d: { es: 'Hay cientos de consejos y ninguno es para tu negocio. Terminas sin hacer nada.', en: 'There are hundreds of tips and none is for your business. You end up doing nothing.' } as L },
+    { t: { es: 'Te buscan y no te encuentran', en: 'People look for you and do not find you' } as L, d: { es: 'Buscan tu tipo de negocio cerca de ellos y aparece tu competencia, no tú.', en: 'People search for your kind of business nearby and your competitors show up, not you.' } as L },
+    { t: { es: 'No tienes página web', en: 'You do not have a website' } as L, d: { es: 'No hace falta empezar por ahí. Primero va lo básico: tu ficha en Google, tu WhatsApp y tus redes.', en: 'You do not have to start there. The basics come first: your Google listing, your WhatsApp and your social profiles.' } as L },
   ],
 }
 
@@ -60,10 +78,10 @@ const SECTION_COUNT = SECTIONS.length
 export const how = {
   title: { es: 'Cómo funciona', en: 'How it works' } as L,
   steps: [
-    { t: { es: 'Pones tu sitio web', en: 'Enter your website' } as L, d: { es: 'Leemos la página de inicio y las más relevantes, sin IA. Encontramos redes, teléfonos, WhatsApp y correo, y hacemos revisiones técnicas rápidas (HTTPS, velocidad).', en: 'We read the home page and the most relevant ones, no AI. We find social profiles, phones, WhatsApp and email, and run quick technical checks (HTTPS, speed).' } as L },
-    { t: { es: 'Cuentas de tu negocio', en: 'Tell us about your business' } as L, d: { es: 'Contestas pocas preguntas (qué vendes, a quién y qué quieres lograr) y subes texto o documentos en PDF, Word o PowerPoint.', en: 'Answer a few questions (what you sell, to whom, your goal) and add text or documents in PDF, Word or PowerPoint.' } as L },
-    { t: { es: 'La IA arma tu plan', en: 'AI builds your plan' } as L, d: { es: 'Prioridad, etapas y las tareas que importan para tu negocio, con el porqué y los datos que faltan.', en: 'Priority, stages and the tasks that matter for your business, with the why and the data that is missing.' } as L },
-    { t: { es: 'Lo haces a tu ritmo', en: 'Do it at your pace' } as L, d: { es: 'Lo haces tú, se lo pasas a tu desarrollador con una ficha lista, o, en los planes pagos, usas "Hazlo con IA".', en: 'Do it yourself, hand your developer a ready brief, or, on paid plans, use "Do it with AI".' } as L },
+    { t: { es: 'Cuéntanos de tu negocio', en: 'Tell us about your business' } as L, d: { es: 'Qué tipo de negocio es, qué vendes y a quién. Si ya tienes página web o redes, las revisamos.', en: 'What kind of business it is, what you sell and to whom. If you already have a website or social profiles, we check them.' } as L },
+    { t: { es: 'Recibes tu plan inicial', en: 'Get your starter plan' } as L, d: { es: 'Unas 30 tareas pensadas para tu tipo de negocio, en orden. Lo demás queda a un clic, para cuando lo necesites.', en: 'About 30 tasks chosen for your kind of business, in order. The rest is one click away, for when you need it.' } as L },
+    { t: { es: 'Avanzas paso a paso', en: 'Go step by step' } as L, d: { es: 'Cada tarea te dice qué hacer, dónde hacer clic y cuánto toma. Las técnicas traen una ficha para quien te ayude.', en: 'Each task tells you what to do, where to click and how long it takes. Technical ones come with a brief for whoever helps you.' } as L },
+    { t: { es: 'La IA te da una mano', en: 'AI gives you a hand' } as L, d: { es: 'Copia un prompt listo en ChatGPT, Claude o Gemini, o, en los planes pagos, usa "Hazlo con IA" aquí mismo.', en: 'Copy a ready prompt into ChatGPT, Claude or Gemini, or, on paid plans, use "Do it with AI" right here.' } as L },
   ],
 }
 
@@ -83,13 +101,13 @@ export const covers = {
 export const features = {
   title: { es: 'Lo que lo hace útil', en: 'What makes it useful' } as L,
   items: [
-    { glyph: 'layers', t: { es: 'La memoria de tu negocio', en: 'Your business memory' } as L, d: { es: 'Nombre, dirección, horarios, descripciones, logos y documentos se guardan una vez y se reutilizan en cada perfil. Conecta ChatGPT o Claude y tu asistente responde con los datos reales de tu negocio.', en: 'Name, address, hours, descriptions, logos and documents are saved once and reused on every profile. Connect ChatGPT or Claude and your assistant answers with your business facts.' } as L },
+    { glyph: 'browser', t: { es: 'Revisión de tu sitio', en: 'Website check' } as L, d: { es: 'Si ya tienes página web, la revisamos: si abre segura, si carga rápido y si tiene tus redes, teléfono y WhatsApp.', en: 'If you already have a website, we check it: whether it opens securely, loads fast and shows your social profiles, phone and WhatsApp.' } as L },
     { glyph: 'sparkle', t: { es: 'Plan con IA', en: 'AI plan' } as L, d: { es: 'Solo ves lo que necesitas. El resto está a un clic.', en: 'You only see what you need. The rest is one click away.' } as L },
     { glyph: 'calendar', t: { es: 'Quién y cuánto tarda', en: 'Who and how long' } as L, d: { es: 'Cada tarea dice si la haces tú o un desarrollador, y cuánto toma. Un botón copia la ficha para tu desarrollador.', en: 'Each task says whether you or a developer should do it, and how long it takes. A button copies the brief for your developer.' } as L },
     { glyph: 'users', t: { es: 'Prompts listos para tu IA', en: 'Ready prompts for your AI' } as L, d: { es: 'Prompts listos para copiar en tu propio asistente de IA, en todos los planes. En los planes pagos, "Hazlo con IA".', en: 'Prompts ready to copy into your own AI assistant, on every plan. On paid plans, "Do it with AI".' } as L },
     { glyph: 'palette', t: { es: 'Kit de marca', en: 'Brand kit' } as L, d: { es: 'Logo, colores y archivos en un solo lugar.', en: 'Logo, colours and files in one place.' } as L },
     { glyph: 'briefcase', t: { es: 'Equipo y varias empresas', en: 'Team and several companies' } as L, d: { es: 'Varias empresas en una cuenta e invitas a tu equipo como dueños o editores.', en: 'Several companies in one account, and you invite your team as owners or editors.' } as L },
-  ] as { glyph: 'layers' | 'sparkle' | 'calendar' | 'users' | 'palette' | 'briefcase'; t: L; d: L }[],
+  ] as { glyph: 'browser' | 'sparkle' | 'calendar' | 'users' | 'palette' | 'briefcase'; t: L; d: L }[],
 }
 
 export const SHOW_TESTIMONIALS = false // keep false until José fills in real quotes below
@@ -106,24 +124,24 @@ export const testimonials = {
 }
 
 export type Feature = { t: L; soon?: boolean }
-export type Plan = { id: string; name: string; priceUsd: number; period: 'month'; tagline: L; features: Feature[]; dev?: L; cta: L; highlighted: boolean }
+export type Plan = { id: string; name: L; priceUsd: number; period: 'month'; tagline: L; features: Feature[]; dev?: L; cta: L; highlighted: boolean }
 const F = (es: string, en: string, soon?: boolean): Feature => ({ t: { es, en }, soon })
 const API: L = { es: 'Para desarrolladores y agencias: API y conector MCP', en: 'For developers and agencies: API and MCP connector' }
 // Provisional prices approved by José on 2026-12-12 (source: marketing/facts/offers.md). Change them here only.
 // `soon` marks paid features not built yet (no scheduler or report export in the back end): they show a "Pronto" badge.
 export const plans: Plan[] = [
-  { id: 'free', name: 'Gratis', priceUsd: 0, period: 'month', highlighted: false, tagline: { es: 'Para empezar a ordenar lo básico', en: 'To start sorting out the basics' },
+  { id: 'free', name: { es: 'Gratis', en: 'Free' }, priceUsd: 0, period: 'month', highlighted: false, tagline: { es: 'Para empezar a ordenar lo básico', en: 'To start sorting out the basics' },
     features: [F('1 empresa, solo tú', '1 company, just you'), F('Revisión del sitio', 'Website check'), F('Guía completa', 'Full guide'), F('Ficha para tu desarrollador', 'Brief for your developer'), F('Prompts listos para copiar en tu propio asistente de IA', 'Prompts ready to copy into your own AI assistant')],
     cta: { es: 'Empezar gratis', en: 'Start free' } },
-  { id: 'esencial', name: 'Esencial', priceUsd: 6, period: 'month', highlighted: false, tagline: { es: 'Para no perder el hilo', en: 'To keep on track' },
+  { id: 'esencial', name: { es: 'Esencial', en: 'Essential' }, priceUsd: 6, period: 'month', highlighted: false, tagline: { es: 'Para no perder el hilo', en: 'To keep on track' },
     features: [F('1 empresa, tú y 1 persona más', '1 company, you and 1 more person'), F('Todo lo de Gratis', 'Everything in Free'), F('Hazlo con IA', 'Do it with AI'), F('Plan y borradores con IA', 'AI plan and drafts'), F('Revisión mensual y alertas', 'Monthly check and alerts', true)],
-    dev: API, cta: { es: 'Elegir Esencial', en: 'Choose Esencial' } },
-  { id: 'pro', name: 'Pro', priceUsd: 15, period: 'month', highlighted: true, tagline: { es: 'Para un negocio con equipo', en: 'For a business with a team' },
-    features: [F('Hasta 3 empresas, equipo de hasta 6', 'Up to 3 companies, team of up to 6'), F('Todo lo de Esencial', 'Everything in Esencial'), F('Más uso de IA', 'More AI usage'), F('Prioridad en ayuda', 'Priority help', true)],
+    dev: API, cta: { es: 'Elegir Esencial', en: 'Choose Essential' } },
+  { id: 'pro', name: { es: 'Pro', en: 'Pro' }, priceUsd: 15, period: 'month', highlighted: true, tagline: { es: 'Para un negocio con equipo', en: 'For a business with a team' },
+    features: [F('Hasta 3 empresas, equipo de hasta 6', 'Up to 3 companies, team of up to 6'), F('Todo lo de Esencial', 'Everything in Essential'), F('Más uso de IA', 'More AI usage'), F('Prioridad en ayuda', 'Priority help', true)],
     dev: API, cta: { es: 'Elegir Pro', en: 'Choose Pro' } },
-  { id: 'agencia', name: 'Agencia', priceUsd: 40, period: 'month', highlighted: false, tagline: { es: 'Para quien lleva varios clientes', en: 'For those who manage several clients' },
+  { id: 'agencia', name: { es: 'Agencia', en: 'Agency' }, priceUsd: 40, period: 'month', highlighted: false, tagline: { es: 'Para quien lleva varios clientes', en: 'For those who manage several clients' },
     features: [F('Hasta 10 empresas de clientes, equipo sin límite', 'Up to 10 client companies, unlimited team'), F('Todo lo de Pro', 'Everything in Pro'), F('Reportes con tu marca', 'Reports with your brand', true)],
-    dev: API, cta: { es: 'Elegir Agencia', en: 'Choose Agencia' } },
+    dev: API, cta: { es: 'Elegir Agencia', en: 'Choose Agency' } },
 ]
 export const pricing = {
   title: { es: 'Precios', en: 'Pricing' } as L,
@@ -134,20 +152,21 @@ export const faq = {
   title: { es: 'Preguntas frecuentes', en: 'Frequently asked questions' } as L,
   items: [
     { q: { es: '¿Necesito saber de tecnología?', en: 'Do I need technical knowledge?' } as L, a: { es: 'No. Cada tarea dice si la haces tú o un desarrollador, y cuánto toma. Para las técnicas, un botón copia una ficha lista para pasársela a quien te ayude.', en: 'No. Each task says whether you or a developer should do it, and how long it takes. For technical ones, a button copies a ready brief to hand to whoever helps you.' } as L },
+    { q: { es: '¿Necesito tener página web?', en: 'Do I need a website?' } as L, a: { es: 'No. Muchas tareas no la necesitan: tu ficha en Google, WhatsApp Business y tus redes. Si más adelante quieres una, la guía te dice qué debe tener.', en: 'No. Many tasks do not need one: your Google listing, WhatsApp Business and your social profiles. If you want one later, the guide tells you what it should have.' } as L },
     { q: { es: '¿Qué hace la IA con mis datos?', en: 'What does the AI do with my data?' } as L, a: { es: 'Se usan solo para armar tu plan. Tus archivos se quedan en tu cuenta.', en: 'They are used only to build your plan. Your files stay in your account.' } as L },
     { q: { es: '¿Puedo usar IA para hacer las tareas?', en: 'Can I use AI to do the tasks?' } as L, a: { es: 'Sí. Todos los planes traen prompts listos para copiar en tu propio asistente de IA. En los planes pagos, "Hazlo con IA" la usa por ti.', en: 'Yes. Every plan has prompts ready to copy into your own AI assistant. On paid plans, "Do it with AI" uses it for you.' } as L },
     { q: { es: '¿Puedo cancelar?', en: 'Can I cancel?' } as L, a: { es: 'Sí. Hoy puedes empezar gratis y, cuando estén los planes pagos, podrás cancelar cuando quieras.', en: 'Yes. Today you can start free and, once paid plans are available, you will be able to cancel any time.' } as L },
     { q: { es: '¿Es solo para Panamá?', en: 'Is it only for Panama?' } as L, a: { es: 'Se hizo en Panamá, pero sirve para cualquier negocio que trabaje en español.', en: 'It was built in Panama, but it works for any business that operates in Spanish.' } as L },
-    { q: { es: '¿Cuánto me cuesta la IA?', en: 'How much does the AI cost me?' } as L, a: { es: 'El uso de IA tiene un tope por cuenta, así que no hay cobros sorpresa.', en: 'AI usage has a cap per account, so there are no surprise charges.' } as L },
+    { q: { es: '¿Cuánto me cuesta la IA?', en: 'How much does the AI cost me?' } as L, a: { es: 'En Gratis no usamos IA de nuestro lado: copias los prompts en tu propio asistente. En los planes pagos la IA está incluida, con un tope por cuenta para que no haya sorpresas.', en: 'On Free we do not run AI on our side: you copy the prompts into your own assistant. On paid plans AI is included, with a cap per account so there are no surprises.' } as L },
   ],
 }
 
 export const final = {
   h: { es: 'Empieza hoy, sin costo', en: 'Start today, at no cost' } as L,
-  p: { es: 'Pon tu sitio web y en unos minutos tienes tu primer plan.', en: 'Enter your website and in a few minutes you have your first plan.' } as L,
+  p: { es: 'Responde unas preguntas sobre tu negocio y recibe tu primer plan. No necesitas tener página web.', en: 'Answer a few questions about your business and get your first plan. You do not need a website.' } as L,
 }
 
-export const footer = { company: 'Data-Shuffle', tag: { es: 'Una cooperativa de profesionales en Panamá.', en: 'A cooperative of professionals in Panama.' } as L }
+export const footer = { company: 'Data-Shuffle' }
 
 export const legal = {
   terms: { es: 'Términos de uso', en: 'Terms of use' } as L,

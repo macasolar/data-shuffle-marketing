@@ -660,6 +660,27 @@ test('logged-out "/" shows the landing with prices and no testimonials', async (
   expect(screen.queryByRole('button', { name: 'Ingresar' })).not.toBeInTheDocument()
 })
 
+test('the landing in English names every plan in English', async () => {
+  localStorage.setItem('dsm.lang', 'en')
+  mockApi({})
+  renderAt('/')
+  for (const name of ['Free', 'Essential', 'Pro', 'Agency']) expect(await screen.findByRole('heading', { name, level: 3 })).toBeInTheDocument()
+  expect(screen.queryByText('Agencia')).not.toBeInTheDocument()
+  localStorage.removeItem('dsm.lang')
+})
+
+test('in English, a server error shows the English text for its code', async () => {
+  localStorage.setItem('dsm.lang', 'en')
+  mockApi({ 'POST /auth/login': undefined })
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'invalid_credentials', message: 'Correo o contraseña incorrectos' } }), { status: 401 })))
+  renderAt('/login')
+  fireEvent.change(await screen.findByLabelText(/Email/), { target: { value: 'a@b.co' } })
+  fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'whatever123' } })
+  fireEvent.submit(screen.getByLabelText(/Password/).closest('form')!)
+  expect(await screen.findByText('Wrong email or password.')).toBeInTheDocument()
+  localStorage.removeItem('dsm.lang')
+})
+
 test('logged-in "/" does not show the landing', async () => {
   setToken('tok')
   mockApi({ 'GET /me': meAs('platform_admin'), ...home() })

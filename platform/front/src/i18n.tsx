@@ -6,6 +6,8 @@ export type Lang = 'es' | 'en'
 
 const es = {
   locale: 'es-PA',
+  // English texts for the server's error codes; Spanish keeps the server's own, more specific message.
+  apiErrors: {} as Record<string, string>,
   common: {
     loading: 'Cargando...',
     unexpectedError: 'Error inesperado',
@@ -504,6 +506,9 @@ Lo que NO se debe decir o prometer:
   },
   plan: {
     title: 'Tu plan',
+    // By plan id; the server's name is the fallback for a plan added later.
+    names: { free: 'Gratis', esencial: 'Esencial', pro: 'Pro', agencia: 'Agencia', admin: 'Administración' } as Record<string, string>,
+    statuses: { active: 'activo', trialing: 'de prueba', past_due: 'pago atrasado', canceled: 'cancelado' } as Record<string, string>,
     free: 'Gratis',
     perMonth: (n: number) => `$${n}/mes`,
     status: 'Estado',
@@ -716,6 +721,21 @@ export type Dict = typeof es
 
 const en: Dict = {
   locale: 'en-US',
+  apiErrors: {
+    plan_limit: 'Your plan does not include this. Change your plan to use it (or use the copy-paste prompt for your own AI).',
+    quota_exceeded: 'You reached your plan\'s daily request limit. Try again tomorrow or change your plan.',
+    rate_limited: 'Too many attempts. Wait a minute and try again.',
+    signup_closed: 'There are no places for new accounts right now. Try again later.',
+    invalid_credentials: 'Wrong email or password.',
+    unauthorized: 'Your session expired or the key is not valid. Sign in again.',
+    forbidden: 'You are not allowed to do this.',
+    not_found: 'Not found. It may have been deleted.',
+    conflict: 'That already exists.',
+    last_owner: 'A company needs at least one owner. Add another owner first.',
+    too_many_keys: 'You have too many active keys. Revoke one to create another.',
+    invite_expired: 'This invitation expired or was already used. Ask for a new one.',
+    bad_request: 'Some data is missing or not valid. Check the form.',
+  },
   common: {
     loading: 'Loading...',
     unexpectedError: 'Unexpected error',
@@ -1182,6 +1202,8 @@ What must NOT be said or promised:
   },
   plan: {
     title: 'Your plan',
+    names: { free: 'Free', esencial: 'Essential', pro: 'Pro', agencia: 'Agency', admin: 'Admin' },
+    statuses: { active: 'active', trialing: 'trial', past_due: 'payment overdue', canceled: 'cancelled' },
     free: 'Free',
     perMonth: (n: number) => `$${n}/month`,
     status: 'Status',
@@ -1240,7 +1262,7 @@ What must NOT be said or promised:
   keys: {
     title: 'API and MCP',
     help: 'Connect your tools and AI assistants to your data. Keys have the same reach as your account, limited to what you choose.',
-    upsell: 'Available from Esencial.',
+    upsell: 'Available from Essential.',
     empty: 'You have no keys yet.',
     head: ['Name', 'Key', 'Permissions', 'Companies', 'Last used', 'Created', ''],
     read: 'Read',

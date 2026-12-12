@@ -53,9 +53,9 @@ export function PlanCard({ open, setOpen }: { open: boolean; setOpen: (v: boolea
       ) : p ? (
         <>
           <p className="flex flex-wrap items-center gap-2">
-            <span className="text-lg font-semibold">{p.planName}</span>
+            <span className="text-lg font-semibold">{t.plan.names[p.planId] ?? p.planName}</span>
             <span className="text-muted">{p.priceUsd === 0 ? t.plan.free : t.plan.perMonth(p.priceUsd)}</span>
-            {p.status !== 'active' && <Status value="medium" label={`${t.plan.status}: ${p.status}`} />}
+            {p.status !== 'active' && <Status value="medium" label={`${t.plan.status}: ${t.plan.statuses[p.status] ?? p.status}`} />}
             {p.unlimited && <Status value="succeeded" label={t.plan.unlimited} />}
           </p>
           <dl className="divide-y divide-line/60">
@@ -73,7 +73,7 @@ export function PlanCard({ open, setOpen }: { open: boolean; setOpen: (v: boolea
           <ul className="grid gap-2 sm:grid-cols-2">
             {(plans.data ?? []).map((x) => (
               <li key={x.id} className={`rounded-md border p-3 text-sm ${x.id === p?.planId ? 'border-accent' : 'border-line'}`}>
-                <p className="font-medium">{x.name} <span className="font-normal text-muted">{x.priceUsd === 0 ? t.plan.free : t.plan.perMonth(x.priceUsd)}</span></p>
+                <p className="font-medium">{t.plan.names[x.id] ?? x.name} <span className="font-normal text-muted">{x.priceUsd === 0 ? t.plan.free : t.plan.perMonth(x.priceUsd)}</span></p>
                 <p className="text-muted">
                   {t.plan.companies}: {cap(x.limits.maxCompanies)} · {t.plan.people}: {cap(x.limits.maxPeople)} · {t.plan.apiMcp}: {x.limits.api ? t.plan.yes : t.plan.no}
                 </p>
