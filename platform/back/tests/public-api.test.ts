@@ -114,6 +114,16 @@ describe("GET /api/v1", () => {
     expect(Object.keys(doc.json().paths)).toContain("/api/v1/companies");
     expect(Object.keys(doc.json().paths).some((p) => p.includes("/api/mcp") || p.includes("/auth"))).toBe(false);
   });
+
+  test("the docs page links its assets under /api, with or without the trailing slash", async () => {
+    for (const url of ["/api/v1/docs", "/api/v1/docs/"]) {
+      const page = await app.inject({ method: "GET", url });
+      expect(page.statusCode, url).toBe(200);
+      const assets = [...page.body.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => new URL(m[1]!, `http://x${url}`).pathname);
+      expect(assets.length).toBeGreaterThan(0);
+      for (const a of assets) expect((await app.inject({ method: "GET", url: a })).statusCode, a).toBe(200);
+    }
+  });
 });
 
 describe("POST /api/mcp", () => {

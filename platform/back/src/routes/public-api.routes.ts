@@ -26,7 +26,8 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) 
     },
     transform: jsonSchemaTransform,
   });
-  await app.register(swaggerUi, { routePrefix: "/v1/docs", uiConfig: { url: "/api/v1/openapi.json" }, staticCSP: true });
+  // indexPrefix: this plugin sits under the /api prefix, and the page links its assets by absolute path.
+  await app.register(swaggerUi, { routePrefix: "/v1/docs", indexPrefix: "/api", uiConfig: { url: "/api/v1/openapi.json" }, staticCSP: true });
   app.get("/v1/openapi.json", { schema: { hide: true } }, async () => app.swagger());
 
   // Everything below needs a key; the docs above do not.
