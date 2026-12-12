@@ -5,7 +5,7 @@ export type Lang = 'es' | 'en'
 export type L = Record<Lang, string>
 export type LL = Record<Lang, string[]>
 
-export const href = { signup: `${APP_BASE}/registro`, login: `${APP_BASE}/login` }
+export const href = { signup: `${APP_BASE}/registro`, login: `${APP_BASE}/login`, panel: `${APP_BASE}/presencia` }
 
 export const nav: { id: string; label: L }[] = [
   { id: 'como', label: { es: 'Cómo funciona', en: 'How it works' } },
@@ -17,6 +17,7 @@ export const nav: { id: string; label: L }[] = [
 export const ui = {
   title: { es: 'Data-Shuffle | Tu presencia en línea, paso a paso', en: 'Data-Shuffle | Your online presence, step by step' } as L,
   login: { es: 'Entrar', en: 'Sign in' } as L,
+  panel: { es: 'Ir a mi panel', en: 'Go to my dashboard' } as L,
   cta: { es: 'Empezar gratis', en: 'Start free' } as L,
   see: { es: 'Ver cómo funciona', en: 'See how it works' } as L,
   menu: { es: 'Secciones', en: 'Sections' } as L,

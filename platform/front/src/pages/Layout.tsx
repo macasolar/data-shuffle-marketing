@@ -147,6 +147,12 @@ function Sidebar(p: { area: Area; admin: boolean; role: Current['me']['user']['r
           <NavLink to="/presencia/cuenta" className={({ isActive }) => link(isActive)}>
             {t.nav.account}
           </NavLink>
+          <NavLink to="/presencia/api" className={({ isActive }) => link(isActive)}>
+            {t.keys.title}
+          </NavLink>
+          <NavLink to="/inicio" className={({ isActive }) => link(isActive)}>
+            {t.layout.landing}
+          </NavLink>
           <div className="flex items-center gap-2">
             <LangSwitch />
             <Button variant="secondary" onClick={p.onLogout}>

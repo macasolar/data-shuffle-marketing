@@ -25,6 +25,7 @@ const Account = lazy(() => import('./pages/Account.tsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 const CompanySettings = lazy(() => import('./pages/CompanySettings.tsx'))
 const PresenceProfile = lazy(() => import('./pages/PresenceProfile.tsx'))
+const ApiPage = lazy(() => import('./pages/AccountPlan.tsx'))
 
 // "/" is the public landing for visitors without a token; with a token it is the app as before.
 function Root() {
@@ -39,6 +40,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Signup />} />
+        <Route path="/inicio" element={<Landing />} />
         <Route path="/terminos" element={<Legal kind="terms" />} />
         <Route path="/privacidad" element={<Legal kind="privacy" />} />
         <Route path="/invitacion/:token" element={<Suspense><Invite /></Suspense>} />
@@ -53,6 +55,7 @@ export default function App() {
           <Route path="presencia/plan" element={<Suspense><Presence /></Suspense>} />
           <Route path="presencia/empresa" element={<Suspense><CompanySettings /></Suspense>} />
           <Route path="presencia/kit" element={<Suspense><MediaKit /></Suspense>} />
+          <Route path="presencia/api" element={<Suspense><ApiPage /></Suspense>} />
           <Route path="presencia/cuenta" element={<Suspense><Account /></Suspense>} />
           <Route path="presencia/perfil" element={<Suspense><PresenceProfile /></Suspense>} />
           <Route path="presencia/:group" element={<Suspense><Presence /></Suspense>} />

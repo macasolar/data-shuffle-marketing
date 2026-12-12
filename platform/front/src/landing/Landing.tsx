@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { getToken } from '../api/client.ts'
 import { Glyph } from '../checklist/icons.tsx'
 import { useT } from '../i18n.tsx'
 import { LangSwitch } from '../ui.tsx'
@@ -47,6 +48,9 @@ function PlanMock({ lang }: { lang: c.Lang }) {
 
 export default function Landing() {
   const { lang } = useT()
+  // Signed in: the sign-up buttons lead to the dashboard instead.
+  const signedIn = !!getToken()
+  const start = signedIn ? c.href.panel : c.href.signup
   useEffect(() => {
     const prev = document.title
     document.title = c.ui.title[lang]
@@ -64,8 +68,8 @@ export default function Landing() {
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <LangSwitch />
-            <a href={c.href.login} className="hidden text-sm text-muted hover:text-ink sm:inline">{c.ui.login[lang]}</a>
-            <a href={c.href.signup} className={primary}>{c.ui.cta[lang]}</a>
+            {!signedIn && <a href={c.href.login} className="hidden text-sm text-muted hover:text-ink sm:inline">{c.ui.login[lang]}</a>}
+            <a href={start} className={primary}>{(signedIn ? c.ui.panel : c.ui.cta)[lang]}</a>
           </div>
         </div>
       </header>
@@ -76,7 +80,7 @@ export default function Landing() {
             <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{c.hero.h1[lang]}</h1>
             <p className="mt-5 max-w-lg text-lg text-muted">{c.hero.sub[lang]}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href={c.href.signup} className={primary}>{c.ui.cta[lang]}</a>
+              <a href={start} className={primary}>{c.ui.cta[lang]}</a>
               <a href="#como" className={secondary}>{c.ui.see[lang]}</a>
             </div>
           </div>
@@ -174,7 +178,7 @@ export default function Landing() {
                   <ul className="mt-4 flex-1 space-y-2 text-sm">
                     {p.features[lang].map((f) => <li key={f} className="flex gap-2"><span aria-hidden className="text-accent">+</span>{f}</li>)}
                   </ul>
-                  <a href={c.href.signup} className={`mt-6 ${p.highlighted ? primary : secondary}`}>{p.cta[lang]}</a>
+                  <a href={start} className={`mt-6 ${p.highlighted ? primary : secondary}`}>{p.cta[lang]}</a>
                 </div>
               ))}
             </div>
@@ -200,7 +204,7 @@ export default function Landing() {
           <div className={`${wrap} rounded-2xl border border-line bg-surface px-6 py-14 text-center`}>
             <h2 className="text-3xl font-semibold sm:text-4xl">{c.final.h[lang]}</h2>
             <p className="mx-auto mt-3 max-w-md text-muted">{c.final.p[lang]}</p>
-            <a href={c.href.signup} className={`${primary} mt-8`}>{c.ui.cta[lang]}</a>
+            <a href={start} className={`${primary} mt-8`}>{c.ui.cta[lang]}</a>
           </div>
         </section>
       </main>
@@ -209,8 +213,8 @@ export default function Landing() {
         <div className={`${wrap} flex flex-wrap items-center gap-x-6 gap-y-3`}>
           <span className="flex items-center gap-2 text-ink"><img src="/logo.svg" alt="" className="h-6 w-6" />Data-Shuffle</span>
           <span>© {year} {c.footer.company}. {c.footer.tag[lang]}</span>
-          <a href={c.href.login} className="hover:text-ink">{c.ui.login[lang]}</a>
-          <a href={c.href.signup} className="hover:text-ink">{c.ui.cta[lang]}</a>
+          {!signedIn && <a href={c.href.login} className="hover:text-ink">{c.ui.login[lang]}</a>}
+          <a href={start} className="hover:text-ink">{c.ui.cta[lang]}</a>
           <a href="/terminos" className="hover:text-ink">{c.legal.terms[lang]}</a>
           <a href="/privacidad" className="hover:text-ink">{c.legal.privacy[lang]}</a>
           <span className="ml-auto font-mono text-xs">v{import.meta.env.VITE_APP_VERSION}</span>

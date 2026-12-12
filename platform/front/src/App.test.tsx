@@ -664,6 +664,23 @@ test('logged-in "/" does not show the landing', async () => {
   expect(screen.queryByText('$40')).not.toBeInTheDocument()
 })
 
+test('logged-in /inicio shows the landing with a link to the dashboard', async () => {
+  setToken('tok')
+  mockApi({})
+  renderAt('/inicio')
+  expect(await screen.findByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/presencia')
+  expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()
+})
+
+test('signing out lands on the landing page', async () => {
+  setToken('tok')
+  mockApi({ 'GET /me': meAs('platform_admin'), ...home() })
+  renderAt('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'Salir' }))
+  expect(await screen.findByText('$40')).toBeInTheDocument()
+  expect(getToken()).toBeNull()
+})
+
 test('login links to sign-up, and sign-up posts and lands on /presencia', async () => {
   const spy = mockApi({
     'POST /auth/signup': { token: 'tok', user: meAs('member').user },
@@ -718,17 +735,17 @@ test('API keys: list, create shows the secret once, revoke asks first', async ()
     'POST /api-keys': { key: keyItem({ id: 'k2', name: 'Nueva' }), secret: 'dsk_SECRET123' },
     'DELETE /api-keys/k1': undefined,
   })
-  renderAt('/presencia/cuenta')
+  renderAt('/presencia/api')
   expect(await screen.findByText('Mi script')).toBeInTheDocument()
   expect(screen.getByText('dsk_ab12...')).toBeInTheDocument()
   expect(screen.getByText(`${location.origin}/api/mcp`)).toBeInTheDocument()
+  expect(screen.getByText('Cómo conectarte')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Nombre de la clave'), { target: { value: 'Nueva' } })
-  fireEvent.click(screen.getByLabelText('Lectura y escritura'))
   fireEvent.click(screen.getByRole('button', { name: 'Crear clave' }))
   expect(await screen.findByText('dsk_SECRET123')).toBeInTheDocument()
   expect(screen.getByText('Cópiala ahora: no la volverás a ver.')).toBeInTheDocument()
   const post = spy.mock.calls.find((c) => String(c[0]) === '/api/api-keys' && c[1]?.method === 'POST')!
-  expect(JSON.parse(String(post[1]!.body))).toEqual({ name: 'Nueva', scopes: ['read', 'write'] })
+  expect(JSON.parse(String(post[1]!.body))).toEqual({ name: 'Nueva', scopes: ['read'] })
   fireEvent.click(screen.getByRole('button', { name: 'Listo, ya la copié' }))
   expect(screen.queryByText('dsk_SECRET123')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Revocar Mi script' }))
@@ -737,14 +754,29 @@ test('API keys: list, create shows the secret once, revoke asks first', async ()
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/api-keys/k1', expect.objectContaining({ method: 'DELETE' })))
 })
 
+test('API keys: a key for chosen companies only, at least one required', async () => {
+  setToken('t')
+  const spy = accountApi({ 'POST /api-keys': { key: keyItem({ id: 'k2', companyIds: ['t1'] }), secret: 'dsk_X' } })
+  renderAt('/presencia/api')
+  fireEvent.change(await screen.findByLabelText('Nombre de la clave'), { target: { value: 'Solo Acme' } })
+  fireEvent.click(screen.getByLabelText('Solo las que elija'))
+  fireEvent.click(screen.getByRole('button', { name: 'Crear clave' }))
+  expect(await screen.findByText('Elige al menos una empresa.')).toBeInTheDocument()
+  expect(spy.mock.calls.some((c) => c[1]?.method === 'POST')).toBe(false)
+  fireEvent.click(await screen.findByLabelText('Acme'))
+  fireEvent.click(screen.getByRole('button', { name: 'Crear clave' }))
+  expect(await screen.findByText('dsk_X')).toBeInTheDocument()
+  const post = spy.mock.calls.find((c) => c[1]?.method === 'POST')!
+  expect(JSON.parse(String(post[1]!.body))).toEqual({ name: 'Solo Acme', scopes: ['read'], companyIds: ['t1'] })
+})
+
 test('the free plan sees the upsell and no key form', async () => {
   setToken('t')
   accountApi({ 'GET /me/plan': myPlan(PLANS[0]) })
-  renderAt('/presencia/cuenta')
+  renderAt('/presencia/api')
   expect(await screen.findByText('Disponible desde Esencial.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Crear clave' })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Ver planes' }))
-  expect(await screen.findByText('Tu plan actual')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/presencia/cuenta')
 })
 
 test('the platform admin changes a member plan', async () => {

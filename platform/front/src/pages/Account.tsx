@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { api } from '../api/client.ts'
 import { useCurrent, useLogout } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
-import { ApiAccess, PlanCard } from './AccountPlan.tsx'
+import { PlanCard } from './AccountPlan.tsx'
 import { Button, Card, ErrorText, LangSwitch, Loading, Page } from '../ui.tsx'
 
 export default function Account() {
@@ -36,9 +36,6 @@ export default function Account() {
           ))}
         </ul>
       )}
-      <div className="mt-6">
-        <ApiAccess onSeePlans={() => setPlanOpen(true)} />
-      </div>
     </Page>
   )
 }

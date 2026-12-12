@@ -24,7 +24,7 @@ export function useLogout() {
     setToken(null)
     localStorage.removeItem(TENANT_KEY)
     qc.clear()
-    navigate('/login')
+    navigate('/')
   }
 }
 

@@ -1,11 +1,12 @@
-// "Tu plan" and "API y MCP" on Mi cuenta. Billing is a placeholder: no checkout, the plan changes by contact.
+// "Tu plan" on Mi cuenta and the "API y MCP" page. Billing is a placeholder: no checkout, the plan changes by contact.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api/client.ts'
-import type { ApiKey, ApiKeyScope, MyPlan } from '../api/types.ts'
+import type { ApiKey, MyPlan } from '../api/types.ts'
 import { fmtDate, fmtUsd, formValues } from '../format.ts'
 import { useT } from '../i18n.tsx'
-import { Button, Card, ErrorText, Field, Loading, Status, Table } from '../ui.tsx'
+import { Button, Card, ErrorText, Field, Loading, Page, Status, Table } from '../ui.tsx'
 
 const usePlan = () => useQuery({ queryKey: ['my-plan'], queryFn: api.myPlan })
 
@@ -88,25 +89,37 @@ export function PlanCard({ open, setOpen }: { open: boolean; setOpen: (v: boolea
   )
 }
 
-export function ApiAccess({ onSeePlans }: { onSeePlans: () => void }) {
+/** The "API y MCP" page: keys, and how to connect them. */
+export default function ApiPage() {
   const { t } = useT()
   const plan = usePlan()
   const p: MyPlan | undefined = plan.data
   return (
-    <section>
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted">{t.keys.title}</h2>
+    <Page title={t.keys.title}>
       <ErrorText error={plan.error} />
       {plan.isPending ? (
         <Loading />
       ) : p && !p.limits.api ? (
         <Card className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-sm">{t.keys.upsell}</p>
-          <Button variant="secondary" onClick={onSeePlans}>{t.plan.seePlans}</Button>
+          <Link to="/presencia/cuenta" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
         </Card>
       ) : p ? (
         <Keys />
       ) : null}
-    </section>
+    </Page>
+  )
+}
+
+function Snippet({ title, text }: { title: string; text: string }) {
+  return (
+    <div>
+      <p className="mb-1 font-medium">{title}</p>
+      <div className="flex flex-wrap items-start gap-2">
+        <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1 font-mono text-xs">{text}</pre>
+        <Copy text={text} />
+      </div>
+    </div>
   )
 }
 
@@ -117,6 +130,8 @@ function Keys() {
   const companies = useQuery({ queryKey: ['companies'], queryFn: api.companies })
   const [secret, setSecret] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<string | null>(null)
+  const [some, setSome] = useState(false)
+  const [pickError, setPickError] = useState(false)
   const refresh = () => qc.invalidateQueries({ queryKey: ['api-keys'] })
   const create = useMutation({ mutationFn: api.createApiKey, onSuccess: (r) => { setSecret(r.secret); void refresh() } })
   const revoke = useMutation({ mutationFn: api.revokeApiKey, onSuccess: () => { setConfirm(null); void refresh() } })
@@ -124,8 +139,11 @@ function Keys() {
   const origin = location.origin
   const apiBase = `${origin}/api/v1`
   const mcp = `${origin}/api/mcp`
-  const cc = `claude mcp add --transport http data-shuffle ${mcp} --header "Authorization: Bearer ${t.keys.yourKey}"`
-  const scopeText = (s: ApiKeyScope[]) => (s.includes('write') ? t.keys.readWrite : t.keys.read)
+  const key = t.keys.yourKey
+  const cc = `claude mcp add --transport http data-shuffle ${mcp} --header "Authorization: Bearer ${key}"`
+  const desktop = JSON.stringify({ mcpServers: { 'data-shuffle': { command: 'npx', args: ['-y', 'mcp-remote', mcp, '--header', 'Authorization:${AUTH}'], env: { AUTH: `Bearer ${key}` } } } }, null, 2)
+  const generic = JSON.stringify({ mcpServers: { 'data-shuffle': { url: mcp, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)
+  const curl = `curl -H "Authorization: Bearer ${key}" ${apiBase}/companies`
   const companiesText = (k: ApiKey) => (k.companyIds === null ? t.keys.all : k.companyIds.map((id) => names.get(id) ?? id).join(', '))
   return (
     <div className="space-y-4">
@@ -153,7 +171,7 @@ function Keys() {
               <tr key={k.id}>
                 <td>{k.name}</td>
                 <td className="font-mono">{k.prefix}...</td>
-                <td>{scopeText(k.scopes)}</td>
+                <td>{k.scopes.includes('write') ? t.keys.readWrite : t.keys.read}</td>
                 <td>{companiesText(k)}</td>
                 <td>{k.lastUsedAt ? fmtDate(k.lastUsedAt) : t.keys.never}</td>
                 <td>{fmtDate(k.createdAt)}</td>
@@ -183,26 +201,30 @@ function Keys() {
             const form = e.currentTarget
             const v = formValues(form)
             const companyIds = new FormData(form).getAll('company').map(String)
+            setPickError(some && companyIds.length === 0)
+            if (some && companyIds.length === 0) return
+            // Write tools are not built yet, so every key is read-only for now.
             create.mutate(
-              { name: v.name!, scopes: v.scope === 'write' ? ['read', 'write'] : ['read'], ...(companyIds.length > 0 && { companyIds }) },
-              { onSuccess: () => form.reset() },
+              { name: v.name!, scopes: ['read'], ...(some && { companyIds }) },
+              { onSuccess: () => { form.reset(); setSome(false) } },
             )
           }}
         >
           <Field label={t.keys.name} name="name" required maxLength={80} autoComplete="off" />
-          <fieldset className="text-sm">
-            <legend className="text-muted">{t.keys.scope}</legend>
-            <label className="mr-4 inline-flex items-center gap-2"><input type="radio" name="scope" value="read" defaultChecked />{t.keys.read}</label>
-            <label className="inline-flex items-center gap-2"><input type="radio" name="scope" value="write" />{t.keys.readWrite}</label>
+          <fieldset className="space-y-1 text-sm">
+            <legend className="text-muted">{t.keys.companies}</legend>
+            <label className="flex items-center gap-2"><input type="radio" name="reach" checked={!some} onChange={() => setSome(false)} />{t.keys.allCompanies}</label>
+            <label className="flex items-center gap-2"><input type="radio" name="reach" checked={some} onChange={() => setSome(true)} />{t.keys.someCompanies}</label>
+            {some && (
+              <div className="ml-6 flex flex-wrap gap-x-4 gap-y-1">
+                {(companies.data ?? []).map((c) => (
+                  <label key={c.id} className="inline-flex items-center gap-2"><input type="checkbox" name="company" value={c.id} />{c.name}</label>
+                ))}
+              </div>
+            )}
           </fieldset>
-          {(companies.data ?? []).length > 0 && (
-            <fieldset className="text-sm">
-              <legend className="text-muted">{t.keys.companies}</legend>
-              {companies.data!.map((c) => (
-                <label key={c.id} className="mr-4 inline-flex items-center gap-2"><input type="checkbox" name="company" value={c.id} />{c.name}</label>
-              ))}
-            </fieldset>
-          )}
+          <p className="text-xs text-muted">{t.keys.readOnly}</p>
+          <ErrorText error={pickError && new Error(t.keys.pickOne)} />
           <ErrorText error={create.error} />
           <Button type="submit" disabled={create.isPending}>{t.keys.create}</Button>
         </form>
@@ -220,13 +242,19 @@ function Keys() {
           <code className="min-w-0 flex-1 break-all font-mono">{mcp}</code>
           <Copy text={mcp} />
         </div>
-        <div>
-          <p className="mb-1 text-muted">{t.keys.claudeCode}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="min-w-0 flex-1 break-all rounded bg-bg px-2 py-1 font-mono text-xs">{cc}</code>
-            <Copy text={cc} />
-          </div>
-        </div>
+      </Card>
+      <Card className="space-y-4 text-sm">
+        <h3 className="font-medium">{t.keys.howTitle}</h3>
+        <ol className="list-decimal space-y-1 pl-5">
+          {t.keys.howSteps.map((s) => <li key={s}>{s}</li>)}
+        </ol>
+        <Snippet title={t.keys.claudeCode} text={cc} />
+        <p className="text-muted">{t.keys.desktopHelp}</p>
+        <Snippet title={t.keys.desktop} text={desktop} />
+        <Snippet title={t.keys.generic} text={generic} />
+        <Snippet title={t.keys.curl} text={curl} />
+        <p className="text-muted">{t.keys.tools}</p>
+        <p className="text-muted">{t.keys.webNote}</p>
       </Card>
     </div>
   )
