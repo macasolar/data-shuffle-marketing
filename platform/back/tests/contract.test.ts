@@ -239,6 +239,11 @@ const leadRow: Row<typeof schema.leads> = { id: "l1", tenantId: TENANT_A, ref: "
 const piece = { artifactId: "a1", ref: "K7M2QX", jobId: JOB, network: "linkedin", workflowId: "social", workflowVersion: 1 };
 const proposalRow: Row<typeof schema.kbProposals> = { id: "k1", tenantId: TENANT_A, jobId: null, source: "facts/company.md#x", content: "c", reason: null, status: "proposed", kbEntryId: null, decidedBy: null, kind: null, confirmedAt: null, createdAt: at };
 
+const limitsOf = (maxCompanies: number | null, maxPeople: number | null, api: boolean) => ({ maxCompanies, maxPeople, api, mcp: api, apiDailyRequests: api ? 1000 : 0 });
+// The row entitlementsOf reads: the plan joined with the user's subscription (status null = no subscription).
+const freePlan = { id: "free", name: "Gratis", priceUsd: 0, limits: limitsOf(1, 1, false), status: null, periodEnd: null };
+const proPlan = { id: "pro", name: "Pro", priceUsd: 15, limits: limitsOf(3, 6, true), status: "active", periodEnd: null };
+
 // ---------- The routes ----------
 
 let app: FastifyInstance;
@@ -318,7 +323,7 @@ describe("contract: back responses match the portal's types", () => {
     const me = Me.parse(await get("/api/me", [[memberRow], [tenantRow], [connRow], [company]], member));
     expect(me.companies).toEqual([company]);
 
-    results.push(tenantRow as unknown as unknown[]); // the transaction resolves to the new tenant
+    results.push([freePlan], [{ n: 0 }], tenantRow as unknown as unknown[]); // plan, owned companies, then the transaction resolves to the new tenant
     const created = await app.inject({ method: "POST", url: "/api/companies", payload: { name: "Panadería Sol" }, headers: { authorization: `Bearer ${member}` } });
     expect(created.statusCode, created.body).toBe(201);
     expect(scope(created.json().token)).toBe(TENANT_A);
@@ -364,7 +369,7 @@ describe("contract: back responses match the portal's types", () => {
     expect((await call("DELETE", base, editor)).statusCode).toBe(204);
 
     // invite create returns the raw token; only its hash is stored
-    results.push([{ role: "owner" }], [{ id: JOB }]);
+    results.push([{ role: "owner" }], [{ id: U, role: "member" }], [proPlan], [{ n: 1 }], [{ n: 0 }], [{ id: JOB }]);
     const created = await call("POST", `${base}/invites`, editor, {});
     expect(created.statusCode, created.body).toBe(201);
     expect(created.json().token).toMatch(/^[\w-]{32}$/);
@@ -378,7 +383,7 @@ describe("contract: back responses match the portal's types", () => {
     expect((await call("GET", "/invites/abcdefghijkl", null)).statusCode).toBe(404);
 
     // accept scopes the token to the company; an expired one is 410
-    results.push([invite], []);
+    results.push([invite], [{ id: U, role: "member" }], [proPlan], [{ n: 1 }], []);
     const accepted = await call("POST", "/invites/abcdefghijkl/accept", editor);
     expect(accepted.statusCode, accepted.body).toBe(200);
     expect((app.jwt.decode(accepted.json().token) as { tenantId: string }).tenantId).toBe(TENANT_A);
@@ -386,7 +391,7 @@ describe("contract: back responses match the portal's types", () => {
     expect((await call("POST", "/invites/abcdefghijkl/accept", editor)).statusCode).toBe(410);
 
     // signup creates the member and returns a scoped token
-    results.push([invite], [{ ...(await userRow()), role: "member", tenantId: null }]);
+    results.push([invite], [{ id: U, role: "member" }], [proPlan], [{ n: 1 }], [{ ...(await userRow()), role: "member", tenantId: null }]);
     const signup = await call("POST", "/invites/abcdefghijkl/signup", null, { email: "Nuevo@Example.com", password: "una-clave-larga" });
     expect(signup.statusCode, signup.body).toBe(201);
     expect(signup.json().company).toEqual({ id: TENANT_A, name: "Data-Shuffle" });
@@ -470,8 +475,9 @@ describe("contract: back responses match the portal's types", () => {
 
   test("GET and POST /admin/members", async () => {
     const memberRow = { ...(await userRow()), role: "member" as const, tenantId: null };
-    const list = z.array(Member).parse(await get("/api/admin/members", [[memberRow], [{ userId: U, id: TENANT_A, name: "Data-Shuffle" }]], adminToken));
+    const list = z.array(Member.extend({ planId: z.string() })).parse(await get("/api/admin/members", [[memberRow], [{ userId: U, id: TENANT_A, name: "Data-Shuffle" }], [{ userId: U, planId: "pro" }]], adminToken));
     expect(list[0]!.companies).toHaveLength(1);
+    expect(list[0]!.planId).toBe("pro");
     results.push([memberRow]);
     const res = await app.inject({ method: "POST", url: "/api/admin/members", payload: { email: "Ana@Example.com", password: "una-clave-larga" }, headers: { authorization: `Bearer ${adminToken}` } });
     expect(res.statusCode, res.body).toBe(201);
@@ -621,5 +627,63 @@ describe("contract: back responses match the portal's types", () => {
 
   test("GET /kb/proposals", async () => {
     z.array(KbProposal).parse(await get("/api/kb/proposals", [[proposalRow]]));
+  });
+
+  test("plans: GET /plans, GET /me/plan, admin sets a plan", async () => {
+    const rows = [{ id: "free", name: "Gratis", priceUsd: 0, limits: limitsOf(1, 1, false), sort: 0 }];
+    expect(await get("/api/plans", [rows], adminToken)).toEqual(rows);
+    const member = app.jwt.sign({ id: U, email: "jose@example.com", role: "member", tenantId: TENANT_A });
+    const plan = await get("/api/me/plan", [[freePlan], [{ n: 1 }], [{ total: "0.25" }]], member);
+    expect(plan).toEqual({ planId: "free", planName: "Gratis", priceUsd: 0, status: "active", unlimited: false, limits: limitsOf(1, 1, false), usage: { companies: 1, aiSpentUsd: 0.25, aiLimitUsd: 1 } });
+    const put = (planId: string) => app.inject({ method: "PUT", url: `/api/admin/members/${U}/plan`, payload: { planId }, headers: { authorization: `Bearer ${adminToken}` } });
+    results.push([{ id: "pro" }], [{ id: U }], []);
+    const ok = await put("pro");
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(ok.json()).toEqual({ userId: U, planId: "pro" });
+    results.push([], [{ id: U }]);
+    expect((await put("nope")).statusCode).toBe(404);
+  });
+
+  test("plan limits: a free member cannot create a second company or invite; 402 plan_limit", async () => {
+    const owner = app.jwt.sign({ id: U, email: "jose@example.com", role: "member", tenantId: TENANT_A });
+    results.push([freePlan], [{ n: 1 }]);
+    const co = await app.inject({ method: "POST", url: "/api/companies", payload: { name: "Otra" }, headers: { authorization: `Bearer ${owner}` } });
+    expect(co.statusCode).toBe(402);
+    expect(co.json().error).toMatchObject({ code: "plan_limit", message: expect.stringContaining("Gratis") });
+    results.splice(0);
+    results.push([{ role: "owner" }], [{ id: U, role: "member" }], [freePlan], [{ n: 1 }], [{ n: 0 }]);
+    const inv = await app.inject({ method: "POST", url: `/api/companies/${TENANT_A}/invites`, payload: {}, headers: { authorization: `Bearer ${owner}` } });
+    expect(inv.statusCode, inv.body).toBe(402);
+    expect(inv.json().error.code).toBe("plan_limit");
+  });
+
+  test("API keys: created on a plan with api (hash stored, secret shown once), 402 on free, revoke", async () => {
+    const member = app.jwt.sign({ id: U, email: "jose@example.com", role: "member", tenantId: TENANT_A });
+    const auth = { authorization: `Bearer ${member}` };
+    const stored = { id: JOB, name: "CI", prefix: "dsk_live_abc", keyHash: "x", scopes: ["read", "write"], companyIds: [TENANT_A], lastUsedAt: null, expiresAt: null, revokedAt: null, createdAt: at };
+    results.push([proPlan], [{ id: TENANT_A }], [{ n: 0 }], [stored]);
+    const res = await app.inject({ method: "POST", url: "/api/api-keys", payload: { name: "CI", scopes: ["write"], companyIds: [TENANT_A] }, headers: auth });
+    expect(res.statusCode, res.body).toBe(201);
+    const { key, secret } = res.json();
+    expect(secret).toMatch(/^dsk_live_/);
+    expect(key).not.toHaveProperty("keyHash");
+    expect(key.scopes).toEqual(["read", "write"]);
+    const { hashKey } = await import("../src/billing/api-keys.js");
+    expect(hashKey(secret)).not.toBe(secret);
+    expect(hashKey(secret)).toMatch(/^[0-9a-f]{64}$/);
+    // a company the caller is not a member of
+    results.push([proPlan], []);
+    expect((await app.inject({ method: "POST", url: "/api/api-keys", payload: { name: "CI", scopes: ["read"], companyIds: [TENANT_A] }, headers: auth })).statusCode).toBe(403);
+    // free plan
+    results.push([freePlan]);
+    const free = await app.inject({ method: "POST", url: "/api/api-keys", payload: { name: "CI", scopes: ["read"] }, headers: auth });
+    expect(free.statusCode).toBe(402);
+    expect(free.json().error.code).toBe("plan_limit");
+    // list and revoke
+    expect(((await get("/api/api-keys", [[proPlan], [stored]], member)) as unknown[]).length).toBe(1);
+    results.push([{ id: JOB }]);
+    expect((await app.inject({ method: "DELETE", url: `/api/api-keys/${JOB}`, headers: auth })).statusCode).toBe(204);
+    results.push([]);
+    expect((await app.inject({ method: "DELETE", url: `/api/api-keys/${JOB}`, headers: auth })).statusCode).toBe(404);
   });
 });

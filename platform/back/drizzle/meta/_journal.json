@@ -71,6 +71,13 @@
       "when": 1797084184761,
       "tag": "0009_company_team",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797086481521,
+      "tag": "0010_plans_api_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -7,12 +7,13 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { type AuthUser, isPlatformAdmin, PRESENCE_ROLES, requireRole } from "../auth/guards.js";
+import { entitlementsOf, ownedCompanies, ownerOf } from "../billing/plans.js";
 import { hashPassword } from "../auth/password.js";
 import { config } from "../config.js";
 import { getDb } from "../db/client.js";
-import { checklistProgress, helpRequests, invites, type MembershipRole, memberships, tenants, users } from "../db/schema.js";
+import { checklistProgress, helpRequests, invites, type MembershipRole, memberships, subscriptions, tenants, users } from "../db/schema.js";
 import { monthSpendUsd } from "../engine/pg-store.js";
-import { AppError, conflictOnUnique, forbidden, notFound } from "../errors.js";
+import { AppError, conflictOnUnique, forbidden, notFound, planLimit } from "../errors.js";
 import { idParams, publicUser, tenantById } from "./shared.js";
 import { USER_CONFLICT } from "./tenants.routes.js";
 
@@ -64,6 +65,22 @@ async function inviteByToken(token: string) {
   if (!i) throw notFound("Invitación");
   return { ...i, valid: !i.acceptedAt && i.expiresAt > new Date() };
 }
+/** 402 when the company's owner plan has no room for one more person (members, plus pending invites when asked). */
+async function assertPeopleRoom(tenantId: string, withInvites: boolean) {
+  const owner = await ownerOf(tenantId);
+  if (!owner) return;
+  const e = await entitlementsOf(owner);
+  const max = e.limits.maxPeople;
+  if (max === null) return;
+  const db = getDb();
+  const [m] = await db.select({ n: count() }).from(memberships).where(eq(memberships.tenantId, tenantId));
+  let people = m?.n ?? 0;
+  if (withInvites) {
+    const [i] = await db.select({ n: count() }).from(invites).where(and(eq(invites.tenantId, tenantId), isNull(invites.acceptedAt), gt(invites.expiresAt, new Date())));
+    people += i?.n ?? 0;
+  }
+  if (people >= max) throw planLimit(`Tu plan ${e.planName} permite ${max} ${max === 1 ? "persona" : "personas"} por empresa. Cambia de plan para sumar más.`);
+}
 const gone = () => new AppError(410, "invite_expired", "La invitación venció o ya fue usada");
 
 const slugOf = (name: string) =>
@@ -84,6 +101,13 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
   const authLimit = { rateLimit: { max: Number(process.env.AUTH_RATE_LIMIT ?? 10), timeWindow: "1 minute" } };
 
   app.post("/companies", { ...owners, schema: { body: nameBody } }, async (req, reply) => {
+    if (!isPlatformAdmin(req.auth)) {
+      const e = await entitlementsOf(req.auth);
+      const max = e.limits.maxCompanies;
+      if (max !== null && (await ownedCompanies(req.auth.id)) >= max) {
+        throw planLimit(`Tu plan ${e.planName} permite ${max} ${max === 1 ? "empresa" : "empresas"}. Cambia de plan para crear más.`);
+      }
+    }
     const company = await getDb().transaction(async (tx) => {
       const [t] = await tx.insert(tenants).values({ slug: slugOf(req.body.name), name: req.body.name, monthlyLimitUsd: NEW_COMPANY_LIMIT_USD }).returning();
       await tx.insert(memberships).values({ userId: req.auth.id, tenantId: t!.id, role: "owner" });
@@ -167,6 +191,7 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
     { ...owners, schema: { params: idParams, body: z.object({ role: z.enum(["editor", "owner"]).default("editor") }) }, config: authLimit },
     async (req, reply) => {
       await assertOwner(req.auth, req.params.id);
+      if (!isPlatformAdmin(req.auth)) await assertPeopleRoom(req.params.id, true);
       const token = randomBytes(24).toString("base64url");
       const expiresAt = new Date(Date.now() + INVITE_DAYS * 86_400_000);
       const [i] = await getDb()
@@ -216,6 +241,7 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
   app.post("/invites/:token/accept", { ...member, schema: { params: tokenParams } }, async (req) => {
     const i = await inviteByToken(req.params.token);
     if (!i.valid) throw gone();
+    await assertPeopleRoom(i.tenantId, false);
     await getDb().transaction(async (tx) => {
       await claim(tx, i.id, req.auth.id);
       await tx.insert(memberships).values({ userId: req.auth.id, tenantId: i.tenantId, role: i.role }).onConflictDoNothing();
@@ -235,6 +261,7 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
     async (req, reply) => {
       const i = await inviteByToken(req.params.token);
       if (!i.valid) throw gone();
+      await assertPeopleRoom(i.tenantId, false);
       const passwordHash = await hashPassword(req.body.password);
       const u = await getDb()
         .transaction(async (tx) => {
@@ -275,7 +302,14 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
             ),
           )
       : [];
-    return rows.map((u) => ({ ...publicUser(u), companies: links.filter((l) => l.userId === u.id).map(({ id, name }) => ({ id, name })) }));
+    const subs = rows.length
+      ? await db.select({ userId: subscriptions.userId, planId: subscriptions.planId }).from(subscriptions).where(inArray(subscriptions.userId, rows.map((u) => u.id)))
+      : [];
+    return rows.map((u) => ({
+      ...publicUser(u),
+      companies: links.filter((l) => l.userId === u.id).map(({ id, name }) => ({ id, name })),
+      planId: subs.find((s) => s.userId === u.id)?.planId ?? "free",
+    }));
   });
 
   app.post(
@@ -292,7 +326,7 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
         .values({ tenantId: null, email: req.body.email.toLowerCase(), passwordHash: await hashPassword(req.body.password), role: "member" })
         .returning()
         .catch((e) => conflictOnUnique(e, USER_CONFLICT));
-      return reply.code(201).send({ ...publicUser(u!), companies: [] });
+      return reply.code(201).send({ ...publicUser(u!), companies: [], planId: "free" });
     },
   );
 

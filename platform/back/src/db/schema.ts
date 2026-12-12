@@ -44,6 +44,12 @@ export const LEAD_CHANNELS = ["whatsapp", "form", "call", "audit", "other"] as c
 export const LEAD_STATUSES = ["new", "talking", "won", "lost"] as const;
 export const CHECKLIST_STATUSES = ["pending", "done", "na"] as const;
 
+export const SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due", "canceled"] as const;
+export const API_SCOPES = ["read", "write"] as const;
+export type ApiScope = (typeof API_SCOPES)[number];
+/** What a plan allows; null = unlimited. maxPeople counts the owner. */
+export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null };
+
 export type Role = (typeof ROLES)[number];
 export const MEMBERSHIP_ROLES = ["owner", "editor"] as const;
 export type MembershipRole = (typeof MEMBERSHIP_ROLES)[number];
@@ -496,3 +502,61 @@ export const settings = pgTable("dsm_settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
 });
+
+// Plans are seeded by migration 0010. A user with no subscription row is on "free".
+export const plans = pgTable("dsm_plans", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  priceUsd: numeric("price_usd", { precision: 10, scale: 2, mode: "number" }).notNull(),
+  limits: jsonb("limits").$type<PlanLimits>().notNull(),
+  sort: integer("sort").notNull(),
+});
+
+export const subscriptions = pgTable(
+  "dsm_subscriptions",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => plans.id),
+    status: text("status").notNull().default("active"),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    provider: text("provider").notNull().default("manual"),
+    providerCustomerId: text("provider_customer_id"),
+    providerSubscriptionId: text("provider_subscription_id"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("dsm_subscriptions_status", inList(t.status, SUBSCRIPTION_STATUSES))],
+);
+
+// Only the sha256 of the secret is stored; prefix (first 12 chars) is for display.
+export const apiKeys = pgTable("dsm_api_keys", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  prefix: text("prefix").notNull(),
+  keyHash: text("key_hash").notNull().unique(),
+  scopes: text("scopes").array().$type<ApiScope[]>().notNull(),
+  companyIds: uuid("company_ids").array(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+// Daily request counter per key, for the plan's apiDailyRequests quota.
+export const apiUsage = pgTable(
+  "dsm_api_usage",
+  {
+    keyId: uuid("key_id")
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    requests: integer("requests").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.keyId, t.day] })],
+);

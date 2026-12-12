@@ -41,6 +41,8 @@ const schema = z.object({
   WORKFLOWS_DIR: blank(z.string().default(fileURLToPath(new URL("../../workflows/", import.meta.url)))),
   // Files uploaded to the online-presence checklist (logos, photos, documents). Default: <repo>/platform/uploads, gitignored.
   UPLOADS_DIR: blank(z.string().default(fileURLToPath(new URL("../../uploads/", import.meta.url)))),
+  // The portal's task catalogue (sections.json), read by the public API. Default: the portal's file next to back/.
+  CATALOGUE_FILE: blank(z.string().default(fileURLToPath(new URL("../../front/src/checklist/sections.json", import.meta.url)))),
   CODE_VERSION: blank(z.string().default("dev")),
   MAX_RUNNING_JOBS_PER_TENANT: blank(z.coerce.number().int().positive().default(2)),
   OVER_BUDGET_FACTOR: blank(z.coerce.number().positive().default(3)),

@@ -19,3 +19,6 @@ export function conflictOnUnique(err: unknown, message: string): never {
   if (typeof err === "object" && err && "cause" in err) conflictOnUnique(err.cause, message);
   throw err;
 }
+
+/** 402: the user's plan does not allow it; the message names the limit (Spanish, shown by the portal). */
+export const planLimit = (message: string) => new AppError(402, "plan_limit", message);

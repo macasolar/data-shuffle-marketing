@@ -19,6 +19,9 @@ COPY drizzle ./drizzle
 # Workflow versions live at the repo root; built with --build-context workflows=workflows.
 COPY --from=workflows . ./workflows
 ENV WORKFLOWS_DIR=/app/workflows
+# Task catalogue for the public API; built with --build-context catalogue=front/src/checklist.
+COPY --from=catalogue sections.json ./catalogue/sections.json
+ENV CATALOGUE_FILE=/app/catalogue/sections.json
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:3001/api/health || exit 1

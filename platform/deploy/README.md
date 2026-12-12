@@ -204,7 +204,7 @@ job fixes it.
 
 ```sh
 docker build -f platform/back/renderer.Dockerfile --build-context brand=brand --build-context workflows=workflows -t ghcr.io/test/data-shuffle-marketing-renderer:<sha> back
-docker build -t ghcr.io/test/data-shuffle-marketing-back:<sha> back
+docker build --build-context workflows=workflows --build-context catalogue=front/src/checklist -t ghcr.io/test/data-shuffle-marketing-back:<sha> back
 docker build -t ghcr.io/test/data-shuffle-marketing-front:<sha> front
 ```
 Then copy `deploy.sh` and `compose.yml` to a scratch folder with `back.env` and `.env` (`REGISTRY=ghcr.io/test`,
