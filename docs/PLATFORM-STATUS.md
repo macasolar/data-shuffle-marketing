@@ -64,11 +64,13 @@ honeypot stop only naive bots. Before opening to the public:
 Plans and design in `docs/PRODUCT-PLANS.md`. Built: plans and subscriptions (manual provider), plan limits
 (402 `plan_limit` on companies, invites, accept, sign-up), API keys (Mi cuenta > Plan), `/api/v1` read
 endpoints (companies, profile, plan, tasks, usage) with OpenAPI at `/api/v1/docs`, and the MCP server at
-`/api/mcp` (list_companies, get_plan, list_tasks, get_task, get_usage). Key auth checks revoked/expired,
+`/api/mcp` (list_companies, get_plan, list_tasks, get_task, get_usage). Keys and connection instructions on
+the portal page "API y MCP" (`/presencia/api`); a key reaches all the user's companies or only chosen ones. Key auth checks revoked/expired,
 the plan's `api`/`mcp` flag, a daily quota (`dsm_api_usage`) and 60 requests/min per key.
 
 | | To-do |
 |---|---|
+| [ ] | OAuth sign-in for the MCP server, so it works as a custom connector in Claude on the web (today: Claude Code, Claude Desktop via mcp-remote, Cursor and other clients that send a header). |
 | [ ] | Write tools (mark task done, fill a field) and enforce the key's `write` scope; an audit log of changes by API key. |
 | [ ] | Plan limits are count-then-insert: two simultaneous requests can overshoot by one. Add a lock or constraint if it matters. |
 | [ ] | Payment provider (placeholder `manual` provider; plans are set by the admin). See `docs/PRODUCT-PLANS.md`. |
