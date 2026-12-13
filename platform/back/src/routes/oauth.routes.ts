@@ -81,10 +81,10 @@ const authorizeQuery = z.object({
 });
 
 async function findClient(clientId: string, redirectUri: string) {
-  if (!z.uuid().safeParse(clientId).success) throw badRequest("client_id inválido", "invalid_client");
+  if (!z.uuid().safeParse(clientId).success) throw badRequest("Invalid client_id", "invalid_client");
   const [c] = await getDb().select().from(oauthClients).where(eq(oauthClients.id, clientId));
-  if (!c) throw badRequest("client_id inválido", "invalid_client");
-  if (!c.redirectUris.includes(redirectUri)) throw badRequest("redirect_uri no coincide con la registrada", "invalid_redirect_uri");
+  if (!c) throw badRequest("Invalid client_id", "invalid_client");
+  if (!c.redirectUris.includes(redirectUri)) throw badRequest("redirect_uri does not match the registered one", "invalid_redirect_uri");
   return c;
 }
 
@@ -99,7 +99,7 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
   app.post("/oauth/register", { config: limit(20), schema: { hide: true } }, async (req, reply) => {
     const body = z.object({ client_name: z.string().trim().max(100).optional(), redirect_uris: z.array(z.string().max(2000)).min(1).max(10) }).safeParse(req.body);
     if (!body.success || !body.data.redirect_uris.every(redirectOk)) {
-      return reply.code(400).send({ error: "invalid_redirect_uri", error_description: "redirect_uris debe tener URLs https (o http://localhost)" });
+      return reply.code(400).send({ error: "invalid_redirect_uri", error_description: "redirect_uris must be https URLs (or http://localhost)" });
     }
     const [c] = await getDb()
       .insert(oauthClients)
@@ -119,9 +119,9 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
   // The browser lands here; the portal's /conectar page does the login and the consent.
   app.get("/oauth/authorize", { config: limit(60), schema: { hide: true } }, async (req, reply) => {
     const q = authorizeQuery.safeParse(req.query);
-    if (!q.success) throw badRequest("Solicitud de autorización incompleta o inválida", "invalid_request");
+    if (!q.success) throw badRequest("Incomplete or invalid authorization request", "invalid_request");
     const c = await findClient(q.data.client_id, q.data.redirect_uri);
-    if (q.data.response_type !== "code" || q.data.code_challenge_method !== "S256") throw badRequest("Solo se admite response_type=code con PKCE S256", "invalid_request");
+    if (q.data.response_type !== "code" || q.data.code_challenge_method !== "S256") throw badRequest("Only response_type=code with PKCE S256 is supported", "invalid_request");
     const p = new URLSearchParams({ client_id: c.id, redirect_uri: q.data.redirect_uri, code_challenge: q.data.code_challenge, app: c.name });
     if (q.data.state !== undefined) p.set("state", q.data.state);
     return reply.redirect(`${baseUrl(req)}/conectar?${p}`, 302);
@@ -187,7 +187,7 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
       // Deleting first makes the code single-use even for two parallel requests.
       const [code] = await db.delete(oauthCodes).where(eq(oauthCodes.codeHash, hashKey(str("code")))).returning();
       if (!code || code.expiresAt <= new Date() || code.clientId !== str("client_id") || code.redirectUri !== str("redirect_uri") || !str("code_verifier") || !pkceOk(str("code_verifier"), code.codeChallenge)) {
-        return oauthError(reply, "invalid_grant", "Código inválido, vencido o ya usado");
+        return oauthError(reply, "invalid_grant", "Invalid, expired or already used code");
       }
       const [client] = await db.select({ name: oauthClients.name }).from(oauthClients).where(eq(oauthClients.id, code.clientId));
       const { keyId, access } = await issue(code.userId, code.companyIds, client?.name ?? "Asistente de IA", null);
@@ -210,13 +210,13 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
         .set({ refreshHash: hashKey(next), expiresAt: new Date(Date.now() + REFRESH_TTL_MS), lastUsedAt: new Date() })
         .where(and(eq(oauthConnections.refreshHash, hashKey(str("refresh_token"))), isNull(oauthConnections.revokedAt), gt(oauthConnections.expiresAt, new Date())))
         .returning();
-      if (!conn || (str("client_id") && conn.clientId !== str("client_id"))) return oauthError(reply, "invalid_grant", "Token de renovación inválido, vencido o revocado");
+      if (!conn || (str("client_id") && conn.clientId !== str("client_id"))) return oauthError(reply, "invalid_grant", "Invalid, expired or revoked refresh token");
       const [client] = await db.select({ name: oauthClients.name }).from(oauthClients).where(eq(oauthClients.id, conn.clientId));
       const { keyId, access } = await issue(conn.userId, conn.companyIds, client?.name ?? "Asistente de IA", conn.apiKeyId);
       await db.update(oauthConnections).set({ apiKeyId: keyId }).where(eq(oauthConnections.id, conn.id));
       return tokens(access, next);
     }
-    return oauthError(reply, "unsupported_grant_type", "grant_type debe ser authorization_code o refresh_token");
+    return oauthError(reply, "unsupported_grant_type", "grant_type must be authorization_code or refresh_token");
   });
 
   // "Apps conectadas" on the API y MCP page.

@@ -55,6 +55,19 @@ describe("API key auth", () => {
     expect((await get("/api/v1/companies", [[keyRow({ expiresAt: new Date(Date.now() - 1000) })]])).statusCode).toBe(401);
   });
 
+  test("errors are in English", async () => {
+    const bad = await get("/api/v1/companies", [[]]);
+    expect(bad.json()).toEqual({ error: { code: "unauthorized", message: "Invalid, expired or revoked API key or token." } });
+    const quota = await get("/api/v1/companies", authed(101));
+    expect(quota.json().error.message).toMatch(/^Daily request limit/);
+  });
+
+  test("a validation error keeps its detail, in English", async () => {
+    const invalid = await get(`/api/v1/companies/${TENANT_A}/tasks?status=nope`, authed());
+    expect(invalid.statusCode, invalid.body).toBe(400);
+    expect(invalid.json().error.message).toMatch(/^Invalid input: /);
+  });
+
   test("a plan without the API is 402", async () => {
     const res = await get("/api/v1/companies", authed(1, { ...proPlan, id: "free", limits: { ...limits, api: false } }));
     expect(res.statusCode).toBe(402);
@@ -97,7 +110,7 @@ describe("GET /api/v1", () => {
       ],
     ]);
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json()).toMatchObject({ context: "Panadería en David", facts: [{ section: "Negocio y marca", values: { "Nombre público exacto": "Pan de Casa" } }] });
+    expect(res.json()).toMatchObject({ context: "Panadería en David", facts: [{ section: "Business and brand", values: { "Exact public name": "Pan de Casa" } }] });
     expect(res.json().facts).toHaveLength(1);
   });
 
@@ -113,6 +126,19 @@ describe("GET /api/v1", () => {
     const doc = await app.inject({ method: "GET", url: "/api/v1/openapi.json" });
     expect(Object.keys(doc.json().paths)).toContain("/api/v1/companies");
     expect(Object.keys(doc.json().paths).some((p) => p.includes("/api/mcp") || p.includes("/auth"))).toBe(false);
+  });
+
+  test("the docs come in English by default and in Spanish, with a selector on the page", async () => {
+    const en = (await app.inject({ method: "GET", url: "/api/v1/openapi.json" })).json();
+    const es = (await app.inject({ method: "GET", url: "/api/v1/openapi.es.json" })).json();
+    expect(en.paths["/api/v1/companies"].get.summary).toBe("Companies the key can reach");
+    expect(es.paths["/api/v1/companies"].get.summary).toBe("Empresas a las que da acceso la clave");
+    expect(en.info.description).toMatch(/Read-only API/);
+    expect(es.info.description).toMatch(/solo lectura/);
+    expect(Object.keys(es.paths)).toEqual(Object.keys(en.paths));
+    const init = (await app.inject({ method: "GET", url: "/api/v1/docs/static/swagger-initializer.js" })).body;
+    expect(init).toContain("/api/v1/openapi.es.json");
+    expect(init).toContain("English");
   });
 
   test("the docs page links its assets under /api, with or without the trailing slash", async () => {

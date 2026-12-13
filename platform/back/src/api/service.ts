@@ -28,20 +28,23 @@ export const TaskDetail = TaskSummary.extend({
 export const Plan = z.object({ jobId: z.uuid(), createdAt: z.date(), output: z.unknown() });
 export const Usage = z.object({ today: z.number(), month: z.number(), dailyLimit: z.number().nullable() });
 
+type T<V = string> = { es?: V; en?: V };
 type Item = {
   id: string;
-  title: { es: string };
-  why?: { es?: string };
-  description?: { es?: string };
-  steps?: { es?: string[] };
+  title: T;
+  why?: T;
+  description?: T;
+  steps?: T<string[]>;
   priority: string;
-  fields?: { id: string; label: { es: string } }[];
+  fields?: { id: string; label: T }[];
 };
-type Catalogue = { id: string; title: { es: string }; items: Item[] }[];
+type Catalogue = { id: string; title: T; items: Item[] }[];
+/** The API speaks English; a text without an English version falls back to Spanish. */
+const en = <V>(t: T<V> | undefined): V | undefined => t?.en ?? t?.es;
 let catalogue: Catalogue | undefined;
 const tasks = () => {
   catalogue ??= JSON.parse(readFileSync(config.CATALOGUE_FILE, "utf8")) as Catalogue;
-  return catalogue.flatMap((s) => s.items.map((i) => ({ ...i, section: s.title.es })));
+  return catalogue.flatMap((s) => s.items.map((i) => ({ ...i, section: en(s.title) ?? s.id })));
 };
 
 /** The companies the key reaches: the user's current memberships (every active company for the platform admin), narrowed to the key's list. */
@@ -92,11 +95,11 @@ export async function getBusinessFacts(k: KeyCtx, id: string) {
   const byId = new Map(tasks().map((i) => [i.id, i]));
   const facts = (await progressOf(id)).flatMap((r) => {
     const item = byId.get(r.itemId);
-    const labels = new Map(item?.fields?.map((f) => [f.id, f.label.es]) ?? []);
+    const labels = new Map(item?.fields?.map((f) => [f.id, en(f.label) ?? f.id]) ?? []);
     // Internal keys of the profile (plan additions, score baseline) are not business facts.
     const entries = Object.entries((r.values ?? {}) as Record<string, string>).filter(([key, v]) => typeof v === "string" && v.trim() && !["plan-add", "baseline"].includes(key));
     if (!item || !entries.length) return [];
-    return [{ task: item.title.es, section: item.section, values: Object.fromEntries(entries.map(([key, v]) => [labels.get(key) ?? key, v])) }];
+    return [{ task: en(item.title) ?? item.id, section: item.section, values: Object.fromEntries(entries.map(([key, v]) => [labels.get(key) ?? key, v])) }];
   });
   return { name: c.name, context: typeof context === "string" ? context : "", facts };
 }
@@ -119,7 +122,7 @@ export async function getPlan(k: KeyCtx, id: string) {
 export async function listTasks(k: KeyCtx, id: string, status?: z.infer<typeof Status>) {
   await companyOfKey(k, id);
   const by = new Map((await progressOf(id)).map((r) => [r.itemId, r]));
-  const all = tasks().map((i) => ({ id: i.id, section: i.section, title: i.title.es, priority: i.priority, status: by.get(i.id)?.status ?? ("pending" as const) }));
+  const all = tasks().map((i) => ({ id: i.id, section: i.section, title: en(i.title) ?? i.id, priority: i.priority, status: by.get(i.id)?.status ?? ("pending" as const) }));
   return status ? all.filter((t) => t.status === status) : all;
 }
 
@@ -131,12 +134,12 @@ export async function getTask(k: KeyCtx, id: string, taskId: string) {
   return {
     id: i.id,
     section: i.section,
-    title: i.title.es,
+    title: en(i.title) ?? i.id,
     priority: i.priority,
     status: p?.status ?? ("pending" as const),
-    description: i.description?.es ?? "",
-    why: i.why?.es ?? "",
-    steps: i.steps?.es ?? [],
+    description: en(i.description) ?? "",
+    why: en(i.why) ?? "",
+    steps: en(i.steps) ?? [],
     note: p?.note ?? null,
     values: p?.values ?? {},
   };
