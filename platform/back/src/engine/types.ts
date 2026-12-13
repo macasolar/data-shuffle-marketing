@@ -13,6 +13,10 @@ import type { PriceRow } from "../llm/prices.js";
 import type { LoadedVersion, StepDef, StepKind } from "../workflows/loader.js";
 
 export const QUEUES = ["llm", "publish", "metrics", "audit", "render"] as const;
+/** Signed webhook deliveries: their own queue, with pg-boss retries (the step queues retry in the engine). */
+export const WEBHOOK_QUEUE = "webhook";
+/** Scheduled by the worker: the daily purge of old history and the monthly version of each active company. */
+export const HISTORY_QUEUES = { purge: "history-purge", monthly: "history-monthly" } as const;
 export type QueueName = (typeof QUEUES)[number];
 
 // Which worker runs each step kind. Cheap bookkeeping kinds ride on the llm queue.
@@ -149,8 +153,10 @@ export interface Store {
 export type SendOptions = { startAfterSeconds?: number; singletonKey?: string };
 export type StepTask = { jobId: string; stepRowId: string };
 
+export type WebhookTask = { webhookId: string; payload: { id: string; event: string; company_id: string; at: string; data: unknown } };
+
 export interface Queue {
-  send(queue: QueueName, task: StepTask, opts?: SendOptions): Promise<void>;
+  send(queue: QueueName | typeof WEBHOOK_QUEUE, task: StepTask | WebhookTask, opts?: SendOptions): Promise<void>;
 }
 
 export type LlmRequest = {

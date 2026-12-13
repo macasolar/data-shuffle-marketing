@@ -1,33 +1,18 @@
-// Plans, the caller's plan, the admin setting a plan by hand, and API key management (docs/PRODUCT-PLANS.md).
-import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
+// Plans, the caller's plan and the admin setting a plan by hand (docs/PRODUCT-PLANS.md). API keys live in company-api.routes.ts.
+import { and, asc, eq } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { PRESENCE_ROLES, requireRole } from "../auth/guards.js";
-import { assertCompaniesReachable, newApiKey } from "../billing/api-keys.js";
 import { entitlementsOf, ownedCompanies } from "../billing/plans.js";
 import { config } from "../config.js";
 import { getDb } from "../db/client.js";
-import { apiKeys, plans, subscriptions, users } from "../db/schema.js";
+import { plans, subscriptions, users } from "../db/schema.js";
 import { monthSpendUsd } from "../engine/pg-store.js";
-import { AppError, notFound, planLimit } from "../errors.js";
+import { notFound } from "../errors.js";
 import { idParams } from "./shared.js";
 
-const MAX_ACTIVE_KEYS = 20;
-const keyView = (k: typeof apiKeys.$inferSelect) => ({
-  id: k.id,
-  name: k.name,
-  prefix: k.prefix,
-  scopes: k.scopes,
-  companyIds: k.companyIds,
-  lastUsedAt: k.lastUsedAt,
-  createdAt: k.createdAt,
-  revokedAt: k.revokedAt,
-  expiresAt: k.expiresAt,
-});
-
 export const billingRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
-  const keyOwners = { onRequest: requireRole("member", "platform_admin") };
   const admin = { onRequest: requireRole("platform_admin") };
 
   app.get("/plans", async () => getDb().select().from(plans).orderBy(asc(plans.sort)));
@@ -52,57 +37,5 @@ export const billingRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
     const set = { planId: p.id, status: "active", provider: "manual", updatedAt: new Date() };
     await db.insert(subscriptions).values({ userId: u.id, ...set }).onConflictDoUpdate({ target: subscriptions.userId, set });
     return { userId: u.id, planId: p.id };
-  });
-
-  // ---------- API keys ----------
-  const needApi = async (a: Parameters<typeof entitlementsOf>[0]) => {
-    const e = await entitlementsOf(a);
-    if (!e.limits.api) throw planLimit(`Tu plan ${e.planName} no incluye la API. Cambia de plan para crear claves.`);
-  };
-
-  app.get("/api-keys", keyOwners, async (req) => {
-    await needApi(req.auth);
-    const rows = await getDb().select().from(apiKeys).where(eq(apiKeys.userId, req.auth.id)).orderBy(desc(apiKeys.createdAt));
-    return rows.map(keyView);
-  });
-
-  app.post(
-    "/api-keys",
-    {
-      ...keyOwners,
-      schema: {
-        body: z.object({
-          name: z.string().trim().min(1).max(80),
-          scopes: z.array(z.enum(["read", "write"])).min(1),
-          companyIds: z.array(z.uuid()).optional(),
-        }),
-      },
-    },
-    async (req, reply) => {
-      await needApi(req.auth);
-      const db = getDb();
-      const ids = [...new Set(req.body.companyIds ?? [])];
-      if (req.body.companyIds) await assertCompaniesReachable(req.auth, ids);
-      const [active] = await db.select({ n: count() }).from(apiKeys).where(and(eq(apiKeys.userId, req.auth.id), isNull(apiKeys.revokedAt)));
-      if ((active?.n ?? 0) >= MAX_ACTIVE_KEYS) throw new AppError(409, "too_many_keys", `Ya tienes ${MAX_ACTIVE_KEYS} claves activas. Revoca alguna para crear otra.`);
-      const k = newApiKey();
-      const scopes = req.body.scopes.includes("write") ? (["read", "write"] as const) : (["read"] as const);
-      const [row] = await db
-        .insert(apiKeys)
-        .values({ userId: req.auth.id, name: req.body.name, prefix: k.prefix, keyHash: k.hash, scopes: [...scopes], companyIds: req.body.companyIds ? ids : null })
-        .returning();
-      return reply.code(201).send({ key: keyView(row!), secret: k.secret });
-    },
-  );
-
-  // Revoking stays allowed after a downgrade, so a user can always switch a key off.
-  app.delete("/api-keys/:id", { ...keyOwners, schema: { params: idParams } }, async (req, reply) => {
-    const rows = await getDb()
-      .update(apiKeys)
-      .set({ revokedAt: new Date() })
-      .where(and(eq(apiKeys.id, req.params.id), eq(apiKeys.userId, req.auth.id), isNull(apiKeys.revokedAt)))
-      .returning({ id: apiKeys.id });
-    if (!rows.length) throw notFound("Clave");
-    return reply.code(204).send();
   });
 };

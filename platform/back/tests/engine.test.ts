@@ -736,9 +736,9 @@ test("presence-fields (the real workflow, latest version): drafts from the conte
   const job = await createJob(env.deps, {
     tenantId: TENANT_A,
     workflowId: "presence-fields",
-    input: { item: "gbp-datos-principales", seccion: "Google", tarea: "Datos principales del perfil", campos: "- description: Descripción (máx. 750 caracteres)",
+    input: { item: "gbp-main-details", seccion: "Google", tarea: "Datos principales del perfil", campos: "- description: Descripción (máx. 750 caracteres)",
       valores: "",
-      datos: "nap-canonico / main-phone: +507 775 0000",
+      datos: "business-nap / main-phone: +507 775 0000",
       pasos: "1. Entra",
       notas: "",
     },

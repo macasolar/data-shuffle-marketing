@@ -20,6 +20,7 @@ import {
 } from "../db/schema.js";
 import { newRef } from "./links.js";
 import type { Artifact, Job, Step, Store, Tenant } from "./types.js";
+import { onJobStatus } from "../webhooks/webhooks.js";
 
 const isUniqueViolation = (e: unknown): boolean =>
   typeof e === "object" && e !== null && (("code" in e && e.code === "23505") || ("cause" in e && isUniqueViolation(e.cause)));
@@ -66,6 +67,7 @@ export function createPgStore(db: Db): Store {
     },
     async updateJob(id, patch) {
       await db.update(jobs).set({ ...patch, updatedAt: new Date() }).where(eq(jobs.id, id));
+      if (patch.status) void onJobStatus(id, patch.status);
     },
     async addJobCost(jobId, usd) {
       await db

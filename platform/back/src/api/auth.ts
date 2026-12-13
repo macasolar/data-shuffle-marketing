@@ -1,7 +1,7 @@
 // API key auth for /api/v1 and /api/mcp: "Authorization: Bearer dsk_live_...", the key's plan, and its daily quota.
 import { eq, sql } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
-import { entitlementsOf } from "../billing/plans.js";
+import { entitlementsOf, ownerOf } from "../billing/plans.js";
 import { hashKey } from "../billing/api-keys.js";
 import { getDb } from "../db/client.js";
 import { apiKeys, apiUsage, users } from "../db/schema.js";
@@ -32,7 +32,10 @@ export const requireApiKey = (feature: "api" | "mcp") => async (req: FastifyRequ
     .where(eq(apiKeys.keyHash, hashKey(secret)));
   const now = new Date();
   if (!row || row.key.revokedAt || (row.key.expiresAt && row.key.expiresAt <= now)) throw bad();
-  const ent = await entitlementsOf(row.user);
+  // A company key runs on its company owner's plan (like the AI does); an OAuth token on its person's plan.
+  const payer = row.key.tenantId ? await ownerOf(row.key.tenantId) : row.user;
+  if (!payer) throw bad();
+  const ent = await entitlementsOf(payer);
   if (!ent.unlimited && !ent.limits[feature]) {
     throw planLimit(`Tu plan ${ent.planName} no incluye ${feature === "api" ? "la API" : "el servidor MCP"}. Cambia de plan para usarlo.`);
   }
@@ -44,5 +47,5 @@ export const requireApiKey = (feature: "api" | "mcp") => async (req: FastifyRequ
   const max = ent.limits.apiDailyRequests;
   if (max !== null && (u?.requests ?? 0) > max) throw new AppError(429, "quota_exceeded", `Llegaste al límite diario de ${max} solicitudes de tu plan ${ent.planName}. Vuelve mañana o cambia de plan.`);
   await db.update(apiKeys).set({ lastUsedAt: now }).where(eq(apiKeys.id, row.key.id));
-  req.key = { id: row.key.id, userId: row.user.id, isAdmin: row.user.role === "platform_admin", companyIds: row.key.companyIds, ent };
+  req.key = { id: row.key.id, userId: row.user.id, isAdmin: row.user.role === "platform_admin", tenantId: row.key.tenantId, scopes: row.key.scopes, name: row.key.name, ent };
 };

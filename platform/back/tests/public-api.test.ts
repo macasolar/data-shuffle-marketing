@@ -1,4 +1,4 @@
-// The public API and the MCP server: key auth, plan and quota checks, and the read endpoints. No database:
+// The public API and the MCP server: key auth, plan and quota checks, and the read endpoints (writes: api-writes.test.ts). No database:
 // db/client.js answers each awaited query with the next queued result (same trick as contract.test.ts).
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
@@ -16,6 +16,8 @@ const chain: object = new Proxy(function () {}, {
 });
 vi.mock("../src/db/client.js", () => ({ getDb: () => chain, getPool: () => ({ query: async () => ({ rows: [] }) }) }));
 
+vi.mock("../src/webhooks/webhooks.js", async (orig) => ({ ...(await orig<typeof import("../src/webhooks/webhooks.js")>()), emit: vi.fn(async () => {}) }));
+
 const { buildApp } = await import("../src/app.js");
 const { makeDeps, TENANT_A, TENANT_B } = await import("./fakes.js");
 
@@ -24,11 +26,11 @@ const auth = { authorization: `Bearer ${SECRET}` };
 const limits = { maxCompanies: 3, maxPeople: 6, api: true, mcp: true, apiDailyRequests: 100, ai: true };
 const proPlan = { id: "pro", name: "Pro", priceUsd: 15, limits, status: "active", periodEnd: null };
 const keyRow = (over: Record<string, unknown> = {}) => ({
-  key: { id: "00000000-0000-4000-8000-0000000000k1", companyIds: null, revokedAt: null, expiresAt: null, ...over },
+  key: { id: "00000000-0000-4000-8000-0000000000k1", tenantId: null, scopes: ["read"], name: "k", revokedAt: null, expiresAt: null, ...over },
   user: { id: "00000000-0000-4000-8000-0000000000u1", role: "member" },
 });
 /** The queries the key check runs: the key, the plan, the usage counter and lastUsedAt. */
-const authed = (requests = 1, plan: object = proPlan, key = keyRow()) => [[key], [plan], [{ requests }], []];
+const authed = (requests = 1, plan: object = proPlan, key = keyRow()) => [[key], ...(key.key.tenantId ? [[{ id: key.user.id, role: "member" }]] : []), [plan], [{ requests }], []];
 const company = { id: TENANT_A, name: "Panadería Luz", role: "owner" };
 
 let app: FastifyInstance;
@@ -88,15 +90,15 @@ describe("GET /api/v1", () => {
     expect(res.json()).toEqual([company]);
   });
 
-  test("a company outside the key's list is 404", async () => {
-    const res = await get(`/api/v1/companies/${TENANT_A}`, [...authed(1, proPlan, keyRow({ companyIds: [TENANT_B] })), [company]]);
+  test("a company key does not reach another company", async () => {
+    const res = await get(`/api/v1/companies/${TENANT_A}`, [...authed(1, proPlan, keyRow({ tenantId: TENANT_B })), [company]]);
     expect(res.statusCode).toBe(404);
   });
 
   test("/tasks merges the catalogue with the company's progress", async () => {
-    const res = await get(`/api/v1/companies/${TENANT_A}/tasks?status=done`, [...authed(), [company], [{ itemId: "identidad-legal", status: "done", note: null, values: {} }]]);
+    const res = await get(`/api/v1/companies/${TENANT_A}/tasks?status=done`, [...authed(), [company], [{ itemId: "legal-identity", status: "done", note: null, values: {} }]]);
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json()).toEqual([expect.objectContaining({ id: "identidad-legal", status: "done" })]);
+    expect(res.json()).toEqual([expect.objectContaining({ id: "legal-identity", status: "done" })]);
   });
 
   test("/facts returns the context and each task's values by field label, without internal keys", async () => {
@@ -105,8 +107,8 @@ describe("GET /api/v1", () => {
       [company],
       [{ settings: { businessContext: "Panadería en David" } }],
       [
-        { itemId: "nap-canonico", status: "done", note: null, values: { "exact-public-name": "Pan de Casa", extra: " " } },
-        { itemId: "perfil-negocio", status: "pending", note: null, values: { "plan-add": "x", baseline: "40" } },
+        { itemId: "business-nap", status: "done", note: null, values: { "exact-public-name": "Pan de Casa", extra: " " } },
+        { itemId: "business-profile", status: "pending", note: null, values: { "plan-add": "x", baseline: "40" } },
       ],
     ]);
     expect(res.statusCode, res.body).toBe(200);
@@ -133,8 +135,8 @@ describe("GET /api/v1", () => {
     const es = (await app.inject({ method: "GET", url: "/api/v1/openapi.es.json" })).json();
     expect(en.paths["/api/v1/companies"].get.summary).toBe("Companies the key can reach");
     expect(es.paths["/api/v1/companies"].get.summary).toBe("Empresas a las que da acceso la clave");
-    expect(en.info.description).toMatch(/Read-only API/);
-    expect(es.info.description).toMatch(/solo lectura/);
+    expect(en.info.description).toMatch(/read and update/);
+    expect(es.info.description).toMatch(/leer y actualizar/);
     expect(Object.keys(es.paths)).toEqual(Object.keys(en.paths));
     const init = (await app.inject({ method: "GET", url: "/api/v1/docs/static/swagger-initializer.js" })).body;
     expect(init).toContain("/api/v1/openapi.es.json");
@@ -152,6 +154,46 @@ describe("GET /api/v1", () => {
   });
 });
 
+describe("discovery: /v1/catalogue", () => {
+  test("lists groups, sections and tasks without fields", async () => {
+    const res = await get("/api/v1/catalogue", authed());
+    expect(res.statusCode, res.body).toBe(200);
+    const { groups } = res.json();
+    expect(groups.map((g: { id: string }) => g.id)).toEqual(["base", "web", "local", "social", "growth", "automation"]);
+    const business = groups[0].sections[0];
+    expect(business).toMatchObject({ id: "business", name: "business" });
+    expect(business.tasks[0]).toEqual({ id: "legal-identity", name: "business.legal_identity", title: "Legal business details", priority: "essential" });
+  });
+
+  test("a section has its tasks with fields, in English or Spanish, by id or name", async () => {
+    const res = await get("/api/v1/catalogue/sections/business", authed());
+    const nap = res.json().tasks.find((t: { id: string }) => t.id === "business-nap");
+    expect(nap.fields[0]).toMatchObject({ id: "business-nap/exact-public-name", name: "business.nap.exact_public_name", aliases: [], type: "text", maxLength: 5000 });
+    expect(res.headers.deprecation).toBeUndefined();
+    const es = await get("/api/v1/catalogue/sections/business?lang=es", authed());
+    expect(es.json().title).toBe("Negocio y marca");
+    expect((await get("/api/v1/catalogue/sections/nope", authed())).statusCode).toBe(404);
+  });
+
+  test("a task by id or name; a kit field says so", async () => {
+    const byId = await get("/api/v1/catalogue/tasks/logo-variants", authed());
+    expect(byId.statusCode, byId.body).toBe(200);
+    const byName = await get("/api/v1/catalogue/tasks/business.logo_variants", authed());
+    expect(byName.json().id).toBe("logo-variants");
+    expect(byId.json().fields.some((f: { type: string }) => f.type === "kit" || f.type === "file")).toBe(true);
+  });
+
+  test("needs a key", async () => {
+    expect((await get("/api/v1/catalogue", [], {})).statusCode).toBe(401);
+  });
+
+  test("/companies/:id/tasks/:task accepts a name and returns both", async () => {
+    const res = await get(`/api/v1/companies/${TENANT_A}/tasks/business.nap`, [...authed(), [company], [], []]);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ id: "business-nap", name: "business.nap" });
+  });
+});
+
 describe("POST /api/mcp", () => {
   const rpc = (queued: unknown[][], body: object) => {
     results.push(...queued);
@@ -161,10 +203,15 @@ describe("POST /api/mcp", () => {
   test("tools/list and a tools/call", async () => {
     const list = await rpc(authed(), { jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(list.statusCode, list.body).toBe(200);
-    expect(list.json().result.tools.map((t: { name: string }) => t.name)).toEqual(["list_companies", "get_business_facts", "get_plan", "list_tasks", "get_task", "get_usage"]);
+    expect(list.json().result.tools.map((t: { name: string }) => t.name)).toEqual(["list_companies", "get_business_facts", "get_plan", "list_tasks", "get_task", "get_section", "set_fields", "set_task_status", "describe_section", "set_profile", "set_brand_kit", "run_task_ai", "get_job", "apply_job", "get_prompt", "list_versions", "create_version", "compare_versions", "what_changed", "get_usage"]);
 
     const call = await rpc([...authed(), [company]], { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_companies", arguments: {} } });
     expect(JSON.parse(call.json().result.content[0].text)).toEqual([company]);
+  });
+
+  test("describe_section mirrors the endpoint", async () => {
+    const call = await rpc(authed(), { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "describe_section", arguments: { section: "domain" } } });
+    expect(JSON.parse(call.json().result.content[0].text)).toMatchObject({ id: "domain", tasks: [expect.objectContaining({ id: "own-domain" }), expect.anything(), expect.anything()] });
   });
 
   test("a plan without MCP is 402", async () => {

@@ -28,6 +28,7 @@
     "@ai-sdk/google": "^4.0.133",
     "@fastify/cors": "^11.4.3",
     "@fastify/jwt": "^10.2.9",
+    "@fastify/multipart": "^10.1.10",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/swagger": "^9.10.0",
     "@fastify/swagger-ui": "^6.1.5",

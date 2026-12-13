@@ -1,53 +1,44 @@
 // What the public API and the MCP server read. One module so /api/v1 and /api/mcp share every query.
-import { readFileSync } from "node:fs";
-import { and, asc, desc, eq, gte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Entitlements } from "../billing/plans.js";
-import { config } from "../config.js";
+import { loadCatalogue, type RawTask, resolve, text } from "./catalogue.js";
 import { getDb } from "../db/client.js";
-import { apiUsage, checklistProgress, jobs, jobSteps, tenants, memberships } from "../db/schema.js";
+import { apiUsage, checklistFiles, checklistProgress, jobs, jobSteps, tenants, memberships } from "../db/schema.js";
 import { notFound } from "../errors.js";
 import { CONTEXT_KEY } from "../routes/checklist.routes.js";
 
 /** The authenticated key: who, what it may reach and what the plan allows. */
-export type KeyCtx = { id: string; userId: string; isAdmin: boolean; companyIds: string[] | null; ent: Entitlements };
+export type KeyCtx = { id: string; userId: string; isAdmin: boolean; tenantId: string | null; scopes: string[]; name: string; ent: Entitlements };
 
-const PROFILE_ITEM = "perfil-negocio";
+const PROFILE_ITEM = "business-profile";
 const PLAN_WORKFLOW = "presence-plan";
 
 export const Company = z.object({ id: z.uuid(), name: z.string(), role: z.enum(["owner", "editor"]) });
 export const Status = z.enum(["pending", "done", "na"]);
-export const TaskSummary = z.object({ id: z.string(), section: z.string(), title: z.string(), priority: z.string(), status: Status });
+export const TaskSummary = z.object({ id: z.string(), name: z.string(), section: z.string(), title: z.string(), priority: z.string(), status: Status });
+const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string().nullable() });
+/** A task's progress: values keyed by the field id inside the task, `fields` with the global id and name of each. */
+export const TaskState = z.object({ id: z.string(), name: z.string(), status: Status, note: z.string().nullable(), values: z.record(z.string(), z.string()), fields: z.array(FieldValue) });
+export const SectionState = z.object({ id: z.string(), name: z.string(), tasks: z.array(TaskState) });
+export const FileView = z.object({ id: z.uuid(), field: z.string(), name: z.string(), mime: z.string(), size: z.number(), createdAt: z.date() });
 export const TaskDetail = TaskSummary.extend({
+  files: z.array(FileView),
   description: z.string(),
   why: z.string(),
   steps: z.array(z.string()),
   note: z.string().nullable(),
   values: z.record(z.string(), z.string()),
+  fields: z.array(FieldValue),
 });
 export const Plan = z.object({ jobId: z.uuid(), createdAt: z.date(), output: z.unknown() });
 export const Usage = z.object({ today: z.number(), month: z.number(), dailyLimit: z.number().nullable() });
 
 type T<V = string> = { es?: V; en?: V };
-type Item = {
-  id: string;
-  title: T;
-  why?: T;
-  description?: T;
-  steps?: T<string[]>;
-  priority: string;
-  fields?: { id: string; label: T }[];
-};
-type Catalogue = { id: string; title: T; items: Item[] }[];
-/** The API speaks English; a text without an English version falls back to Spanish. */
-const en = <V>(t: T<V> | undefined): V | undefined => t?.en ?? t?.es;
-let catalogue: Catalogue | undefined;
-const tasks = () => {
-  catalogue ??= JSON.parse(readFileSync(config.CATALOGUE_FILE, "utf8")) as Catalogue;
-  return catalogue.flatMap((s) => s.items.map((i) => ({ ...i, section: en(s.title) ?? s.id })));
-};
+const en = <V>(t: T<V> | undefined): V | undefined => text(t, "en");
+const tasks = () => loadCatalogue().flatMap((s) => s.items.map((i) => ({ ...i, section: en(s.title) ?? s.id })));
 
-/** The companies the key reaches: the user's current memberships (every active company for the platform admin), narrowed to the key's list. */
+/** The companies the key reaches: the user's current memberships (every active company for the platform admin); a company key reaches only its own. */
 export async function companiesOfKey(k: KeyCtx) {
   const db = getDb();
   const rows = k.isAdmin
@@ -58,8 +49,7 @@ export async function companiesOfKey(k: KeyCtx) {
         .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
         .where(eq(memberships.userId, k.userId))
         .orderBy(asc(memberships.createdAt));
-  const ids = k.companyIds;
-  return ids?.length ? rows.filter((c) => ids.includes(c.id)) : rows;
+  return k.tenantId ? rows.filter((c) => c.id === k.tenantId) : rows;
 }
 
 /** One company the key reaches, or 404 (the same answer for one that does not exist). */
@@ -74,6 +64,16 @@ const progressOf = (tenantId: string) =>
     .select({ itemId: checklistProgress.itemId, status: checklistProgress.status, note: checklistProgress.note, values: checklistProgress.values })
     .from(checklistProgress)
     .where(eq(checklistProgress.tenantId, tenantId));
+
+/** The files uploaded to a task's fields (or to the brand kit), `field` as the global field id (`task/field`). */
+export async function filesOf(tenantId: string, itemId: string) {
+  const rows = await getDb()
+    .select({ id: checklistFiles.id, fieldId: checklistFiles.fieldId, name: checklistFiles.name, mime: checklistFiles.mime, size: checklistFiles.size, createdAt: checklistFiles.createdAt })
+    .from(checklistFiles)
+    .where(and(eq(checklistFiles.tenantId, tenantId), eq(checklistFiles.itemId, itemId), isNull(checklistFiles.deletedAt)))
+    .orderBy(asc(checklistFiles.createdAt));
+  return rows.map(({ fieldId, ...f }) => ({ ...f, field: `${itemId}/${fieldId}` }));
+}
 
 export async function getProfile(k: KeyCtx, id: string) {
   const c = await companyOfKey(k, id);
@@ -122,17 +122,34 @@ export async function getPlan(k: KeyCtx, id: string) {
 export async function listTasks(k: KeyCtx, id: string, status?: z.infer<typeof Status>) {
   await companyOfKey(k, id);
   const by = new Map((await progressOf(id)).map((r) => [r.itemId, r]));
-  const all = tasks().map((i) => ({ id: i.id, section: i.section, title: en(i.title) ?? i.id, priority: i.priority, status: by.get(i.id)?.status ?? ("pending" as const) }));
+  const all = tasks().map((i) => ({ id: i.id, name: i.name, section: i.section, title: en(i.title) ?? i.id, priority: i.priority, status: by.get(i.id)?.status ?? ("pending" as const) }));
   return status ? all.filter((t) => t.status === status) : all;
+}
+
+type Progress = Awaited<ReturnType<typeof progressOf>>[number];
+const stateOf = (t: RawTask, p?: Progress): z.infer<typeof TaskState> => ({
+  id: t.id,
+  name: t.name,
+  status: p?.status ?? "pending",
+  note: p?.note ?? null,
+  values: p?.values ?? {},
+  fields: (t.fields ?? []).filter((f) => !f.retired).map((f) => ({ id: `${t.id}/${f.id}`, name: f.name, value: p?.values[f.id] ?? null })),
+});
+
+export async function getSection(k: KeyCtx, id: string, sectionRef: string) {
+  await companyOfKey(k, id);
+  const section = resolve("section", sectionRef).node;
+  const by = new Map((await progressOf(id)).map((r) => [r.itemId, r]));
+  return { id: section.id, name: section.name, tasks: section.items.filter((t) => !t.retired).map((t) => stateOf(t, by.get(t.id))) };
 }
 
 export async function getTask(k: KeyCtx, id: string, taskId: string) {
   await companyOfKey(k, id);
-  const i = tasks().find((x) => x.id === taskId);
-  if (!i) throw notFound("Tarea");
-  const p = (await progressOf(id)).find((r) => r.itemId === taskId);
+  const i = tasks().find((x) => x.id === resolve("task", taskId).node.id)!;
+  const p = (await progressOf(id)).find((r) => r.itemId === i.id);
   return {
     id: i.id,
+    name: i.name,
     section: i.section,
     title: en(i.title) ?? i.id,
     priority: i.priority,
@@ -142,6 +159,8 @@ export async function getTask(k: KeyCtx, id: string, taskId: string) {
     steps: en(i.steps) ?? [],
     note: p?.note ?? null,
     values: p?.values ?? {},
+    fields: stateOf(i, p).fields,
+    files: await filesOf(id, i.id),
   };
 }
 

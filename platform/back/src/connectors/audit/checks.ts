@@ -50,23 +50,23 @@ export function presenceChecks(data: AuditDatum[]): { checks: Record<string, Pre
     );
   }
   if (home && home.status === 200) {
-    set("diseno-movil", Boolean(home.viewport), "La página declara el ancho para celulares (viewport).", "Falta la etiqueta viewport: no se adapta a celulares.");
-    set("titulos-meta", Boolean(home.title && home.metaDescription), "La portada tiene título y descripción.", home.title ? "Falta la meta descripción en la portada." : "Falta el título de la portada.");
+    set("mobile-design", Boolean(home.viewport), "La página declara el ancho para celulares (viewport).", "Falta la etiqueta viewport: no se adapta a celulares.");
+    set("titles-meta", Boolean(home.title && home.metaDescription), "La portada tiene título y descripción.", home.title ? "Falta la meta descripción en la portada." : "Falta el título de la portada.");
     set("open-graph", Boolean(home.openGraph?.title && home.openGraph?.image), "Tiene título e imagen para compartir (Open Graph).", "Faltan og:title u og:image: los enlaces compartidos salen sin imagen.");
     const types = home.structuredData?.types ?? [];
     const business = types.some((t) => /LocalBusiness|Organization|Store|Restaurant|ProfessionalService|Corporation/i.test(t));
-    set("datos-estructurados-negocio", business, `Datos estructurados del negocio: ${types.slice(0, 3).join(", ")}.`, "No hay datos estructurados del negocio (Organization o LocalBusiness).");
+    set("business-structured-data", business, `Datos estructurados del negocio: ${types.slice(0, 3).join(", ")}.`, "No hay datos estructurados del negocio (Organization o LocalBusiness).");
     const contact = (home.telLinks ?? 0) + (home.mailtoLinks ?? 0) + (home.whatsapp?.linkCount ?? 0) > 0 || home.contactForm === true;
-    set("canales-contacto", contact, "La portada tiene teléfono, WhatsApp, correo o formulario.", "La portada no tiene un contacto directo (teléfono, WhatsApp, correo o formulario).");
+    set("contact-channels", contact, "La portada tiene teléfono, WhatsApp, correo o formulario.", "La portada no tiene un contacto directo (teléfono, WhatsApp, correo o formulario).");
     const ga4 = (home.analytics ?? []).includes("google-analytics-4") || (home.analytics ?? []).includes("google-tag-manager");
-    set("ga4-propiedad", ga4, "Hay una etiqueta de Google Analytics o Tag Manager.", "No se encontró Google Analytics en la portada.");
+    set("ga4-property", ga4, "Hay una etiqueta de Google Analytics o Tag Manager.", "No se encontró Google Analytics en la portada.");
   }
   if (robots) {
     const blocked = SEARCH_CRAWLERS.filter((c) => robots.blockedAgents?.includes(c));
     if (robots.status === 200 || robots.status === 404) {
       set("robots-txt", !robots.disallowAll, robots.status === 404 ? "No hay robots.txt: todo se puede rastrear." : "robots.txt no bloquea todo el sitio.", "robots.txt bloquea todo el sitio a todos los buscadores.");
       set(
-        "ia-acceso-rastreadores",
+        "ai-crawler-access",
         !robots.disallowAll && blocked.length === 0,
         "robots.txt deja entrar a Googlebot, Bingbot, OAI-SearchBot y PerplexityBot.",
         robots.disallowAll ? "robots.txt bloquea a todos los rastreadores." : `robots.txt bloquea a ${blocked.join(", ")}.`,
@@ -74,7 +74,7 @@ export function presenceChecks(data: AuditDatum[]): { checks: Record<string, Pre
     }
   }
   if (sitemap) set("sitemap-xml", sitemap.valid === true, `Sitemap válido (${sitemap.locCount ?? 0} URL).`, "No se encontró un sitemap válido.");
-  if (mx) set("correo-dominio", mx.present === true, "El dominio recibe correo (MX).", "El dominio no tiene registros MX: no recibe correo.");
+  if (mx) set("domain-email", mx.present === true, "El dominio recibe correo (MX).", "El dominio no tiene registros MX: no recibe correo.");
   if (spf) set("spf", spf.present === true && !spf.multiple, "Hay un registro SPF.", spf.multiple ? "Hay más de un registro SPF; debe haber uno solo." : "Falta el registro SPF.");
   if (dmarc) set("dmarc", dmarc.present === true, `Hay DMARC (política ${dmarc.policy ?? "sin definir"}).`, "Falta el registro DMARC.");
 

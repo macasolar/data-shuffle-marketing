@@ -8,7 +8,8 @@ import { getDb } from "../db/client.js";
 import { kbProposals, workers } from "../db/schema.js";
 import { runStep, sweep } from "./engine.js";
 import type { KbEntry } from "../connectors/types.js";
-import type { Deps, QueueName, StepTask } from "./types.js";
+import { deliver } from "../webhooks/webhooks.js";
+import { type Deps, type QueueName, type StepTask, type WebhookTask, WEBHOOK_QUEUE } from "./types.js";
 
 const HEARTBEAT_MS = 10_000;
 const SWEEP_MS = 30_000;
@@ -35,9 +36,9 @@ export async function kbSync(deps: Deps) {
   }
 }
 
-export async function startRunner(boss: PgBoss, deps: Deps, queues: Partial<Record<QueueName, number>>, opts: { sweep: boolean; onStop?: () => Promise<unknown> }) {
+export async function startRunner(boss: PgBoss, deps: Deps, queues: Partial<Record<QueueName | typeof WEBHOOK_QUEUE, number>>, opts: { sweep: boolean; onStop?: () => Promise<unknown> }) {
   const id = `${hostname()}-${process.pid}-${randomBytes(3).toString("hex")}`;
-  const names = Object.keys(queues) as QueueName[];
+  const names = Object.keys(queues) as (QueueName | typeof WEBHOOK_QUEUE)[];
   const db = getDb();
   const beat = () =>
     db
@@ -48,6 +49,13 @@ export async function startRunner(boss: PgBoss, deps: Deps, queues: Partial<Reco
   const timers = [setInterval(() => beat().catch((e) => console.error("heartbeat", e)), HEARTBEAT_MS)];
 
   for (const name of names) {
+    if (name === WEBHOOK_QUEUE) {
+      // A throw makes pg-boss retry (3 times, backoff, set when the delivery is queued).
+      await boss.work<WebhookTask>(name, { localConcurrency: queues[name] ?? 1, batchSize: 1 }, async (jobs) => {
+        for (const j of jobs) await deliver(j.data);
+      });
+      continue;
+    }
     // localConcurrency per queue: llm stays under Gemini's per-minute limit, render runs one or two at a time.
     await boss.work<StepTask>(name, { localConcurrency: queues[name] ?? 1, batchSize: 1 }, async (jobs) => {
       for (const j of jobs) await runStep(deps, j.data, id);

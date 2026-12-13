@@ -166,18 +166,18 @@ describe("presence checks from a quick audit", () => {
       { source: "dns.mx", data: { present: true } },
     ]);
     expect(checks["hosting-https"]?.ok).toBe(true);
-    expect(checks["titulos-meta"]?.ok).toBe(true);
+    expect(checks["titles-meta"]?.ok).toBe(true);
     expect(checks["open-graph"]?.ok).toBe(false);
-    expect(checks["datos-estructurados-negocio"]?.ok).toBe(true);
-    expect(checks["canales-contacto"]?.ok).toBe(true);
-    expect(checks["ga4-propiedad"]?.ok).toBe(false);
+    expect(checks["business-structured-data"]?.ok).toBe(true);
+    expect(checks["contact-channels"]?.ok).toBe(true);
+    expect(checks["ga4-property"]?.ok).toBe(false);
     expect(checks["robots-txt"]?.ok).toBe(true);
     // GPTBot (training) blocked is fine; OAI-SearchBot (ChatGPT search) blocked is not.
-    expect(checks["ia-acceso-rastreadores"]).toEqual({ ok: false, detail: "robots.txt bloquea a oai-searchbot." });
+    expect(checks["ai-crawler-access"]).toEqual({ ok: false, detail: "robots.txt bloquea a oai-searchbot." });
     expect(checks["sitemap-xml"]).toBeUndefined();
     expect(checks.spf?.ok).toBe(false);
     expect(checks.dmarc?.ok).toBe(false);
-    expect(checks["correo-dominio"]?.ok).toBe(true);
+    expect(checks["domain-email"]?.ok).toBe(true);
     expect(social).toEqual(["https://instagram.com/sol"]);
   });
 });

@@ -109,7 +109,7 @@ describe("routes", () => {
     expect((await call("POST", "/api/jobs", "tenant_admin", { tenantId: TENANT_B, workflowId: "social", input: {} })).statusCode).toBe(403);
     expect((await call("POST", "/api/leads", "reviewer", { tenantId: TENANT_B, channel: "whatsapp", contact: "x" })).statusCode).toBe(403);
     expect((await call("PUT", "/api/checklist/context", "tenant_admin", { tenantId: TENANT_B, context: "x" })).statusCode).toBe(403);
-    expect((await call("PUT", "/api/checklist/dominio-propio", "reviewer", { tenantId: TENANT_B, status: "done" })).statusCode).toBe(403);
+    expect((await call("PUT", "/api/checklist/own-domain", "reviewer", { tenantId: TENANT_B, status: "done" })).statusCode).toBe(403);
     expect((await call("GET", `/api/tenants/${TENANT_B}/users`, "tenant_admin")).statusCode).toBe(403);
     expect((await call("PUT", `/api/tenants/${TENANT_A}/workflows/social`, "reviewer", { activeVersion: 1, enabled: true })).statusCode).toBe(403);
   });

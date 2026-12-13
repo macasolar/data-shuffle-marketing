@@ -11,6 +11,8 @@ export class AppError extends Error {
 
 export const notFound = (what = "Recurso") => new AppError(404, "not_found", `${what} no encontrado`);
 export const forbidden = () => new AppError(403, "forbidden", "No autorizado para esta acción");
+/** 403: restoring a version is for the owners of the company. */
+export const ownerRequired = () => new AppError(403, "owner_required", "Solo los dueños pueden restaurar una versión.");
 export const badRequest = (message: string, code = "bad_request") => new AppError(400, code, message);
 
 /** Maps a Postgres unique violation to a 409. */

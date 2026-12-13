@@ -48,7 +48,7 @@ export const SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due", "cancele
 export const API_SCOPES = ["read", "write"] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 /** What a plan allows; null = unlimited. maxPeople counts the owner. */
-export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null; ai: boolean };
+export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null; ai: boolean; historyDays: number | null };
 
 export type Role = (typeof ROLES)[number];
 export const MEMBERSHIP_ROLES = ["owner", "editor"] as const;
@@ -458,6 +458,8 @@ export const checklistFiles = pgTable(
     text: text("text"),
     uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // Soft delete: a version inside its retention may still reference the file; the daily purge erases it when none does.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [index("dsm_checklist_files_item").on(t.tenantId, t.itemId)],
 );
@@ -541,7 +543,9 @@ export const apiKeys = pgTable("dsm_api_keys", {
   prefix: text("prefix").notNull(),
   keyHash: text("key_hash").notNull().unique(),
   scopes: text("scopes").array().$type<ApiScope[]>().notNull(),
-  companyIds: uuid("company_ids").array(),
+  // The one company a key reaches; null only for OAuth access rows (they reach the person's memberships).
+  tenantId: uuid("tenant_id").references(() => tenants.id),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
@@ -580,7 +584,7 @@ export const oauthCodes = pgTable("dsm_oauth_codes", {
     .references(() => users.id, { onDelete: "cascade" }),
   redirectUri: text("redirect_uri").notNull(),
   codeChallenge: text("code_challenge").notNull(),
-  companyIds: uuid("company_ids").array(),
+  write: boolean("write").notNull().default(false),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
@@ -595,9 +599,93 @@ export const oauthConnections = pgTable("dsm_oauth_connections", {
     .references(() => users.id, { onDelete: "cascade" }),
   refreshHash: text("refresh_hash").notNull().unique(),
   apiKeyId: uuid("api_key_id").references(() => apiKeys.id, { onDelete: "set null" }),
-  companyIds: uuid("company_ids").array(),
+  write: boolean("write").notNull().default(false),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
+
+// Every change made through the public API (key or OAuth connection): one row per field, status or note, so owners
+// and editors can see it and undo it. `fieldId` is the global id `task/field`.
+export const changes = pgTable(
+  "dsm_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    actorType: text("actor_type").$type<"key" | "connection" | "user">().notNull(),
+    actorId: uuid("actor_id").notNull(),
+    actorLabel: text("actor_label").notNull(),
+    taskId: text("task_id").notNull(),
+    fieldId: text("field_id"),
+    kind: text("kind").$type<"value" | "status" | "note" | "file" | "context">().notNull(),
+    oldValue: text("old_value"),
+    newValue: text("new_value"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+    undoneBy: uuid("undone_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [index("dsm_changes_tenant_at").on(t.tenantId, t.at), check("dsm_changes_kind", inList(t.kind, ["value", "status", "note", "file", "context"]))],
+);
+
+// Responses kept 24 hours for the Idempotency-Key header of the API's writes (same user, key and request = same answer).
+export const idempotency = pgTable(
+  "dsm_idempotency",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    response: jsonb("response").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+
+// Webhooks of a company: signed POSTs when a task changes, a plan is ready or a job ends. The secret is kept to sign each delivery.
+export const WEBHOOK_EVENTS = ["task.updated", "plan.ready", "job.finished", "version.created"] as const;
+export const webhooks = pgTable(
+  "dsm_webhooks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    url: text("url").notNull(),
+    events: text("events").array().$type<(typeof WEBHOOK_EVENTS)[number][]>().notNull(),
+    secret: text("secret").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    disabledAt: timestamp("disabled_at", { withTimezone: true }),
+    lastDeliveryAt: timestamp("last_delivery_at", { withTimezone: true }),
+    lastStatus: integer("last_status"),
+    failures: integer("failures").notNull().default(0),
+  },
+  (t) => [index("dsm_webhooks_tenant").on(t.tenantId)],
+);
+
+// A saved copy of everything a company wrote in the guide (progress, file ids, context): to compare and to restore.
+export const VERSION_KINDS = ["manual", "monthly", "before_plan", "before_ai_apply", "before_restore"] as const;
+export type VersionSnapshot = {
+  progress: { itemId: string; status: string; note: string | null; values: Record<string, string> }[];
+  files: { id: string; itemId: string; fieldId: string; name: string }[];
+  context: string;
+};
+export const versions = pgTable(
+  "dsm_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    name: text("name").notNull(),
+    kind: text("kind").$type<(typeof VERSION_KINDS)[number]>().notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    snapshot: jsonb("snapshot").$type<VersionSnapshot>().notNull(),
+  },
+  (t) => [index("dsm_versions_tenant_at").on(t.tenantId, t.createdAt), check("dsm_versions_kind", inList(t.kind, VERSION_KINDS))],
+);

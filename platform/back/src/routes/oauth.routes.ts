@@ -1,6 +1,7 @@
 // OAuth 2.1 authorization server for the MCP connector, so claude.ai and ChatGPT can connect with one URL:
 // discovery documents (RFC 9728, RFC 8414), dynamic client registration (RFC 7591), authorization code + PKCE S256,
-// and refresh tokens. Access tokens are rows of dsm_api_keys (dsk_live_..., read-only, 1 hour), so requireApiKey is unchanged.
+// and refresh tokens. Access tokens are rows of dsm_api_keys (dsk_live_..., read or read+write, 1 hour), so requireApiKey is unchanged.
+// A connection is per person: it reaches every company the person is a member of (new ones included).
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
@@ -8,7 +9,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { requireRole } from "../auth/guards.js";
-import { assertCompaniesReachable, hashKey, newApiKey } from "../billing/api-keys.js";
+import { hashKey, newApiKey } from "../billing/api-keys.js";
 import { entitlementsOf } from "../billing/plans.js";
 import { config } from "../config.js";
 import { getDb } from "../db/client.js";
@@ -49,7 +50,7 @@ export const wellKnownRoutes: FastifyPluginAsync = async (app) => {
     resource: `${baseUrl(req)}/api/mcp`,
     authorization_servers: [baseUrl(req)],
     bearer_methods_supported: ["header"],
-    scopes_supported: ["read"],
+    scopes_supported: ["read", "write"],
     resource_name: "Data-Shuffle",
   });
   const server = (req: FastifyRequest) => ({
@@ -61,7 +62,7 @@ export const wellKnownRoutes: FastifyPluginAsync = async (app) => {
     grant_types_supported: ["authorization_code", "refresh_token"],
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
-    scopes_supported: ["read"],
+    scopes_supported: ["read", "write"],
   });
   for (const [name, doc] of [["oauth-protected-resource", resource], ["oauth-authorization-server", server]] as const) {
     app.get(`/.well-known/${name}`, { schema: { hide: true } }, async (req) => doc(req));
@@ -137,7 +138,7 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
           redirect_uri: z.string(),
           code_challenge: authorizeQuery.shape.code_challenge,
           state: z.string().max(2000).optional(),
-          companyIds: z.array(z.uuid()).optional(), // omitted = all my companies
+          write: z.boolean().default(false), // read-only unless the person allows changes
         }),
       },
     },
@@ -146,8 +147,6 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
       const c = await findClient(b.client_id, b.redirect_uri);
       const ent = await entitlementsOf(req.auth);
       if (!ent.unlimited && !ent.limits.mcp) throw planLimit(`Tu plan ${ent.planName} no incluye el servidor MCP. Cambia de plan para conectar tu asistente.`);
-      const ids = b.companyIds ? [...new Set(b.companyIds)] : null;
-      if (ids) await assertCompaniesReachable(req.auth, ids);
       const code = secret();
       await getDb().insert(oauthCodes).values({
         codeHash: hashKey(code),
@@ -155,7 +154,7 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
         userId: req.auth.id,
         redirectUri: b.redirect_uri,
         codeChallenge: b.code_challenge,
-        companyIds: ids,
+        write: b.write,
         expiresAt: new Date(Date.now() + CODE_TTL_MS),
       });
       const url = new URL(b.redirect_uri);
@@ -165,18 +164,18 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
     },
   );
 
-  /** A fresh read-only access key for a connection; the previous one (if any) stops working. */
-  async function issue(userId: string, companyIds: string[] | null, appName: string, previousKeyId: string | null) {
+  /** A fresh access key for a connection (read, or read+write); the previous one (if any) stops working. */
+  async function issue(userId: string, write: boolean, appName: string, previousKeyId: string | null) {
     const db = getDb();
     if (previousKeyId) await db.update(apiKeys).set({ revokedAt: new Date() }).where(eq(apiKeys.id, previousKeyId));
     const k = newApiKey();
     const [row] = await db
       .insert(apiKeys)
-      .values({ userId, name: `${appName} (conector)`, prefix: k.prefix, keyHash: k.hash, scopes: ["read"], companyIds, expiresAt: new Date(Date.now() + ACCESS_TTL_MS) })
+      .values({ userId, name: `${appName} (conector)`, prefix: k.prefix, keyHash: k.hash, scopes: write ? ["read", "write"] : ["read"], createdBy: userId, expiresAt: new Date(Date.now() + ACCESS_TTL_MS) })
       .returning({ id: apiKeys.id });
     return { keyId: row!.id, access: k.secret };
   }
-  const tokens = (access: string, refresh: string) => ({ access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_MS / 1000, refresh_token: refresh, scope: "read" });
+  const tokens = (access: string, refresh: string, write: boolean) => ({ access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_MS / 1000, refresh_token: refresh, scope: write ? "read write" : "read" });
 
   app.post("/oauth/token", { config: limit(60), schema: { hide: true } }, async (req, reply) => {
     reply.header("cache-control", "no-store");
@@ -190,17 +189,17 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
         return oauthError(reply, "invalid_grant", "Invalid, expired or already used code");
       }
       const [client] = await db.select({ name: oauthClients.name }).from(oauthClients).where(eq(oauthClients.id, code.clientId));
-      const { keyId, access } = await issue(code.userId, code.companyIds, client?.name ?? "Asistente de IA", null);
+      const { keyId, access } = await issue(code.userId, code.write, client?.name ?? "Asistente de IA", null);
       const refresh = secret();
       await db.insert(oauthConnections).values({
         clientId: code.clientId,
         userId: code.userId,
         refreshHash: hashKey(refresh),
         apiKeyId: keyId,
-        companyIds: code.companyIds,
+        write: code.write,
         expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
       });
-      return tokens(access, refresh);
+      return tokens(access, refresh, code.write);
     }
     if (str("grant_type") === "refresh_token") {
       const next = secret();
@@ -212,9 +211,9 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
         .returning();
       if (!conn || (str("client_id") && conn.clientId !== str("client_id"))) return oauthError(reply, "invalid_grant", "Invalid, expired or revoked refresh token");
       const [client] = await db.select({ name: oauthClients.name }).from(oauthClients).where(eq(oauthClients.id, conn.clientId));
-      const { keyId, access } = await issue(conn.userId, conn.companyIds, client?.name ?? "Asistente de IA", conn.apiKeyId);
+      const { keyId, access } = await issue(conn.userId, conn.write, client?.name ?? "Asistente de IA", conn.apiKeyId);
       await db.update(oauthConnections).set({ apiKeyId: keyId }).where(eq(oauthConnections.id, conn.id));
-      return tokens(access, next);
+      return tokens(access, next, conn.write);
     }
     return oauthError(reply, "unsupported_grant_type", "grant_type must be authorization_code or refresh_token");
   });
@@ -222,12 +221,12 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
   // "Apps conectadas" on the API y MCP page.
   app.get("/oauth/connections", member, async (req) => {
     const rows = await getDb()
-      .select({ id: oauthConnections.id, name: oauthClients.name, companyIds: oauthConnections.companyIds, createdAt: oauthConnections.createdAt, lastUsedAt: oauthConnections.lastUsedAt })
+      .select({ id: oauthConnections.id, name: oauthClients.name, write: oauthConnections.write, createdAt: oauthConnections.createdAt, lastUsedAt: oauthConnections.lastUsedAt })
       .from(oauthConnections)
       .innerJoin(oauthClients, eq(oauthClients.id, oauthConnections.clientId))
       .where(and(eq(oauthConnections.userId, req.auth.id), isNull(oauthConnections.revokedAt)))
       .orderBy(desc(oauthConnections.createdAt));
-    return rows;
+    return rows.map(({ write, ...c }) => ({ ...c, scopes: write ? ["read", "write"] : ["read"] }));
   });
 
   app.delete("/oauth/connections/:id", { ...member, schema: { params: idParams } }, async (req, reply) => {

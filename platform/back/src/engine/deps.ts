@@ -15,6 +15,7 @@ import { getDb } from "../db/client.js";
 import { createGeminiClient } from "../llm/gemini.js";
 import { gcsMediaStore } from "../media/gcs.js";
 import { createGeminiImageGenerator } from "../render/image-generator.js";
+import { configureWebhooks } from "../webhooks/webhooks.js";
 import { loadVersion } from "../workflows/loader.js";
 import { panamaToday } from "../workflows/template.js";
 import { createPgStore } from "./pg-store.js";
@@ -64,6 +65,7 @@ function businessProfileFor(store: Store, metricool: Deps["metricool"], now: () 
 }
 
 export function createDeps(queue: Queue, overrides: Partial<Deps> = {}): Deps {
+  configureWebhooks(() => queue);
   const store = overrides.store ?? createPgStore(getDb());
   const now = overrides.now ?? (() => new Date());
   const metricool = overrides.metricool ?? metricoolFor(store);

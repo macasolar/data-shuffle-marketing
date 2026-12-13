@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { type AuthUser, isPlatformAdmin, PRESENCE_ROLES, requireRole } from "../auth/guards.js";
 import { entitlementsOf, ownedCompanies, ownerOf } from "../billing/plans.js";
+import { revokeCompanyKeys } from "../billing/api-keys.js";
 import { hashPassword } from "../auth/password.js";
 import { config } from "../config.js";
 import { getDb } from "../db/client.js";
@@ -20,7 +21,7 @@ import { USER_CONFLICT } from "./tenants.routes.js";
 /** Monthly AI spend a company created by a member starts with; the platform admin can change it in Clientes. */
 export const NEW_COMPANY_LIMIT_USD = 5;
 /** The portal's reserved task that stores the business profile (platform/front/src/checklist/profile.ts). */
-const PROFILE_ITEM = "perfil-negocio";
+const PROFILE_ITEM = "business-profile";
 
 /** A member's companies with their role in each, oldest first. */
 export async function companiesOf(userId: string) {
@@ -41,7 +42,7 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const tokenParams = z.object({ token: z.string().min(10).max(100) });
 
 /** The user's role in a company: the platform admin counts as owner; null = not part of it. */
-async function roleIn(a: AuthUser, tenantId: string): Promise<MembershipRole | null> {
+export async function roleIn(a: AuthUser, tenantId: string): Promise<MembershipRole | null> {
   if (isPlatformAdmin(a)) return "owner";
   const [m] = await getDb()
     .select({ role: memberships.role })
@@ -161,6 +162,7 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
       await tx.delete(memberships).where(eq(memberships.tenantId, id));
       await tx.delete(invites).where(and(eq(invites.tenantId, id), isNull(invites.acceptedAt)));
       await tx.update(tenants).set({ paused: true }).where(eq(tenants.id, id));
+      await revokeCompanyKeys(tx, id);
     });
     return reply.code(204).send();
   });
@@ -218,7 +220,10 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
     if (ownersNow.length <= 1 && ownersNow.some((o) => o.userId === req.params.userId)) {
       throw new AppError(409, "last_owner", "La empresa necesita al menos un propietario");
     }
-    await db.delete(memberships).where(and(eq(memberships.tenantId, req.params.id), eq(memberships.userId, req.params.userId)));
+    await db.transaction(async (tx) => {
+      await tx.delete(memberships).where(and(eq(memberships.tenantId, req.params.id), eq(memberships.userId, req.params.userId)));
+      await revokeCompanyKeys(tx, req.params.id, req.params.userId);
+    });
     return reply.code(204).send();
   });
 

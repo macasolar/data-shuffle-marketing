@@ -1,14 +1,22 @@
-// Public read-only API (/api/v1, documented by OpenAPI) and the MCP server (/api/mcp), both with API keys.
+// Public API (/api/v1, documented by OpenAPI) and the MCP server (/api/mcp), both with API keys: reads, and writes with the write scope.
+import multipart from "@fastify/multipart";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { jsonSchemaTransform } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { rateKey, requireApiKey } from "../api/auth.js";
+import * as ai from "../api/ai.js";
+import * as cat from "../api/catalogue.js";
+import * as content from "../api/content.js";
 import * as svc from "../api/service.js";
+import * as ver from "../api/versions.js";
+import * as w from "../api/write.js";
+import { MAX_FILE_BYTES } from "../media/checklist-files.js";
 import { AppError } from "../errors.js";
 import { englishError, englishErrors } from "../api/english.js";
 import { mcpMetadataUrl } from "./oauth.routes.js";
@@ -18,11 +26,12 @@ const rateLimit = { rateLimit: { max: Number(process.env.API_RATE_LIMIT ?? 60), 
 const security = [{ bearer: [] }];
 const companyParams = idParams;
 const taskParams = idParams.extend({ taskId: z.string().min(1).max(80) });
+const langQuery = z.object({ lang: z.enum(["en", "es"]).default("en").describe("Language of the texts") });
 
 // The docs in English (the default) and Spanish: each route's summary, keyed by an id.
 const INFO = {
-  en: "Read-only API for your companies' online presence. Authenticate with an API key or an OAuth token: `Authorization: Bearer dsk_live_...`. Create keys in the portal, under \"API y MCP\". Errors come as `{ error: { code, message } }`, in English.",
-  es: "API de solo lectura de la presencia en línea de tus empresas. Autenticación con una clave de API o un token OAuth: `Authorization: Bearer dsk_live_...`. Las claves se crean en el portal, en \"API y MCP\".",
+  en: "API to read and update your companies' online presence (writes need a key or connection with write access). Authenticate with an API key or an OAuth token: `Authorization: Bearer dsk_live_...`. Create keys in the portal, under \"API y MCP\". Errors come as `{ error: { code, message } }`, in English.\n\n## Webhooks\nCreate webhooks in the portal (company settings, API). Events: `task.updated`, `plan.ready`, `job.finished`, `version.created`. Each delivery is a POST with JSON `{ id, event, company_id, at, data }` and the header `X-DSM-Signature: sha256=<hex>`, the HMAC-SHA256 of the raw body using the webhook secret (`whsec_...`, shown once). Check it before trusting the body. Answer 2xx within 10 seconds; failures are retried 3 times and a webhook that fails 20 times in a row is disabled.",
+  es: "API para leer y actualizar la presencia en línea de tus empresas (escribir requiere una clave o conexión con permiso de escritura). Autenticación con una clave de API o un token OAuth: `Authorization: Bearer dsk_live_...`. Las claves se crean en el portal, en \"API y MCP\".\n\n## Webhooks\nSe crean en el portal (ajustes de la empresa, API). Eventos: `task.updated`, `plan.ready`, `job.finished`, `version.created`. Cada entrega es un POST con JSON `{ id, event, company_id, at, data }` y la cabecera `X-DSM-Signature: sha256=<hex>`, el HMAC-SHA256 del cuerpo sin modificar con el secreto del webhook (`whsec_...`, se muestra una sola vez). Verifícala antes de confiar en el cuerpo. Responde 2xx en menos de 10 segundos; los fallos se reintentan 3 veces y un webhook que falla 20 veces seguidas se desactiva.",
 };
 const DOCS = {
   companies: { en: "Companies the key can reach", es: "Empresas a las que da acceso la clave" },
@@ -31,6 +40,29 @@ const DOCS = {
   plan: { en: "Latest online presence plan (or null)", es: "Último plan de presencia (o null)" },
   tasks: { en: "Catalogue tasks with the company's progress", es: "Tareas del catálogo con el avance de la empresa" },
   task: { en: "One task with its steps and saved values", es: "Una tarea con sus pasos y lo guardado" },
+  catalogue: { en: "The guide: groups, sections and tasks (no fields)", es: "La guía: grupos, secciones y tareas (sin campos)" },
+  section: { en: "One section with its tasks and their fields (id, name, type, limits)", es: "Una sección con sus tareas y sus campos (id, nombre, tipo, límites)" },
+  catalogueTask: { en: "One task with its steps and fields (id, name, type, limits)", es: "Una tarea con sus pasos y sus campos (id, nombre, tipo, límites)" },
+  getSection: { en: "A section's tasks with status, note and values", es: "Las tareas de una sección con estado, nota y valores" },
+  patchTask: { en: "Update a task: status, note and field values (only what you send changes, null clears). Supports If-Match and Idempotency-Key", es: "Actualiza una tarea: estado, nota y valores de campos (solo cambia lo que envías, null borra). Admite If-Match e Idempotency-Key" },
+  putField: { en: "Set or clear one field by id, name or alias. Supports If-Match and Idempotency-Key", es: "Fija o borra un campo por id, nombre o alias. Admite If-Match e Idempotency-Key" },
+  patchSection: { en: "Update several tasks of a section, all or nothing. Supports Idempotency-Key", es: "Actualiza varias tareas de una sección, todas o ninguna. Admite Idempotency-Key" },
+  uploadFile: { en: "Upload a file (multipart, field \"file\") to a file field. Needs write access", es: "Sube un archivo (multipart, campo \"file\") a un campo de archivos. Requiere permiso de escritura" },
+  deleteFile: { en: "Delete a file of a field. Needs write access", es: "Borra un archivo de un campo. Requiere permiso de escritura" },
+  getKit: { en: "The brand kit: text values, files and the list of slots", es: "El kit de marca: valores de texto, archivos y la lista de espacios" },
+  patchKit: { en: "Update the brand kit's text slots (voice, rules, colours as JSON, fonts); null clears", es: "Actualiza los espacios de texto del kit de marca (voz, reglas, colores en JSON, fuentes); null borra" },
+  patchProfile: { en: "Update the business profile answers (type, goal, networks...); null clears", es: "Actualiza las respuestas del perfil del negocio (tipo, objetivo, redes...); null borra" },
+  getContext: { en: "The free-text business context the AI reads", es: "El contexto del negocio en texto libre que lee la IA" },
+  putContext: { en: "Replace the business context. Needs write access", es: "Reemplaza el contexto del negocio. Requiere permiso de escritura" },
+  taskAi: { en: "Start the AI for a task (paid plans): drafts its text fields, or explains what to do. Answers with a job id", es: "Inicia la IA para una tarea (planes de pago): redacta sus campos de texto o explica qué hacer. Responde con un id de trabajo" },
+  startPlan: { en: "Start the AI online presence plan (paid plans). Answers with a job id", es: "Inicia el plan de presencia con IA (planes de pago). Responde con un id de trabajo" },
+  getJob: { en: "Status and output of an AI job", es: "Estado y resultado de un trabajo de IA" },
+  applyJob: { en: "Save the texts a finished task draft suggested into the task (history included)", es: "Guarda en la tarea los textos que sugirió un borrador terminado (con historial)" },
+  prompt: { en: "A ready-made prompt to paste into any AI assistant for this task", es: "Un prompt listo para pegar en cualquier asistente de IA para esta tarea" },
+  listVersions: { en: "Saved versions of the company's guide, newest first (kept 30 days on the free plan, 1 year on paid plans, unlimited on agency)", es: "Versiones guardadas de la guía de la empresa, la más nueva primero (30 días en el plan gratis, 1 año en los de pago, sin límite en agencia)" },
+  createVersion: { en: "Save a version of everything the company wrote in the guide. Needs write access", es: "Guarda una versión de todo lo que la empresa escribió en la guía. Requiere permiso de escritura" },
+  diffVersion: { en: "What differs between a version and another one (or the current state): by section, task and field", es: "En qué se diferencia una versión de otra (o del estado actual): por sección, tarea y campo" },
+  restoreVersion: { en: "Restore a version (all, or one section). Writes the differences as normal changes after saving a before_restore version. Needs write access and an owner of the company", es: "Restaura una versión (toda, o una sección). Escribe las diferencias como cambios normales tras guardar una versión before_restore. Requiere permiso de escritura y ser dueño de la empresa" },
   usage: { en: "The key's requests today and this month", es: "Solicitudes de la clave hoy y este mes" },
 } as const;
 const ES_SUMMARY = new Map<string, string>(Object.values(DOCS).map((d) => [d.en, d.es]));
@@ -43,7 +75,7 @@ export function spanishDoc(doc: { info: { description?: string }; paths?: Record
   return es;
 }
 
-export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
+export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) => {
   await app.register(swagger, {
     openapi: {
       info: { title: "Data-Shuffle API", version: "1.0.0", description: INFO.en },
@@ -65,7 +97,10 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) 
   const v1Routes: FastifyPluginAsyncZod = async (v1) => {
     v1.addHook("onRequest", requireApiKey("api"));
     v1.addHook("onSend", englishErrors);
+    await v1.register(multipart, { limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 0 } });
     const base = { config: rateLimit };
+    // Each AI start costs money: a key may start 10 an hour on top of the daily quota.
+    const aiLimit = { config: { rateLimit: { ...rateLimit.rateLimit, max: 10, timeWindow: "1 hour" } } };
     const tag = (summary: string) => ({ tags: ["v1"], summary, security });
 
     v1.get("/v1/companies", { ...base, schema: { ...tag(DOCS.companies.en), response: { 200: z.array(svc.Company) } } }, (req) => svc.companiesOfKey(req.key));
@@ -88,7 +123,150 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) 
     v1.get(
       "/v1/companies/:id/tasks/:taskId",
       { ...base, schema: { ...tag(DOCS.task.en), params: taskParams, response: { 200: svc.TaskDetail } } },
-      (req) => svc.getTask(req.key, req.params.id, req.params.taskId),
+      async (req, reply) => {
+        const task = await svc.getTask(req.key, req.params.id, req.params.taskId);
+        void reply.headers({ ...cat.aliasHeaders(cat.resolve("task", req.params.taskId)), etag: w.etagOf(task) });
+        return task;
+      },
+    );
+    v1.get(
+      "/v1/companies/:id/sections/:section",
+      { ...base, schema: { ...tag(DOCS.getSection.en), params: companyParams.extend({ section: z.string().min(1).max(80) }), response: { 200: svc.SectionState } } },
+      (req, reply) => {
+        void reply.headers(cat.aliasHeaders(cat.resolve("section", req.params.section)));
+        return svc.getSection(req.key, req.params.id, req.params.section);
+      },
+    );
+
+    // ---------- writes: need the write scope; every write counts in the daily quota like a read ----------
+    type Out = { used: Parameters<typeof cat.aliasHeaders>; body: unknown; etag?: string; status?: number };
+    const header = (req: FastifyRequest, name: string) => (typeof req.headers[name] === "string" ? (req.headers[name] as string) : undefined);
+    const write = async (req: FastifyRequest, reply: FastifyReply, run: () => Promise<Out>) => {
+      const out = await w.idempotent(req.key, header(req, "idempotency-key")?.slice(0, 200), `${req.method} ${req.url} ${JSON.stringify(req.body)}`, async () => {
+        const { used, body, etag, status } = await run();
+        return { status: status ?? 200, body, headers: { ...cat.aliasHeaders(...used), ...(etag && { etag }) } };
+      });
+      return reply.code(out.status).headers(out.headers).send(out.body);
+    };
+    const taskOut = ({ used, task }: Awaited<ReturnType<typeof w.patchTask>>): Out => ({ used, body: task, etag: w.etagOf(task) });
+    const headers = z.object({ "if-match": z.string().max(200).optional(), "idempotency-key": z.string().max(200).optional() });
+    v1.patch(
+      "/v1/companies/:id/tasks/:taskId",
+      { ...base, schema: { ...tag(DOCS.patchTask.en), headers, params: taskParams, body: w.Patch, response: { 200: svc.TaskDetail } } },
+      (req, reply) => write(req, reply, async () => taskOut(await w.patchTask(req.key, req.params.id, req.params.taskId, req.body, header(req, "if-match")))),
+    );
+    v1.put(
+      "/v1/companies/:id/fields/:field",
+      { ...base, schema: { ...tag(DOCS.putField.en), headers, params: companyParams.extend({ field: z.string().min(1).max(160) }), body: z.strictObject({ value: z.string().nullable() }), response: { 200: svc.TaskDetail } } },
+      (req, reply) => write(req, reply, async () => taskOut(await w.putField(req.key, req.params.id, req.params.field, req.body.value, header(req, "if-match")))),
+    );
+    v1.patch(
+      "/v1/companies/:id/sections/:section",
+      { ...base, schema: { ...tag(DOCS.patchSection.en), headers, params: companyParams.extend({ section: z.string().min(1).max(80) }), body: w.SectionPatch, response: { 200: svc.SectionState } } },
+      (req, reply) =>
+        write(req, reply, async () => {
+          const { used, section } = await w.patchSection(req.key, req.params.id, req.params.section, req.body);
+          return { used, body: section };
+        }),
+    );
+
+    // ---------- files, brand kit, profile, context ----------
+    const field = companyParams.extend({ taskId: z.string().min(1).max(80), field: z.string().min(1).max(160) });
+    v1.post(
+      "/v1/companies/:id/tasks/:taskId/fields/:field/files",
+      { ...base, schema: { ...tag(DOCS.uploadFile.en), consumes: ["multipart/form-data"], params: field, response: { 201: svc.FileView } } },
+      async (req, reply) => {
+        const part = await req.file();
+        if (!part) throw new AppError(400, "bad_request", "Send the file as multipart/form-data.");
+        const out = await content.uploadFile(req.key, req.params.id, req.params.taskId, req.params.field, { name: part.filename, mime: part.mimetype, body: await part.toBuffer() });
+        return reply.code(201).send(out);
+      },
+    );
+    v1.delete(
+      "/v1/companies/:id/tasks/:taskId/fields/:field/files/:fileId",
+      { ...base, schema: { ...tag(DOCS.deleteFile.en), params: field.extend({ fileId: z.uuid() }) } },
+      async (req, reply) => {
+        await content.deleteFile(req.key, req.params.id, req.params.taskId, req.params.field, req.params.fileId);
+        return reply.code(204).send();
+      },
+    );
+    v1.get("/v1/companies/:id/brand-kit", { ...base, schema: { ...tag(DOCS.getKit.en), params: companyParams } }, (req) => content.getBrandKit(req.key, req.params.id));
+    v1.patch(
+      "/v1/companies/:id/brand-kit",
+      { ...base, schema: { ...tag(DOCS.patchKit.en), headers, params: companyParams, body: content.KitPatch } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await content.patchBrandKit(req.key, req.params.id, req.body) })),
+    );
+    v1.patch(
+      "/v1/companies/:id/profile",
+      { ...base, schema: { ...tag(DOCS.patchProfile.en), headers, params: companyParams, body: content.ProfilePatch } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await content.patchProfile(req.key, req.params.id, req.body) })),
+    );
+    v1.get("/v1/companies/:id/context", { ...base, schema: { ...tag(DOCS.getContext.en), params: companyParams } }, (req) => content.getContext(req.key, req.params.id));
+    v1.put(
+      "/v1/companies/:id/context",
+      { ...base, schema: { ...tag(DOCS.putContext.en), headers, params: companyParams, body: z.strictObject({ context: z.string() }) } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await content.putContext(req.key, req.params.id, req.body.context) })),
+    );
+
+    // ---------- versions ----------
+    const versionParams = companyParams.extend({ versionId: z.uuid() });
+    v1.get("/v1/companies/:id/versions", { ...base, schema: { ...tag(DOCS.listVersions.en), params: companyParams } }, (req) => ver.versionsOf(req.key, req.params.id));
+    v1.post(
+      "/v1/companies/:id/versions",
+      { ...base, schema: { ...tag(DOCS.createVersion.en), headers, params: companyParams, body: ver.VersionBody } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await ver.saveVersion(req.key, req.params.id, req.body), status: 201 })),
+    );
+    v1.get(
+      "/v1/companies/:id/versions/:versionId/diff",
+      { ...base, schema: { ...tag(DOCS.diffVersion.en), params: versionParams, querystring: z.object({ to: z.string().max(40).optional().describe("A version id, or current (default)") }) } },
+      (req) => ver.compare(req.key, req.params.id, req.params.versionId, req.query.to),
+    );
+    v1.post(
+      "/v1/companies/:id/versions/:versionId/restore",
+      { ...base, schema: { ...tag(DOCS.restoreVersion.en), headers, params: versionParams, body: ver.RestoreBody.optional() } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await ver.restore(req.key, req.params.id, req.params.versionId, req.body ?? {}) })),
+    );
+
+    // ---------- AI (paid plans, the company owner's plan) ----------
+    v1.post(
+      "/v1/companies/:id/tasks/:taskId/ai",
+      { ...aiLimit, schema: { ...tag(DOCS.taskAi.en), headers, params: taskParams } },
+      (req, reply) => write(req, reply, async () => ({ used: [cat.resolve("task", req.params.taskId)], body: await ai.startTaskAi(req.key, opts.deps(), req.params.id, req.params.taskId), status: 202 })),
+    );
+    v1.post(
+      "/v1/companies/:id/plan",
+      { ...aiLimit, schema: { ...tag(DOCS.startPlan.en), headers, params: companyParams } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await ai.startPlan(req.key, opts.deps(), req.params.id), status: 202 })),
+    );
+    v1.get("/v1/jobs/:id", { ...base, schema: { ...tag(DOCS.getJob.en), params: idParams, response: { 200: ai.JobView } } }, (req) => ai.getJob(req.key, req.params.id));
+    v1.post(
+      "/v1/jobs/:id/apply",
+      { ...base, schema: { ...tag(DOCS.applyJob.en), headers, params: idParams, body: ai.ApplyBody } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await ai.applyJob(req.key, req.params.id, req.body ?? {}) })),
+    );
+    v1.get(
+      "/v1/companies/:id/tasks/:taskId/prompt",
+      { ...base, schema: { ...tag(DOCS.prompt.en), params: taskParams } },
+      (req) => ai.getPrompt(req.key, req.params.id, req.params.taskId),
+    );
+    v1.get("/v1/catalogue", { ...base, schema: { ...tag(DOCS.catalogue.en), querystring: langQuery, response: { 200: cat.CatalogueDoc } } }, (req) => cat.catalogueDoc(req.query.lang));
+    v1.get(
+      "/v1/catalogue/sections/:section",
+      { ...base, schema: { ...tag(DOCS.section.en), params: z.object({ section: z.string().min(1).max(80) }), querystring: langQuery, response: { 200: cat.SectionDoc } } },
+      (req, reply) => {
+        const r = cat.resolve("section", req.params.section);
+        void reply.headers(cat.aliasHeaders(r));
+        return cat.sectionDoc(r.node, req.query.lang);
+      },
+    );
+    v1.get(
+      "/v1/catalogue/tasks/:task",
+      { ...base, schema: { ...tag(DOCS.catalogueTask.en), params: z.object({ task: z.string().min(1).max(80) }), querystring: langQuery, response: { 200: cat.TaskDoc } } },
+      (req, reply) => {
+        const r = cat.resolve("task", req.params.task);
+        void reply.headers(cat.aliasHeaders(r));
+        return cat.taskDoc(r.node, req.query.lang);
+      },
     );
     v1.get("/v1/usage", { ...base, schema: { ...tag(DOCS.usage.en), response: { 200: svc.Usage } } }, (req) => svc.getUsage(req.key));
   };
@@ -127,8 +305,76 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) 
       );
       server.registerTool(
         "get_task",
-        { description: "One task with its steps and what the company saved in it.", inputSchema: { ...company, task_id: z.string().describe("Task id (see list_tasks)") } },
+        { description: "One task with its steps and what the company saved in it.", inputSchema: { ...company, task_id: z.string().describe("Task id or name (see list_tasks)") } },
         ({ company_id, task_id }) => tool(() => svc.getTask(k, company_id, task_id)),
+      );
+      server.registerTool(
+        "get_section",
+        { description: "A section's tasks with the company's status, note and saved value of each field (field ids and names included). Use describe_section for the field types and limits.", inputSchema: { ...company, section: z.string().describe("Section id or name") } },
+        ({ company_id, section }) => tool(() => svc.getSection(k, company_id, section)),
+      );
+      server.registerTool(
+        "set_fields",
+        {
+          description: "Saves field values in one task of the company's presence guide. Only the fields you send change; null clears one. Fields are named by id or name (see describe_section). Needs write access. Text fields only (not files or brand-kit fields); each has a maximum length.",
+          inputSchema: { ...company, task: z.string().describe("Task id or name"), values: z.record(z.string(), z.string().nullable()).describe("Field id or name -> new text, or null to clear") },
+        },
+        ({ company_id, task, values }) => tool(async () => (await w.patchTask(k, company_id, task, { values })).task),
+      );
+      server.registerTool(
+        "set_task_status",
+        {
+          description: "Sets a task's status (pending, done or na) and optionally its note (null clears the note). Needs write access.",
+          inputSchema: { ...company, task: z.string().describe("Task id or name"), status: svc.Status, note: z.string().nullable().optional().describe("Free note; omit to keep the current one") },
+        },
+        ({ company_id, task, status, note }) => tool(async () => (await w.patchTask(k, company_id, task, { status, note })).task),
+      );
+      server.registerTool(
+        "describe_section",
+        { description: "A section of the guide with its tasks and their fields: id, name, aliases, label, hint, type (text, file or kit), accepted files and maximum length. Accepts the section id, name or an old name.", inputSchema: { section: z.string().describe("Section id or name (see GET /v1/catalogue)"), lang: z.enum(["en", "es"]).optional().describe("Language of the texts, default en") } },
+        ({ section, lang }) => tool(async () => cat.sectionDoc(cat.resolve("section", section).node, lang ?? "en")),
+      );
+      server.registerTool(
+        "set_profile",
+        { description: "Updates answers of the business profile (type, site, model, sells, visits, stage, goal, customers, bookings, markets, team, ads, networks). Values are option ids, networks a comma list; null clears. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Profile field -> value, or null to clear") } },
+        ({ company_id, values }) => tool(() => content.patchProfile(k, company_id, { values })),
+      );
+      server.registerTool(
+        "set_brand_kit",
+        { description: "Updates text slots of the brand kit: voice (tagline, personality, tone, address, emoji, words-use, words-avoid, sample-phrases, hashtags), rules (dos, donts, legal-mentions), usage notes, fonts (font-heading, font-body) and colors (a JSON list of {name, hex, role}). Logos and images are files and cannot be set here. null clears. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Slot id -> text, or null to clear") } },
+        ({ company_id, values }) => tool(() => content.patchBrandKit(k, company_id, { values })),
+      );
+      server.registerTool(
+        "run_task_ai",
+        { description: "Starts the Data-Shuffle AI for a task: it drafts the task's text fields (or explains what to do when it has none). Returns a job id; poll get_job, then apply_job to save the drafts. Paid plans only; costs money, so run it once per task and wait for the result.", inputSchema: { ...company, task: z.string().describe("Task id or name") } },
+        ({ company_id, task }) => tool(() => ai.startTaskAi(k, opts.deps(), company_id, task)),
+      );
+      server.registerTool("get_job", { description: "Status of an AI job (queued, running, succeeded, failed...) and, once it has succeeded, its output.", inputSchema: { job_id: z.uuid() } }, ({ job_id }) => tool(() => ai.getJob(k, job_id)));
+      server.registerTool(
+        "apply_job",
+        { description: "Saves the texts suggested by a succeeded task draft job into the task's fields (history included). Optionally only some fields. Needs write access.", inputSchema: { job_id: z.uuid(), fields: z.array(z.string()).optional().describe("Field ids or names to apply; default all") } },
+        ({ job_id, fields }) => tool(() => ai.applyJob(k, job_id, { fields })),
+      );
+      server.registerTool(
+        "get_prompt",
+        { description: "A ready-made prompt (Spanish) for this task, with the company's context and saved data, to paste into any AI assistant. Free: it does not use the Data-Shuffle AI.", inputSchema: { ...company, task: z.string().describe("Task id or name") } },
+        ({ company_id, task }) => tool(() => ai.getPrompt(k, company_id, task)),
+      );
+      server.registerTool("list_versions", { description: "Saved versions of the company's guide (name, kind, date, who), newest first.", inputSchema: company }, ({ company_id }) => tool(() => ver.versionsOf(k, company_id)));
+      server.registerTool(
+        "create_version",
+        { description: "Saves a named version of everything the company wrote in the guide (to compare or restore later). Needs write access.", inputSchema: { ...company, name: z.string().trim().min(1).max(120) } },
+        ({ company_id, name }) => tool(() => ver.saveVersion(k, company_id, { name })),
+      );
+      server.registerTool(
+        "compare_versions",
+        { description: "What differs between a version and another one (or the current state when `to` is omitted), by section, task and field.", inputSchema: { ...company, from_version_id: z.uuid(), to: z.string().max(40).optional().describe("A version id, or current (default)") } },
+        ({ company_id, from_version_id, to }) => tool(() => ver.compare(k, company_id, from_version_id, to)),
+      );
+      server.registerTool(
+        "what_changed",
+        { description: "The changes made to the company's guide since a date (who, what, old and new value), newest first.", inputSchema: { ...company, since: z.iso.datetime({ offset: true }).describe("ISO date and time"), limit: z.number().int().min(1).max(100).optional() } },
+        ({ company_id, since, limit }) => tool(() => ver.changesSince(k, company_id, since, limit)),
       );
       server.registerTool("get_usage", { description: "Requests made with this key today and this month, and the plan's daily limit." }, () => tool(() => svc.getUsage(k)));
 

@@ -1,10 +1,8 @@
 // API keys: "dsk_live_" + 24 random bytes. Only the sha256 is stored; the prefix is shown in lists.
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
-import { isPlatformAdmin, type AuthUser } from "../auth/guards.js";
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "../db/client.js";
-import { memberships, tenants } from "../db/schema.js";
-import { forbidden } from "../errors.js";
+import { apiKeys } from "../db/schema.js";
 
 export const hashKey = (secret: string) => createHash("sha256").update(secret).digest("hex");
 
@@ -14,13 +12,9 @@ export function newApiKey(): { secret: string; prefix: string; hash: string } {
   return { secret, prefix: secret.slice(0, 12), hash: hashKey(secret) };
 }
 
-/** Each company must be one the caller reaches: a membership, or any company for the platform admin. */
-export async function assertCompaniesReachable(auth: AuthUser, ids: string[]) {
-  const db = getDb();
-  const found = ids.length
-    ? await (isPlatformAdmin(auth)
-        ? db.select({ id: tenants.id }).from(tenants).where(inArray(tenants.id, ids))
-        : db.select({ id: memberships.tenantId }).from(memberships).where(and(eq(memberships.userId, auth.id), inArray(memberships.tenantId, ids))))
-    : [];
-  if (found.length !== ids.length) throw forbidden();
-}
+/** Revokes a company's keys: those a person created (when they leave it) or all of them (when it is archived). `db` may be a transaction. */
+export const revokeCompanyKeys = (db: Pick<ReturnType<typeof getDb>, "update">, tenantId: string, createdByUser?: string) =>
+  db
+    .update(apiKeys)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(apiKeys.tenantId, tenantId), isNull(apiKeys.revokedAt), createdByUser ? eq(apiKeys.userId, createdByUser) : undefined));

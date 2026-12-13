@@ -9,7 +9,7 @@ export type { PlanLimits };
 export type Entitlements = { planId: string; planName: string; priceUsd: number; status: string; limits: PlanLimits; unlimited: boolean };
 
 const GRACE_MS = 7 * 86_400_000;
-const NO_LIMITS: PlanLimits = { maxCompanies: null, maxPeople: null, api: true, mcp: true, apiDailyRequests: null, ai: true };
+const NO_LIMITS: PlanLimits = { maxCompanies: null, maxPeople: null, api: true, mcp: true, apiDailyRequests: null, ai: true, historyDays: null };
 
 /**
  * What the user's plan allows. The platform admin is unlimited. Others get their subscription's plan when it is

@@ -15,11 +15,13 @@ import { kbRoutes } from "./routes/kb.routes.js";
 import { checklistRoutes } from "./routes/checklist.routes.js";
 import { billingRoutes } from "./routes/billing.routes.js";
 import { companyRoutes } from "./routes/companies.routes.js";
+import { companyApiRoutes } from "./routes/company-api.routes.js";
 import { leadRoutes } from "./routes/leads.routes.js";
 import { oauthRoutes, wellKnownRoutes } from "./routes/oauth.routes.js";
 import { publicApiRoutes } from "./routes/public-api.routes.js";
 import { opsRoutes } from "./routes/ops.routes.js";
 import { tenantRoutes } from "./routes/tenants.routes.js";
+import { configureWebhooks } from "./webhooks/webhooks.js";
 import { workflowRoutes } from "./routes/workflows.routes.js";
 
 export type QueueStat = { name: string; queued: number; active: number };
@@ -67,10 +69,11 @@ export async function buildApp(opts: AppOptions) {
   await app.register(cors, { origin: env === "production" ? false : true });
   await app.register(rateLimit, { global: false });
 
+  configureWebhooks(() => opts.deps().queue);
   const routeOpts = { deps: opts.deps, oauth: opts.oauth ?? stubMetricoolOAuth, queueStats: opts.queueStats ?? (async () => []) };
   await app.register(
     async (api) => {
-      for (const r of [authRoutes, tenantRoutes, workflowRoutes, jobRoutes, opsRoutes, kbRoutes, leadRoutes, checklistRoutes, companyRoutes, billingRoutes, publicApiRoutes, oauthRoutes]) {
+      for (const r of [authRoutes, tenantRoutes, workflowRoutes, jobRoutes, opsRoutes, kbRoutes, leadRoutes, checklistRoutes, companyRoutes, companyApiRoutes, billingRoutes, publicApiRoutes, oauthRoutes]) {
         await api.register(r, routeOpts);
       }
     },

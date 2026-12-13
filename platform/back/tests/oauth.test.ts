@@ -47,7 +47,7 @@ const call = (method: "GET" | "POST" | "DELETE", url: string, queued: unknown[][
 };
 const q = (over: Record<string, string> = {}) =>
   new URLSearchParams({ client_id: CLIENT, redirect_uri: REDIRECT, response_type: "code", code_challenge: challenge, code_challenge_method: "S256", state: "xyz", ...over });
-const code = { clientId: CLIENT, userId: USER, redirectUri: REDIRECT, codeChallenge: challenge, companyIds: null, expiresAt: new Date(Date.now() + 60_000) };
+const code = { clientId: CLIENT, userId: USER, redirectUri: REDIRECT, codeChallenge: challenge, write: false, expiresAt: new Date(Date.now() + 60_000) };
 const tokenBody = (over: Record<string, string> = {}) => ({ grant_type: "authorization_code", code: "c", client_id: CLIENT, redirect_uri: REDIRECT, code_verifier: VERIFIER, ...over });
 
 describe("discovery", () => {
@@ -141,7 +141,7 @@ describe("token", () => {
   });
 
   test("a refresh token rotates: new pair back, the old key revoked; a revoked or unknown one fails", async () => {
-    const conn = { id: "n1", clientId: CLIENT, userId: USER, companyIds: null, apiKeyId: "k0" };
+    const conn = { id: "n1", clientId: CLIENT, userId: USER, write: false, apiKeyId: "k0" };
     const ok = await call("POST", "/api/oauth/token", [[conn], [{ name: "Claude" }], [], [{ id: "k1" }], []], { grant_type: "refresh_token", refresh_token: "r1" });
     expect(ok.statusCode, ok.body).toBe(200);
     expect(ok.json().access_token).toMatch(/^dsk_live_/);
@@ -156,7 +156,7 @@ describe("token", () => {
 describe("connections", () => {
   test("lists and disconnects; an unknown one is 404", async () => {
     const auth = { authorization: `Bearer ${jwt}` };
-    const list = await call("GET", "/api/oauth/connections", [[{ id: "n1", name: "Claude", companyIds: null }]], undefined, auth);
+    const list = await call("GET", "/api/oauth/connections", [[{ id: "n1", name: "Claude", write: false }]], undefined, auth);
     expect(list.json()).toHaveLength(1);
     expect((await call("DELETE", "/api/oauth/connections/00000000-0000-4000-8000-0000000000a1", [[{ apiKeyId: "k1" }], []], undefined, auth)).statusCode).toBe(204);
     expect((await call("DELETE", "/api/oauth/connections/00000000-0000-4000-8000-0000000000a1", [[]], undefined, auth)).statusCode).toBe(404);

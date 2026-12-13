@@ -8,6 +8,8 @@ import { z } from "zod";
 import type * as schema from "../src/db/schema.js";
 
 const results: unknown[][] = [];
+// Older tests queue one result for a whole transaction; the ones that set this run its code on the queue.
+let runTx = false;
 // Every builder method returns the chain; awaiting it consumes the next queued result.
 const chain: object = new Proxy(function () {}, {
   get: (_t, prop) =>
@@ -16,7 +18,9 @@ const chain: object = new Proxy(function () {}, {
           const next = results.shift();
           return next ? ok(next) : fail(new Error("contract test: no queued result for this query"));
         }
-      : () => chain,
+      : prop === "transaction" && runTx
+        ? (fn: (tx: object) => unknown) => fn(chain)
+        : () => chain,
   apply: () => chain,
 });
 vi.mock("../src/db/client.js", () => ({ getDb: () => chain, getPool: () => ({ query: async () => ({ rows: [] }) }) }));
@@ -268,7 +272,7 @@ beforeAll(async () => {
   adminToken = app.jwt.sign({ id: U, email: "a@example.com", role: "platform_admin", tenantId: null });
 });
 afterAll(() => app.close());
-beforeEach(() => void results.splice(0));
+beforeEach(() => ((runTx = false), void results.splice(0)));
 
 async function get(url: string, queued: unknown[][], auth = token) {
   results.push(...queued);
@@ -335,9 +339,9 @@ describe("contract: back responses match the portal's types", () => {
 
     const list = (await get("/api/companies", [[company], [
       { tenantId: TENANT_A, itemId: "spf", status: "done", values: { registro: "v=spf1" } },
-      { tenantId: TENANT_A, itemId: "perfil-negocio", status: "pending", values: { model: "local", done: "1" } },
+      { tenantId: TENANT_A, itemId: "business-profile", status: "pending", values: { model: "local", done: "1" } },
     ], [{ tenantId: TENANT_A, n: 2 }]], member)) as { id: string; progress: unknown[]; profile: unknown }[];
-    expect(list).toEqual([{ ...company, progress: [{ itemId: "spf", status: "done" }, { itemId: "perfil-negocio", status: "pending" }], profile: { model: "local", done: "1" }, helpRequests: 2 }]);
+    expect(list).toEqual([{ ...company, progress: [{ itemId: "spf", status: "done" }, { itemId: "business-profile", status: "pending" }], profile: { model: "local", done: "1" }, helpRequests: 2 }]);
 
     results.push([]); // not a member of that company
     const other = await app.inject({ method: "POST", url: `/api/companies/${TENANT_A}/switch`, headers: { authorization: `Bearer ${member}` } });
@@ -443,6 +447,7 @@ describe("contract: back responses match the portal's types", () => {
   });
 
   test("POST /checklist/plan starts a presence-plan job with the website and document text added server-side", async () => {
+    runTx = true;
     // The real, released workflow: the job input must pass its fields.
     const { loadVersion } = await import("../src/workflows/loader.js");
     const real = new URL("../../workflows", import.meta.url).pathname;
@@ -451,6 +456,7 @@ describe("contract: back responses match the portal's types", () => {
     results.push(
       [{ id: U, role: "member" }],
       [proPlan],
+      [], [], [{ settings: {} }], [{ id: "v1", name: "Antes del plan con IA", kind: "before_plan", createdAt: at }], [],
       [{ tenantId: TENANT_A, url: "https://laespiga.example/", kind: "home", title: "La Espiga", description: "Pan de masa madre", headings: ["Horario"], text: "Abrimos a las 6." }],
       [{ name: "menu.pdf", text: "Pan integral 2.50" }],
     );
@@ -542,28 +548,29 @@ describe("contract: back responses match the portal's types", () => {
   });
 
   test("GET /checklist and PUT /checklist/:itemId", async () => {
-    const fileRow = { id: "0b5f3c1e-8d2a-4c47-9a39-3f1f2a7c9e11", itemId: "logo-variantes", fieldId: "square-symbol", name: "logo.png", mime: "image/png", size: 3, createdAt: at };
-    const row = { itemId: "dominio-propio", status: "done", note: null, values: { domain: "acme.com" }, updatedAt: at, updatedBy: "jose@example.com" };
+    runTx = true;
+    const fileRow = { id: "0b5f3c1e-8d2a-4c47-9a39-3f1f2a7c9e11", itemId: "logo-variants", fieldId: "square-symbol", name: "logo.png", mime: "image/png", size: 3, createdAt: at };
+    const row = { itemId: "own-domain", status: "done", note: null, values: { domain: "acme.com" }, updatedAt: at, updatedBy: "jose@example.com" };
     const r = ChecklistResponse.parse(await get(`/api/checklist?tenantId=${TENANT_A}`, [[{ settings: { businessContext: "Ferretería en David" } }], [row], [fileRow]]));
     expect(r.context).toBe("Ferretería en David");
     expect(ChecklistResponse.parse(await get(`/api/checklist?tenantId=${TENANT_A}`, [[{ settings: {} }], [], []])).context).toBe("");
-    results.push([{ id: TENANT_A }]);
+    results.push([{ settings: {} }], [], []);
     const ctx = await app.inject({ method: "PUT", url: "/api/checklist/context", headers: { authorization: `Bearer ${token}` }, payload: { tenantId: TENANT_A, context: "  hola  " } });
     expect(ctx.statusCode, ctx.body).toBe(200);
     expect(ctx.json()).toEqual({ context: "hola" });
-    results.push([{ itemId: "ga4-propiedad", status: "na", note: "G-123", values: {}, updatedAt: at }]);
+    results.push([], [{ itemId: "ga4-property", status: "na", note: "G-123", values: {}, updatedAt: at }], []);
     const res = await app.inject({
       method: "PUT",
-      url: "/api/checklist/ga4-propiedad",
+      url: "/api/checklist/ga4-property",
       headers: { authorization: `Bearer ${token}` },
       payload: { tenantId: TENANT_A, status: "na", note: "G-123" },
     });
     expect(res.statusCode, res.body).toBe(200);
     expect(ChecklistProgress.parse(res.json()).updatedBy).toBe("jose@example.com");
     // Saving only the data keeps the status; a field id outside the kebab-case shape is refused.
-    results.push([{ itemId: "nap-canonico", status: "pending", note: null, values: { "main-phone": "+1 555" }, updatedAt: at }]);
+    results.push([], [{ itemId: "business-nap", status: "pending", note: null, values: { "main-phone": "+1 555" }, updatedAt: at }], []);
     const put = (values: Record<string, string>) =>
-      app.inject({ method: "PUT", url: "/api/checklist/nap-canonico", headers: { authorization: `Bearer ${token}` }, payload: { tenantId: TENANT_A, values } });
+      app.inject({ method: "PUT", url: "/api/checklist/business-nap", headers: { authorization: `Bearer ${token}` }, payload: { tenantId: TENANT_A, values } });
     const saved = await put({ "main-phone": " +1 555 ", "exact-public-name": "  " });
     expect(saved.statusCode, saved.body).toBe(200);
     expect(ChecklistProgress.parse(saved.json()).values).toEqual({ "main-phone": "+1 555" });
@@ -571,6 +578,7 @@ describe("contract: back responses match the portal's types", () => {
   });
 
   test("checklist files: upload to disk, read back with safe headers, delete; other types refused", async () => {
+    runTx = true;
     const { mkdtemp, readdir } = await import("node:fs/promises");
     const { tmpdir } = await import("node:os");
     const { config } = await import("../src/config.js");
@@ -578,43 +586,44 @@ describe("contract: back responses match the portal's types", () => {
     config.UPLOADS_DIR = dir;
     const auth = { authorization: `Bearer ${token}` };
     const bytes = Buffer.from("<svg/>");
-    results.push([{ id: "f1", itemId: "logo-variantes", fieldId: "square-symbol", name: "Logo Final.svg", mime: "image/svg+xml", size: 6, createdAt: at }]);
+    results.push([{ id: "f1", itemId: "logo-variants", fieldId: "square-symbol", name: "Logo Final.svg", mime: "image/svg+xml", size: 6, createdAt: at }], []);
     const up = await app.inject({
       method: "POST",
-      url: `/api/checklist/logo-variantes/files/square-symbol?tenantId=${TENANT_A}&name=${encodeURIComponent("Logo Final.svg")}`,
+      url: `/api/checklist/logo-variants/files/square-symbol?tenantId=${TENANT_A}&name=${encodeURIComponent("Logo Final.svg")}`,
       headers: { ...auth, "content-type": "image/svg+xml" },
       payload: bytes,
     });
     expect(up.statusCode, up.body).toBe(201);
-    const stored = await readdir(`${dir}/${TENANT_A}/logo-variantes/square-symbol`);
+    const stored = await readdir(`${dir}/${TENANT_A}/logo-variants/square-symbol`);
     expect(stored).toHaveLength(1);
     expect(stored[0]).toMatch(/^[0-9a-f-]{36}-logo-final\.svg$/);
 
-    results.push([{ id: "f1", tenantId: TENANT_A, path: `${TENANT_A}/logo-variantes/square-symbol/${stored[0]}`, name: "Logo Final.svg", mime: "image/svg+xml" }]);
+    results.push([{ id: "f1", tenantId: TENANT_A, path: `${TENANT_A}/logo-variants/square-symbol/${stored[0]}`, name: "Logo Final.svg", mime: "image/svg+xml" }]);
     const down = await app.inject({ method: "GET", url: "/api/checklist/files/0b5f3c1e-8d2a-4c47-9a39-3f1f2a7c9e11?download=1", headers: auth });
     expect(down.statusCode).toBe(200);
     expect(down.rawPayload.equals(bytes)).toBe(true);
     expect(down.headers["content-disposition"]).toContain("attachment");
     expect(down.headers["content-security-policy"]).toContain("sandbox");
 
-    results.push([{ id: "f1", tenantId: TENANT_A, path: `${TENANT_A}/logo-variantes/square-symbol/${stored[0]}` }], []);
+    results.push([{ id: "f1", tenantId: TENANT_A, itemId: "logo-variants", fieldId: "square-symbol", name: "Logo Final.svg", path: `${TENANT_A}/logo-variants/square-symbol/${stored[0]}` }], [], []);
     const del = await app.inject({ method: "DELETE", url: "/api/checklist/files/0b5f3c1e-8d2a-4c47-9a39-3f1f2a7c9e11", headers: auth });
     expect(del.statusCode).toBe(204);
-    expect(await readdir(`${dir}/${TENANT_A}/logo-variantes/square-symbol`)).toHaveLength(0);
+    // soft delete: the bytes stay until the purge finds no kept version that references the file
+    expect(await readdir(`${dir}/${TENANT_A}/logo-variants/square-symbol`)).toHaveLength(1);
 
     const exe = await app.inject({
       method: "POST",
-      url: `/api/checklist/logo-variantes/files/square-symbol?tenantId=${TENANT_A}&name=x.exe`,
+      url: `/api/checklist/logo-variants/files/square-symbol?tenantId=${TENANT_A}&name=x.exe`,
       headers: { ...auth, "content-type": "application/x-msdownload" },
       payload: Buffer.from("MZ"),
     });
     expect(exe.statusCode).toBe(415);
 
     // Documents are accepted with their text read at upload; text/plain arrives as bytes, not as a string body.
-    results.push([{ id: "f3", itemId: "perfil-negocio", fieldId: "documentos", name: "notas.txt", mime: "text/plain", size: 5, createdAt: at, chars: 5 }]);
+    results.push([{ id: "f3", itemId: "business-profile", fieldId: "documents", name: "notas.txt", mime: "text/plain", size: 5, createdAt: at, chars: 5 }], []);
     const txt = await app.inject({
       method: "POST",
-      url: `/api/checklist/perfil-negocio/files/documentos?tenantId=${TENANT_A}&name=notas.txt`,
+      url: `/api/checklist/business-profile/files/documentos?tenantId=${TENANT_A}&name=notas.txt`,
       headers: { ...auth, "content-type": "text/plain; charset=utf-8" },
       payload: Buffer.from("Hola."),
     });
@@ -622,7 +631,7 @@ describe("contract: back responses match the portal's types", () => {
     expect(txt.json()).toMatchObject({ chars: 5 });
     const doc = await app.inject({
       method: "POST",
-      url: `/api/checklist/perfil-negocio/files/documentos?tenantId=${TENANT_A}&name=viejo.doc`,
+      url: `/api/checklist/business-profile/files/documentos?tenantId=${TENANT_A}&name=viejo.doc`,
       headers: { ...auth, "content-type": "application/msword" },
       payload: Buffer.from("x"),
     });
@@ -634,7 +643,7 @@ describe("contract: back responses match the portal's types", () => {
     expect(other.statusCode).toBe(403);
     const otherUp = await app.inject({
       method: "POST",
-      url: `/api/checklist/logo-variantes/files/square-symbol?tenantId=6f1c2a52-0000-4000-8000-000000000b0b&name=x.png`,
+      url: `/api/checklist/logo-variants/files/square-symbol?tenantId=6f1c2a52-0000-4000-8000-000000000b0b&name=x.png`,
       headers: { ...auth, "content-type": "image/png" },
       payload: Buffer.from("x"),
     });
@@ -677,35 +686,5 @@ describe("contract: back responses match the portal's types", () => {
     const inv = await app.inject({ method: "POST", url: `/api/companies/${TENANT_A}/invites`, payload: {}, headers: { authorization: `Bearer ${owner}` } });
     expect(inv.statusCode, inv.body).toBe(402);
     expect(inv.json().error.code).toBe("plan_limit");
-  });
-
-  test("API keys: created on a plan with api (hash stored, secret shown once), 402 on free, revoke", async () => {
-    const member = app.jwt.sign({ id: U, email: "jose@example.com", role: "member", tenantId: TENANT_A });
-    const auth = { authorization: `Bearer ${member}` };
-    const stored = { id: JOB, name: "CI", prefix: "dsk_live_abc", keyHash: "x", scopes: ["read", "write"], companyIds: [TENANT_A], lastUsedAt: null, expiresAt: null, revokedAt: null, createdAt: at };
-    results.push([proPlan], [{ id: TENANT_A }], [{ n: 0 }], [stored]);
-    const res = await app.inject({ method: "POST", url: "/api/api-keys", payload: { name: "CI", scopes: ["write"], companyIds: [TENANT_A] }, headers: auth });
-    expect(res.statusCode, res.body).toBe(201);
-    const { key, secret } = res.json();
-    expect(secret).toMatch(/^dsk_live_/);
-    expect(key).not.toHaveProperty("keyHash");
-    expect(key.scopes).toEqual(["read", "write"]);
-    const { hashKey } = await import("../src/billing/api-keys.js");
-    expect(hashKey(secret)).not.toBe(secret);
-    expect(hashKey(secret)).toMatch(/^[0-9a-f]{64}$/);
-    // a company the caller is not a member of
-    results.push([proPlan], []);
-    expect((await app.inject({ method: "POST", url: "/api/api-keys", payload: { name: "CI", scopes: ["read"], companyIds: [TENANT_A] }, headers: auth })).statusCode).toBe(403);
-    // free plan
-    results.push([freePlan]);
-    const free = await app.inject({ method: "POST", url: "/api/api-keys", payload: { name: "CI", scopes: ["read"] }, headers: auth });
-    expect(free.statusCode).toBe(402);
-    expect(free.json().error.code).toBe("plan_limit");
-    // list and revoke
-    expect(((await get("/api/api-keys", [[proPlan], [stored]], member)) as unknown[]).length).toBe(1);
-    results.push([{ id: JOB }]);
-    expect((await app.inject({ method: "DELETE", url: `/api/api-keys/${JOB}`, headers: auth })).statusCode).toBe(204);
-    results.push([]);
-    expect((await app.inject({ method: "DELETE", url: `/api/api-keys/${JOB}`, headers: auth })).statusCode).toBe(404);
   });
 });
