@@ -65,13 +65,14 @@ Plans and design in `docs/PRODUCT-PLANS.md`. Built: plans and subscriptions (man
 (402 `plan_limit` on companies, invites, accept, sign-up), API keys (Mi cuenta > Plan), `/api/v1` read
 endpoints (companies, profile, plan, tasks, usage) with OpenAPI at `/api/v1/docs`, and the MCP server at
 `/api/mcp` (list_companies, get_plan, list_tasks, get_task, get_usage). Keys and connection instructions on
-the portal page "API y MCP" (`/presencia/api`); a key reaches all the user's companies or only chosen ones. Key auth checks revoked/expired,
+the portal page "API y MCP" (`/presencia/api`); since 2026-12-12 a key reaches one company (see the write-tools row below). Key auth checks revoked/expired,
 the plan's `api`/`mcp` flag, a daily quota (`dsm_api_usage`) and 60 requests/min per key.
 
 | | To-do |
 |---|---|
 | [x] | OAuth sign-in for the MCP server (claude.ai and ChatGPT custom connectors): discovery documents, dynamic client registration, authorization code + PKCE S256, refresh rotation, `/conectar` consent page, "Apps conectadas" on API y MCP (`back/src/routes/oauth.routes.ts`, migration 0012). Access tokens are 1 h `dsk_live_` rows in `dsm_api_keys`. Tested end to end locally with the MCP SDK; not yet against real claude.ai or ChatGPT, and nginx must be redeployed for the `/.well-known/oauth-*` proxy. |
-| [ ] | Write tools (mark task done, fill a field) and enforce the key's `write` scope; an audit log of changes by API key. |
+| [x] | **API v2 writes (build steps 2 and 3, 2026-12-12, migration 0014)**: keys belong to one company (`POST/GET/DELETE /companies/:id/api-keys`, `dsm_api_keys.tenant_id`, revoked when their creator leaves or the company is archived; the old `/api-keys` routes are gone); `PATCH /v1/companies/{id}/tasks/{task}`, `PUT .../fields/{field}`, `PATCH .../sections/{section}` (all or nothing), `GET .../sections/{section}`; ETag + If-Match (412), Idempotency-Key (24 h, `dsm_idempotency`); history in `dsm_changes` with `GET /companies/:id/changes` and `POST .../changes/:id/undo`; OAuth approve takes `write` and no company list (a connection reaches all the person's memberships); MCP `set_fields`, `set_task_status`, `get_section`. Code: `back/src/api/write.ts`, `back/src/routes/company-api.routes.ts`. Tests: `tests/api-writes.test.ts` (queue-mocked DB) plus a local smoke on the dev DB (rollback, undo, replay checked). Not done: file upload, brand kit, profile, context, AI actions (step 4), If-Match on section PATCH, portal screens (front agent). |
+| [x] | **API v2 steps 4 and 5 (2026-12-12, migration 0015)**: `POST/DELETE /v1/companies/{id}/tasks/{task}/fields/{field}/files` (multipart, same type/size rules, history kind `file`, listed in `GET .../tasks/{task}` as `files`), `GET/PATCH .../brand-kit`, `PATCH .../profile`, `GET/PUT .../context`, `POST .../tasks/{task}/ai`, `POST .../plan`, `GET /v1/jobs/{id}`, `POST /v1/jobs/{id}/apply`, `GET .../tasks/{task}/prompt`; MCP `set_profile`, `set_brand_kit`, `run_task_ai`, `get_job`, `apply_job`, `get_prompt`. Webhooks (`dsm_webhooks`; events `task.updated`, `plan.ready`, `job.finished`; HMAC `X-DSM-Signature`, pg-boss queue `webhook`, the worker must run it; 20 failures disable; SSRF guard in production): portal routes `/companies/:id/webhooks` (GET, POST, DELETE, `/test`). Undo works for kit and profile values, refuses file and context changes (`not_undoable`). Code: `back/src/api/{content,ai,kit-slots}.ts`, `back/src/webhooks/webhooks.ts`. Tests: `api-step4.test.ts`, `webhooks.test.ts`. Not done: kit file uploads through the API, Idempotency-Key on file upload, the portal webhook page and the `file`/`context` change kinds in the portal (front agent). |
 | [ ] | Check the real menu names for adding a custom connector in Claude and ChatGPT, and test both against production (the "API y MCP" page guesses ChatGPT's path). |
 | [ ] | OAuth: dynamic client registration is only rate limited (no cap on stored clients); a connection's "last used" updates only on refresh; CORS is off, so browser MCP clients (Inspector) cannot connect. |
 | [ ] | Roadmap items not built yet (docs/reviews/presence-roadmap.md): monthly re-scan with alerts and reminders (needs a scheduler and email/WhatsApp), read-only Google/Meta connections, competitor benchmark, review QR kit, write tools in the MCP. |
@@ -80,6 +81,14 @@ the plan's `api`/`mcp` flag, a daily quota (`dsm_api_usage`) and 60 requests/min
 | [ ] | Payment provider (placeholder `manual` provider; plans are set by the admin). See `docs/PRODUCT-PLANS.md`. |
 | [ ] | AI caps per plan, after measuring real spend. |
 | [ ] | Real 429s (quota, rate limit) not exercised against a live server; only mocked tests. |
+
+## Company versions and history (2026-12-12, migration 0016)
+
+Every change is recorded (portal saves, context, files, restore as actor `user`), versions are saved
+(manual, monthly, before a plan, before applying AI to several fields, before a restore), compared and restored
+(owners only), with a retention window by plan (`historyDays`). Design: docs/PRODUCT-PLANS.md section 11.
+Verified on the dev database with an in-process smoke; the worker's two pg-boss jobs (purge 03:30, monthly
+04:00 on the 1st) are written and typed but have not run in a real worker yet. The portal screens are pending.
 
 ## Built
 

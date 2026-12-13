@@ -136,3 +136,108 @@ terms of use and privacy policy (including API terms), real bot protection.
 - [ ] Measure AI spending per plan run, per draft and per active company per month, then set the paid caps.
 - [ ] Choose the payment provider (confirm payouts to a Panamanian bank and fees: Paddle, Polar, others).
 - [ ] Spec and build the "generate a prompt" feature for Gratis (José to describe it).
+
+## 10. API v2 scope: read and write every field (design, 2026-12-12)
+
+Decisions (José, 2026-12-12):
+
+1. A person writes only to companies they are a member of (owner or editor). **API keys belong to one
+   company**: created from that company by an owner or an editor, listed for its team, revoked
+   automatically when their creator leaves the company. Keys with "all companies" or several companies
+   go away (only test keys exist today; they get revoked with the migration).
+2. Editors write too (not only owners), and see the change history.
+3. API writes count toward the daily quota, like reads.
+4. Default maximum of 5,000 characters per text field, overridable per field in the catalogue.
+5. **Every field, task and section has a stable id and a unique, changeable name** (below).
+6. **All identifiers are English** (ids and names of groups, sections, tasks and fields). Today section and
+   task ids are Spanish (`negocio`, `nap-canonico`) while field ids are English: they are renamed to English
+   once, with a data migration, before the API freezes them. After that ids never change; names can.
+7. **Sign-in connections (OAuth) are per person**: a connection reaches every company the person is a member
+   of (new ones included, ones they leave drop out); no company choice at consent. The person tells the
+   assistant which company to work on. API keys stay one company each.
+
+### Ids and names
+
+Today field ids are unique only inside their task (652 distinct ids for 720 fields; 46 repeat, for
+example `profile-picture` in 5 tasks). The API needs one global identifier, and names must be free to
+change without breaking integrations or stored data.
+
+| | Stable `id` | `name` |
+|---|---|---|
+| What | never changes, never reused | unique, readable, can be renamed |
+| Field example | `business-nap/exact-public-name` (English task id + field id, frozen) | `business.public_name` |
+| Task example | `business-nap` (was `nap-canonico`) | `business.nap` |
+| Section example | `business` (was `negocio`) | `business` |
+| Stored data | keyed by id, so a rename never touches the database | not stored |
+| After a rename | unchanged | the old name goes to `aliases` and still resolves |
+
+- The catalogue (`platform/front/src/checklist/sections.json`) gets `name` and `aliases` on each
+  section, task and field. Group, section and task ids are renamed to English once (a mapping file plus a
+  database migration of progress, files, help requests, profile plan additions and stored plan outputs);
+  from then on ids are frozen.
+- The API accepts the id or the current name or an alias anywhere a field, task or section is named;
+  responses always carry both `id` and `name`. A request that used an alias gets a `Deprecation`
+  header with the current name.
+- A check in the catalogue tests: names unique across the whole catalogue, aliases never reused, ids
+  never removed (a removed field is marked `retired`, its stored values stay readable).
+- The repeated ids (same fact in several tasks, like `legal-name` or `owner-email`) are candidates for
+  **shared fields**: one value in the business memory, shown in each task, like the brand kit slots
+  already work. Decide case by case later.
+
+### Endpoints
+
+- Discover: `GET /v1/catalogue`, `GET /v1/catalogue/sections/{section}`, `GET /v1/catalogue/tasks/{task}`
+  (fields with id, name, aliases, label, hint, type text/file/kit, max length, accepted files). English,
+  `?lang=es` for Spanish.
+- Read a company: `GET /v1/companies/{id}/sections/{section}`, `GET .../tasks/{task}`, `GET .../facts`,
+  `GET .../brand-kit`, `GET .../profile`.
+- Write: `PATCH .../tasks/{task}` (`status`, `note`, `values` by field id or name, `null` clears; only the
+  fields sent change), `PUT .../fields/{field}` (one field; the field name is global, so no task needed),
+  `PATCH .../sections/{section}` (several tasks, all or nothing), files `POST/DELETE
+  .../fields/{field}/files`, `PATCH .../brand-kit`, `PATCH .../profile`, `PUT .../context`.
+- AI (paid plans, company owner's plan): `POST .../tasks/{task}/ai`, `POST .../plan`, `GET /v1/jobs/{id}`,
+  `POST /v1/jobs/{id}/apply`, `GET .../tasks/{task}/prompt`.
+- MCP tools mirror them: `describe_section`, `get_section`, `set_fields`, `set_task_status`,
+  `set_profile`, `set_brand_kit`, `run_task_ai`.
+
+### Rules
+
+- Keys: `read` or `read`+`write`, chosen at creation. Plan: the company owner's plan must include the API.
+- Change history table: date, company, key or connection or user, field id, old and new value; shown to
+  owners and editors in the portal ("Cambios por API"), with undo.
+- `ETag` per task and `If-Match` on writes (409 on a concurrent change); `Idempotency-Key` on POSTs.
+- Errors in English with `code`; validation errors name the field (`id` and `name`).
+
+### Build order
+
+1. Names and aliases in the catalogue (+ uniqueness tests), discovery endpoints.
+2. Keys per company (migration, portal page moves to the company: "Empresa y equipo > API"), write
+   scope, field-by-field writes, history, max length, ETag.
+3. MCP write tools.
+4. Files, brand kit, profile, context; AI actions and apply.
+5. Webhooks; shared fields.
+
+## 11. Company versions and history (built 2026-12-12)
+
+Decisions (José): every change is recorded; retention is 30 days on free, 1 year on esencial and pro,
+unlimited on agencia (`limits.historyDays`, null = unlimited, decided by the company owner's plan);
+automatic versions monthly, before a new AI plan and before applying AI suggestions to several fields;
+restoring a version is for owners only (undoing one change stays owners and editors).
+
+- `dsm_changes` now also takes actor type `user` (portal saves, context, files, restore). The portal
+  checklist save diffs old against new: one row per changed field, status or note, none when nothing changed.
+- `dsm_versions` (kind: manual, monthly, before_plan, before_ai_apply, before_restore) keeps a snapshot:
+  every progress row (the brand kit and the profile are progress rows), the ids of the files, the context.
+- File deletion is soft (`deleted_at`); every read ignores soft-deleted files. The daily purge (worker, 03:30)
+  deletes changes and versions past each owner's window, then erases a soft-deleted file (row and disk) only
+  when no kept version references it. The monthly job (1st, 04:00) saves a version for each company with
+  changes since its last version.
+- Restore: first a `before_restore` version, then every difference written as a normal change in one
+  transaction (each can be undone), soft-deleted files come back, files added since go to soft-deleted.
+  Optional `section` (a guide section, `brand`, `profile` or `context`).
+- Portal: `GET /companies/:id/changes?actor=`, `GET|POST /companies/:id/versions`,
+  `GET .../versions/:versionId/diff?to=`, `POST .../versions/:versionId/restore` (owners). The portal saves of
+  AI text send `ai: true` on `PUT /checklist/:itemId`, so more than one changed field saves a version first.
+- API v1 and MCP: `GET|POST /v1/companies/{id}/versions`, `.../versions/{versionId}/diff`, `.../restore`
+  (write scope and the key's person must be an owner now, else 403 `owner_required`); tools `list_versions`,
+  `create_version`, `compare_versions`, `what_changed`; webhook `version.created`.
