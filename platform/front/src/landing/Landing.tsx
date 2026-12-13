@@ -28,7 +28,7 @@ function Heading({ id, children, sub }: { id: string; children: string; sub?: st
 
 function PlanMock({ lang }: { lang: c.Lang }) {
   const h = c.hero
-  const stageColor = [GROUP_COLOR.base, GROUP_COLOR.local, GROUP_COLOR.redes]
+  const stageColor = [GROUP_COLOR.base, GROUP_COLOR.local, GROUP_COLOR.social]
   return (
     <div role="img" aria-label={h.mockTitle[lang]} className="relative rounded-2xl border border-line bg-surface p-5 shadow-2xl shadow-black/40">
       <div className="mb-4 flex items-center justify-between">

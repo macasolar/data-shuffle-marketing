@@ -133,7 +133,7 @@ function Slot({ slot, value, onChange, files, tenantId }: { slot: KitSlot; value
       <div className="mt-1.5"><SlotSpec id={slot.id} /></div>
       <div className="mt-2">
         {slot.kind === 'file' ? (
-          <FileField field={{ id: slot.id, label: slot.label, type: 'file', accept: slot.accept, multiple: slot.multiple }} files={files} tenantId={tenantId} itemId={KIT_ITEM} label={label} />
+          <FileField field={{ id: slot.id, name: slot.id, aliases: [], label: slot.label, type: 'file', accept: slot.accept, multiple: slot.multiple }} files={files} tenantId={tenantId} itemId={KIT_ITEM} label={label} />
         ) : slot.kind === 'colors' ? (
           <ColorsEditor value={value} onChange={onChange} />
         ) : slot.kind === 'font' ? (

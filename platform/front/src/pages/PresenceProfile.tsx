@@ -32,6 +32,8 @@ export default function PresenceProfile() {
 /** Documents about the business: the API reads their text for the AI. */
 const DOCS_FIELD = {
   id: 'documents',
+  name: 'documents',
+  aliases: [] as string[],
   label: { es: 'Documentos del negocio', en: 'Business documents' },
   type: 'file' as const,
   accept: '.pdf,.docx,.pptx,.odt,.odp,.txt,.md,.csv',

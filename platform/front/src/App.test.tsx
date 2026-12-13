@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { getToken, setToken } from './api/client.ts'
-import type { JobDetail, SocialPostsOutput } from './api/types.ts'
+import type { JobDetail, PlanLimits, SocialPostsOutput } from './api/types.ts'
 import { todayPa } from './format.ts'
 import { localizeFields, safeNext } from './logic.ts'
 import { meAs, mockApi, renderAt } from './test-utils.tsx'
@@ -730,7 +730,7 @@ test('login links to sign-up, and sign-up posts and lands on /presencia', async 
 // ---------- plans, API keys, legal placeholders ----------
 
 const limits = (o: Record<string, unknown> = {}) => ({ maxCompanies: 3, maxPeople: 5, api: true, mcp: true, apiDailyRequests: 1000, ...o })
-const PLANS = [
+const PLANS: { id: string; name: string; priceUsd: number; limits: PlanLimits; sort: number }[] = [
   { id: 'gratis', name: 'Gratis', priceUsd: 0, limits: limits({ maxCompanies: 1, api: false, mcp: false, apiDailyRequests: null }), sort: 1 },
   { id: 'esencial', name: 'Esencial', priceUsd: 19, limits: limits(), sort: 2 },
 ]

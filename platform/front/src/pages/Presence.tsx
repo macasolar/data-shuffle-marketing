@@ -238,7 +238,7 @@ function KitRef({ slots, kitValues, kitFiles, tenantId }: { slots: string[]; kit
             {slots.length > 1 && <span className="mb-1 block text-xs font-medium">{label}</span>}
             <div className="mb-2"><SlotSpec id={id} /></div>
             {slot.kind === 'file' ? (
-              <FileField field={{ id, label: slot.label, type: 'file', accept: slot.accept, multiple: slot.multiple }} files={kitFiles.filter((f) => f.fieldId === id)} tenantId={tenantId} itemId={KIT_ITEM} label={label} />
+              <FileField field={{ id, name: id, aliases: [], label: slot.label, type: 'file', accept: slot.accept, multiple: slot.multiple }} files={kitFiles.filter((f) => f.fieldId === id)} tenantId={tenantId} itemId={KIT_ITEM} label={label} />
             ) : slot.kind === 'colors' ? (
               parseColors(value).length ? (
                 <div className="flex flex-wrap gap-2">
