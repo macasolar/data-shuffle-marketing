@@ -17,5 +17,5 @@ test('the business type is read from the profile and unknown types fall back', (
   expect(businessTypeOf({ type: 'nope' })).toBeUndefined()
   expect(starterPack(undefined)).toEqual(starterPack('other'))
   expect(starterPack('food')).toContain('waze')
-  expect(starterPack('food')).not.toContain('tiktok-cuenta-empresa')
+  expect(starterPack('food')).not.toContain('tiktok-business-account')
 })

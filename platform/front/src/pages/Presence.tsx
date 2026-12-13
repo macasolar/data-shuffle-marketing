@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
+import ID_MAP from '../checklist/id-map.json'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { api, ApiError } from '../api/client.ts'
 import type { ChecklistFile, ChecklistProgress, ChecklistStatus, Job, PresenceFieldsOutput, PresencePlanOutput, ScanCheck } from '../api/types.ts'
@@ -385,7 +386,7 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
   const [values, setValues] = useState<Record<string, string>>(row?.values ?? {})
   const [used, setUsed] = useState(false)
   const [step, setStep] = useState<number | null>(null)
-  const save = useAction((body: { status?: ChecklistStatus; note?: string | null; values?: Record<string, string> }) =>
+  const save = useAction((body: { status?: ChecklistStatus; note?: string | null; values?: Record<string, string>; ai?: boolean }) =>
     api.setChecklist(item.id, { tenantId, ...body }),
   )
   const draft = useAction(() => api.createJob({ tenantId, workflowId: DRAFT_WORKFLOW, input: draftInput(section, item, note, values, others()) }))
@@ -552,7 +553,7 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault()
-              save.mutate({ note, values }, { onSuccess: () => setUsed(false) })
+              save.mutate({ note, values, ...(used ? { ai: true } : {}) }, { onSuccess: () => setUsed(false) })
             }}
           >
             {item.fields.length > 0 && (
@@ -911,6 +912,10 @@ export default function Presence() {
     el.closest('details')?.setAttribute('open', '') // a task set aside by the profile
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [hash, group, q.isPending])
+  // Links from before the ids were English (/presencia/redes, #nap-canonico) keep working.
+  const oldGroup = group ? (ID_MAP.groups as Record<string, string>)[group] : undefined
+  const oldTask = hash ? (ID_MAP.tasks as Record<string, string>)[decodeURIComponent(hash.slice(1))] : undefined
+  if (oldGroup || oldTask) return <Navigate to={`/presencia/${oldGroup ?? group ?? 'plan'}${oldTask ? `#${oldTask}` : hash}`} replace />
   if (group && !current) return <Navigate to="/presencia/plan" replace />
   const title = current ? t.nav[current.label] : t.nav.presence
   if (!tenantId) return <Page title={title}><PickTenant /></Page>

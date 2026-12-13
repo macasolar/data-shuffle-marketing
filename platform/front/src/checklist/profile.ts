@@ -4,7 +4,7 @@
 import type { ChecklistStatus, ScanResult } from '../api/types.ts'
 import { type Item, type Priority, type Section, SECTIONS } from './data.ts'
 
-export const PROFILE_ITEM = 'perfil-negocio'
+export const PROFILE_ITEM = 'business-profile'
 
 type Text = { es: string; en: string }
 const L = (es: string, en: string): Text => ({ es, en })
@@ -227,72 +227,72 @@ const ifSocialSeller: Rule = (a) => (a.model === 'social' ? { lower: 'socialSell
 
 /** By section id first, then by task id (a task rule is checked together with its section's). */
 const SECTION_RULES: Record<string, Rule> = {
-  'google-perfil': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : null),
+  'google-profile': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : null),
   'apple-maps': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : visits(a) === 'go' ? { lower: 'noPremises' } : null),
-  reservas: (a) => (a.bookings === 'no' ? { hide: 'noBookings' } : null),
+  bookings: (a) => (a.bookings === 'no' ? { hide: 'noBookings' } : null),
   linkedin: all(unless('linkedin'), (a) => (a.customers === 'b2c' ? { lower: 'b2c' } : null)),
   tiktok: all(unless('tiktok'), (a) => (a.customers === 'b2b' ? { lower: 'b2b' } : null)),
-  publicidad: ifNoAds,
+  advertising: ifNoAds,
   seo: ifSocialSeller,
-  'respuestas-ia': ifSocialSeller,
-  medicion: ifSocialSeller,
+  'ai-answers': ifSocialSeller,
+  measurement: ifSocialSeller,
 }
 const ITEM_RULES: Record<string, Rule> = {
   waze: (a) => (visits(a) !== undefined && visits(a) !== 'come' ? { hide: 'noPremises' } : null),
-  'directorios-b2b': (a) => (a.customers === 'b2c' ? { hide: 'b2c' } : null),
+  'b2b-directories': (a) => (a.customers === 'b2c' ? { hide: 'b2c' } : null),
   hreflang: (a) => (a.markets === 'one' ? { hide: 'oneMarket' } : null),
   'merchant-center': (a) => (noStore(a) ? { hide: 'noStore' } : a.sells && a.sells !== 'physical' ? { hide: 'noPhysical' } : null),
   'meta-pixel-capi': all(unlessAny('facebook', 'instagram'), ifNoAds),
-  'meta-cuenta-anuncios': unlessAny('facebook', 'instagram'),
+  'meta-ad-account': unlessAny('facebook', 'instagram'),
   'linkedin-insight-campaign': unless('linkedin'),
   'tiktok-ads-manager': unless('tiktok'),
   'tiktok-pixel-events-api': all(unless('tiktok'), ifNoAds),
-  'terminos-uso': (a) => (noStore(a) ? { lower: 'noStore' } : null),
-  'transaccional-inventario': (a) => (noStore(a) && a.bookings === 'no' ? { lower: 'noStore' } : null),
-  'transaccional-plantillas': (a) => (noStore(a) && a.bookings === 'no' ? { lower: 'noStore' } : null),
-  'transaccional-envio': (a) => (noStore(a) ? { lower: 'noStore' } : null),
-  'crm-asignacion': (a) => (a.team === 'solo' ? { hide: 'solo' } : null),
-  'mensajes-bandeja': (a) => (a.team === 'solo' ? { lower: 'solo' } : null),
-  'operacion-aprobacion': (a) => (a.team === 'solo' ? { lower: 'solo' } : null),
-  'linkedin-perfiles-equipo': (a) => (a.team === 'solo' ? { lower: 'solo' } : null),
-  'reservas-google': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : null),
+  'terms-of-use': (a) => (noStore(a) ? { lower: 'noStore' } : null),
+  'transactional-inventory': (a) => (noStore(a) && a.bookings === 'no' ? { lower: 'noStore' } : null),
+  'transactional-templates': (a) => (noStore(a) && a.bookings === 'no' ? { lower: 'noStore' } : null),
+  'transactional-sending': (a) => (noStore(a) ? { lower: 'noStore' } : null),
+  'crm-assignment': (a) => (a.team === 'solo' ? { hide: 'solo' } : null),
+  'messages-inbox': (a) => (a.team === 'solo' ? { lower: 'solo' } : null),
+  'operations-approval': (a) => (a.team === 'solo' ? { lower: 'solo' } : null),
+  'linkedin-team-profiles': (a) => (a.team === 'solo' ? { lower: 'solo' } : null),
+  'bookings-google': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : null),
   // Facebook, Instagram and WhatsApp live in one Meta section; each part follows its own network.
   'meta-portfolio': unlessAny('facebook', 'instagram', 'whatsapp'),
-  'meta-verificacion-negocio': unlessAny('facebook', 'instagram', 'whatsapp'),
-  'meta-socios-agencia': unlessAny('facebook', 'instagram', 'whatsapp'),
-  'meta-dominio': unlessAny('facebook', 'instagram'),
-  'meta-one-verificado': unlessAny('facebook', 'instagram'),
-  'meta-instagram-vinculo': unless('instagram'),
-  'youtube-canal': unless('youtube'),
-  'otras-x': unless('x'),
-  'otras-threads': unless('threads'),
-  'otras-pinterest': unless('pinterest'),
-  'mensajes-meta-automaticos': unlessAny('facebook', 'instagram'),
+  'meta-business-verification': unlessAny('facebook', 'instagram', 'whatsapp'),
+  'meta-agency-partners': unlessAny('facebook', 'instagram', 'whatsapp'),
+  'meta-domain': unlessAny('facebook', 'instagram'),
+  'meta-one-verified': unlessAny('facebook', 'instagram'),
+  'meta-instagram-link': unless('instagram'),
+  'youtube-channel': unless('youtube'),
+  'other-x': unless('x'),
+  'other-threads': unless('threads'),
+  'other-pinterest': unless('pinterest'),
+  'messages-meta-automatic': unlessAny('facebook', 'instagram'),
 }
-for (const id of ['meta-facebook-pagina', 'meta-facebook-informacion', 'meta-facebook-imagenes', 'meta-facebook-accesos']) ITEM_RULES[id] = unless('facebook')
-for (const id of ['meta-instagram-profesional', 'meta-instagram-perfil', 'meta-instagram-destacadas']) ITEM_RULES[id] = unless('instagram')
-for (const id of ['meta-whatsapp-eleccion', 'meta-whatsapp-perfil', 'meta-whatsapp-mensajes', 'meta-whatsapp-enlaces']) ITEM_RULES[id] = unless('whatsapp')
+for (const id of ['meta-facebook-page', 'meta-facebook-info', 'meta-facebook-images', 'meta-facebook-access']) ITEM_RULES[id] = unless('facebook')
+for (const id of ['meta-instagram-professional', 'meta-instagram-profile', 'meta-instagram-highlights']) ITEM_RULES[id] = unless('instagram')
+for (const id of ['meta-whatsapp-choice', 'meta-whatsapp-profile', 'meta-whatsapp-messages', 'meta-whatsapp-links']) ITEM_RULES[id] = unless('whatsapp')
 /** Never hidden or lowered, whatever the answers: they protect the business. */
-const ALWAYS = new Set(['dos-administradores', 'verificacion-dos-pasos', 'gestor-contrasenas', 'politica-privacidad'])
+const ALWAYS = new Set(['two-admins', 'two-step-verification', 'password-manager', 'privacy-policy'])
 
 // ---------- Stages ----------
 
 /** Stage 1: the minimum to exist online. */
 const STAGE_1 = new Set([
-  'identidad-legal', 'nap-canonico', 'descripcion-base', 'categorias-servicios-horarios', 'logo-variantes',
-  'estrategia-cuentas', 'dos-administradores', 'verificacion-dos-pasos', 'gestor-contrasenas',
-  'dominio-propio', 'correo-dominio', 'spf', 'dkim', 'dmarc', 'politica-privacidad',
-  'hosting-https', 'diseno-movil', 'canales-contacto', 'search-console',
-  'google-cuenta', 'google-business-profile', 'gbp-datos-principales', 'ficha-maestra-nap', 'resenas-proceso',
-  'meta-portfolio', 'meta-facebook-pagina', 'meta-instagram-profesional', 'meta-whatsapp-eleccion', 'meta-whatsapp-perfil',
-  'linkedin-pagina', 'tiktok-cuenta-empresa', 'otras-reservar-usuario', 'mensajes-faq',
+  'legal-identity', 'business-nap', 'base-description', 'categories-services-hours', 'logo-variants',
+  'accounts-strategy', 'two-admins', 'two-step-verification', 'password-manager',
+  'own-domain', 'domain-email', 'spf', 'dkim', 'dmarc', 'privacy-policy',
+  'hosting-https', 'mobile-design', 'contact-channels', 'search-console',
+  'google-account', 'google-business-profile', 'gbp-main-details', 'master-nap-sheet', 'reviews-process',
+  'meta-portfolio', 'meta-facebook-page', 'meta-instagram-professional', 'meta-whatsapp-choice', 'meta-whatsapp-profile',
+  'linkedin-page', 'tiktok-business-account', 'other-reserve-handle', 'messages-faq',
 ])
 /** With some presence already: first claim and check what exists. */
-const AUDIT_FIRST = new Set(['inventario-accesos', 'auditoria-nap', 'ficha-maestra-nap', 'operacion-auditoria-accesos', 'gbp-accesos-suspension', 'meta-facebook-accesos'])
-const STAGE_3_SECTIONS = new Set(['publicidad', 'email-marketing', 'correos-automaticos', 'crm', 'mensajeria-automatica', 'seguimiento', 'conectores'])
+const AUDIT_FIRST = new Set(['access-inventory', 'nap-audit', 'master-nap-sheet', 'access-audit', 'gbp-access-suspension', 'meta-facebook-access'])
+const STAGE_3_SECTIONS = new Set(['advertising', 'email-marketing', 'automatic-emails', 'crm', 'automatic-messaging', 'follow-up', 'connectors'])
 const STAGE_3 = new Set([
-  'ia-menciones', 'ia-monitoreo', 'apple-calificaciones', 'meta-one-verificado', 'linkedin-showcase', 'microsoft-clarity',
-  'gtm-contenedor', 'oficial-proteccion-datos', 'revision-legal-periodica', 'consent-mode-v2', 'tiktok-business-center',
+  'ai-mentions', 'ai-monitoring', 'apple-ratings', 'meta-one-verified', 'linkedin-showcase', 'microsoft-clarity',
+  'gtm-container', 'data-protection-officer', 'periodic-legal-review', 'consent-mode-v2', 'tiktok-business-center',
 ])
 export type Stage = 1 | 2 | 3
 
@@ -307,11 +307,11 @@ function stageOf(a: Answers, sectionId: string, id: string): Stage {
 // ---------- Goal ----------
 
 const GOAL_FIRST: Record<NonNullable<Answers['goal']>, string[]> = {
-  contact: ['canales-contacto', 'meta-whatsapp-perfil', 'meta-whatsapp-mensajes', 'gbp-datos-principales', 'mensajes-faq', 'operacion-respuesta', 'crm-captura'],
-  visits: ['google-business-profile', 'gbp-datos-principales', 'gbp-fotos-video', 'gbp-resenas', 'resenas-proceso', 'apple-business', 'waze'],
-  sales: ['ga4-eventos-clave', 'merchant-center', 'meta-pixel-capi', 'transaccional-plantillas', 'email-formulario', 'email-bienvenida'],
-  found: ['titulos-meta', 'search-console', 'google-business-profile', 'ia-contenido-respuestas', 'datos-estructurados-negocio', 'palabras-clave'],
-  hire: ['linkedin-pagina', 'linkedin-informacion', 'linkedin-perfiles-equipo', 'descripcion-base', 'meta-instagram-perfil'],
+  contact: ['contact-channels', 'meta-whatsapp-profile', 'meta-whatsapp-messages', 'gbp-main-details', 'messages-faq', 'operations-response', 'crm-capture'],
+  visits: ['google-business-profile', 'gbp-main-details', 'gbp-photos-video', 'gbp-reviews', 'reviews-process', 'apple-business', 'waze'],
+  sales: ['ga4-key-events', 'merchant-center', 'meta-pixel-capi', 'transactional-templates', 'email-form', 'email-welcome'],
+  found: ['titles-meta', 'search-console', 'google-business-profile', 'ai-answer-content', 'business-structured-data', 'keywords'],
+  hire: ['linkedin-page', 'linkedin-info', 'linkedin-team-profiles', 'base-description', 'meta-instagram-profile'],
 }
 
 // ---------- Who does it, and how long ----------
@@ -324,23 +324,23 @@ const T1H = L('1 h', '1 h')
 const THALF = L('medio día', 'half a day')
 const TMONTH = L('cada mes', 'monthly')
 const SECTION_EFFORT: Record<string, Effort> = {
-  negocio: { who: 'you', time: T30 }, accesos: { who: 'you', time: T30 }, dominio: { who: 'dev', time: T30 }, correo: { who: 'dev', time: T15 },
-  legal: { who: 'pro', time: T1H }, sitio: { who: 'dev', time: THALF }, seo: { who: 'dev', time: T1H }, 'respuestas-ia': { who: 'dev', time: T30 },
-  medicion: { who: 'dev', time: T1H }, 'google-perfil': { who: 'you', time: T30 }, 'apple-maps': { who: 'you', time: T30 }, directorios: { who: 'you', time: T30 },
-  meta: { who: 'you', time: T30 }, linkedin: { who: 'you', time: T30 }, tiktok: { who: 'you', time: T15 }, 'otras-redes': { who: 'you', time: T15 },
-  publicidad: { who: 'pro', time: T1H }, operacion: { who: 'you', time: T1H }, 'email-marketing': { who: 'you', time: T1H },
-  'correos-automaticos': { who: 'dev', time: T1H }, crm: { who: 'you', time: T1H }, 'mensajeria-automatica': { who: 'you', time: T30 },
-  reservas: { who: 'you', time: T30 }, seguimiento: { who: 'you', time: T30 }, conectores: { who: 'dev', time: T1H },
+  business: { who: 'you', time: T30 }, access: { who: 'you', time: T30 }, domain: { who: 'dev', time: T30 }, email: { who: 'dev', time: T15 },
+  legal: { who: 'pro', time: T1H }, site: { who: 'dev', time: THALF }, seo: { who: 'dev', time: T1H }, 'ai-answers': { who: 'dev', time: T30 },
+  measurement: { who: 'dev', time: T1H }, 'google-profile': { who: 'you', time: T30 }, 'apple-maps': { who: 'you', time: T30 }, directories: { who: 'you', time: T30 },
+  meta: { who: 'you', time: T30 }, linkedin: { who: 'you', time: T30 }, tiktok: { who: 'you', time: T15 }, 'other-networks': { who: 'you', time: T15 },
+  advertising: { who: 'pro', time: T1H }, operations: { who: 'you', time: T1H }, 'email-marketing': { who: 'you', time: T1H },
+  'automatic-emails': { who: 'dev', time: T1H }, crm: { who: 'you', time: T1H }, 'automatic-messaging': { who: 'you', time: T30 },
+  bookings: { who: 'you', time: T30 }, 'follow-up': { who: 'you', time: T30 }, connectors: { who: 'dev', time: T1H },
 }
 const ITEM_EFFORT: Record<string, Effort> = {
-  'dominio-propio': { who: 'you', time: T15 }, 'correo-dominio': { who: 'dev', time: T1H },
-  'arquitectura-paginas': { who: 'you', time: T1H }, 'canales-contacto': { who: 'dev', time: T30 }, 'hosting-https': { who: 'dev', time: T30 },
-  'palabras-clave': { who: 'you', time: T1H }, 'plan-contenidos': { who: 'you', time: T1H }, 'robots-txt': { who: 'dev', time: T15 },
-  'ia-contenido-respuestas': { who: 'you', time: THALF }, 'ia-menciones': { who: 'you', time: T1H }, 'ia-monitoreo': { who: 'you', time: TMONTH },
+  'own-domain': { who: 'you', time: T15 }, 'domain-email': { who: 'dev', time: T1H },
+  'page-architecture': { who: 'you', time: T1H }, 'contact-channels': { who: 'dev', time: T30 }, 'hosting-https': { who: 'dev', time: T30 },
+  'keywords': { who: 'you', time: T1H }, 'content-plan': { who: 'you', time: T1H }, 'robots-txt': { who: 'dev', time: T15 },
+  'ai-answer-content': { who: 'you', time: THALF }, 'ai-mentions': { who: 'you', time: T1H }, 'ai-monitoring': { who: 'you', time: TMONTH },
   'meta-pixel-capi': { who: 'dev', time: T1H }, 'tiktok-pixel-events-api': { who: 'dev', time: T1H }, 'linkedin-insight-campaign': { who: 'dev', time: T1H },
-  'merchant-center': { who: 'dev', time: THALF }, 'email-dominio-envio': { who: 'dev', time: T30 }, 'crm-captura': { who: 'dev', time: T1H },
-  'operacion-reporte-mensual': { who: 'you', time: TMONTH }, 'resenas-monitoreo': { who: 'you', time: TMONTH },
-  'meta-dominio': { who: 'dev', time: T15 }, 'datos-estructurados-negocio': { who: 'dev', time: T1H },
+  'merchant-center': { who: 'dev', time: THALF }, 'email-sending-domain': { who: 'dev', time: T30 }, 'crm-capture': { who: 'dev', time: T1H },
+  'operations-monthly-report': { who: 'you', time: TMONTH }, 'reviews-monitoring': { who: 'you', time: TMONTH },
+  'meta-domain': { who: 'dev', time: T15 }, 'business-structured-data': { who: 'dev', time: T1H },
 }
 export const effortOf = (sectionId: string, id: string): Effort => ITEM_EFFORT[id] ?? SECTION_EFFORT[sectionId] ?? { who: 'you', time: T30 }
 

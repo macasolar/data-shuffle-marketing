@@ -1,4 +1,4 @@
-// Where an AI assistant's sign-in lands (/api/oauth/authorize redirects here): log in, pick the companies, allow.
+// Where an AI assistant's sign-in lands (/api/oauth/authorize redirects here): log in, choose read or write, allow.
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
@@ -14,10 +14,7 @@ export default function OAuthConsent() {
   const loggedIn = !!getToken()
   const me = useMe()
   const plan = useQuery({ queryKey: ['my-plan'], queryFn: api.myPlan, enabled: loggedIn })
-  const companies = useQuery({ queryKey: ['companies'], queryFn: api.companies, enabled: loggedIn })
-  const [some, setSome] = useState(false)
-  const [picked, setPicked] = useState<string[]>([])
-  const [pickError, setPickError] = useState(false)
+  const [write, setWrite] = useState(false)
   const approve = useMutation({ mutationFn: api.oauthApprove, onSuccess: (r) => window.location.assign(r.redirectUrl) })
 
   if (!loggedIn) return <Navigate to={`/login?next=${encodeURIComponent(`/conectar?${params}`)}`} replace />
@@ -49,32 +46,14 @@ export default function OAuthConsent() {
       <>
         <h2 className="text-lg font-semibold">{t.oauth.title(app)}</h2>
         <p className="text-sm">{t.oauth.readOnly}</p>
-        <fieldset className="space-y-1 text-sm">
-          <legend className="text-muted">{t.oauth.which}</legend>
-          <label className="flex items-center gap-2"><input type="radio" name="reach" checked={!some} onChange={() => setSome(false)} />{t.keys.allCompanies}</label>
-          <label className="flex items-center gap-2"><input type="radio" name="reach" checked={some} onChange={() => setSome(true)} />{t.keys.someCompanies}</label>
-          {some && (
-            <div className="ml-6 flex flex-wrap gap-x-4 gap-y-1">
-              {(companies.data ?? []).map((c) => (
-                <label key={c.id} className="inline-flex items-center gap-2">
-                  <input type="checkbox" checked={picked.includes(c.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((x) => x !== c.id))} />
-                  {c.name}
-                </label>
-              ))}
-            </div>
-          )}
-        </fieldset>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} />{t.oauth.allowWrite}</label>
+        <p className="text-xs text-muted">{t.oauth.writeHelp}</p>
         <p className="text-xs text-muted">{t.oauth.host(host)}</p>
-        <ErrorText error={pickError && new Error(t.oauth.pickOne)} />
         <ErrorText error={approve.error} />
         <div className="flex gap-2">
           <Button
             disabled={approve.isPending}
-            onClick={() => {
-              setPickError(some && picked.length === 0)
-              if (some && picked.length === 0) return
-              approve.mutate({ client_id: clientId, redirect_uri: redirectUri, code_challenge: challenge, ...(state !== null && { state }), ...(some && { companyIds: picked }) })
-            }}
+            onClick={() => approve.mutate({ client_id: clientId, redirect_uri: redirectUri, code_challenge: challenge, ...(state !== null && { state }), write })}
           >
             {t.oauth.approve}
           </Button>

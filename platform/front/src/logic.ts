@@ -25,9 +25,9 @@ export const PRESENCE_GROUPS = [
   { id: 'base', label: 'presenceBase' },
   { id: 'web', label: 'presenceWeb' },
   { id: 'local', label: 'presenceLocal' },
-  { id: 'redes', label: 'presenceSocial' },
-  { id: 'crecimiento', label: 'presenceGrowth' },
-  { id: 'automatizacion', label: 'presenceAutomation' },
+  { id: 'social', label: 'presenceSocial' },
+  { id: 'growth', label: 'presenceGrowth' },
+  { id: 'automation', label: 'presenceAutomation' },
 ] as const satisfies { id: string; label: keyof Dict['nav'] }[]
 export type PresenceGroup = (typeof PRESENCE_GROUPS)[number]['id']
 
@@ -36,9 +36,9 @@ export const GROUP_COLOR: Record<PresenceGroup, string> = {
   base: '#f5b54a',
   web: '#38bdf8',
   local: '#34d399',
-  redes: '#a78bfa',
-  crecimiento: '#e8503a',
-  automatizacion: '#2dd4bf',
+  social: '#a78bfa',
+  growth: '#e8503a',
+  automation: '#2dd4bf',
 }
 /** The brand kit's own colour. */
 export const KIT_COLOR = '#f472b6'
@@ -49,6 +49,7 @@ export const NAV: { to: string; label: keyof Dict['nav']; roles: Role[]; area: A
   { to: '/presencia/plan', label: 'presenceHome', roles: PRESENCE, area: 'presence' },
   { to: '/presencia/kit', label: 'presenceKit', roles: PRESENCE, area: 'presence' },
   { to: '/presencia/empresa', label: 'presenceCompany', roles: PRESENCE, area: 'presence' },
+  { to: '/presencia/historial', label: 'presenceHistory', roles: PRESENCE, area: 'presence' },
   { to: '/presencia/cuenta', label: 'account', roles: PRESENCE, area: 'presence' },
   ...PRESENCE_GROUPS.map((g) => ({ to: `/presencia/${g.id}`, label: g.label, roles: PRESENCE, area: 'presence' as const })),
   { to: '/', label: 'home', roles: ALL, area: 'marketing' },

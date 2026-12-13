@@ -44,7 +44,7 @@ export type Company = { id: Id; name: string; role?: CompanyRole }
 export type CompanyRole = 'owner' | 'editor'
 /** GET /admin/members. */
 export type Member = User & { companies: Company[]; planId?: string }
-export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null; ai?: boolean }
+export type PlanLimits = { maxCompanies: number | null; maxPeople: number | null; api: boolean; mcp: boolean; apiDailyRequests: number | null; ai?: boolean; historyDays?: number | null }
 /** GET /plans (public). */
 export type Plan = { id: string; name: string; priceUsd: number; limits: PlanLimits; sort: number }
 /** GET /me/plan. */
@@ -58,22 +58,37 @@ export type MyPlan = {
   usage: { companies: number; aiSpentUsd: number; aiLimitUsd: number | null }
 }
 export type ApiKeyScope = 'read' | 'write'
-/** GET /api-keys item; the secret only exists in the POST answer. */
+/** GET /companies/:id/api-keys item; the secret only exists in the POST answer. */
 export type ApiKey = {
   id: Id
   name: string
   prefix: string
   scopes: ApiKeyScope[]
-  companyIds: Id[] | null
+  createdBy: { id: Id; email: string } | null
   lastUsedAt: string | null
   createdAt: string
   revokedAt: string | null
   expiresAt: string | null
 }
-/** An app connected through OAuth (Claude, ChatGPT...); companyIds null = all the user's companies. */
-export type OAuthConnection = { id: Id; name: string; companyIds: Id[] | null; createdAt: string; lastUsedAt: string | null }
-export type OAuthApproveBody = { client_id: string; redirect_uri: string; code_challenge: string; state?: string; companyIds?: Id[] }
-export type CreateApiKeyBody = { name: string; scopes: ApiKeyScope[]; companyIds?: Id[] }
+/** GET /companies/:id/webhooks item; the signing secret only exists in the POST answer. */
+export type Webhook = { id: Id; url: string; events: string[]; createdAt: string; lastDeliveryAt: string | null; lastStatus: number | null; failures: number; disabledAt: string | null }
+/** An app connected through OAuth (Claude, ChatGPT...); it reaches all the person's companies. */
+export type OAuthConnection = { id: Id; name: string; scopes: ApiKeyScope[]; createdAt: string; lastUsedAt: string | null }
+export type OAuthApproveBody = { client_id: string; redirect_uri: string; code_challenge: string; state?: string; write: boolean }
+/** GET /companies/:id/changes item: one change made through the API, newest first. */
+export type ApiChange = {
+  id: Id
+  at: string
+  actor: { type: 'user' | 'key' | 'connection'; id: Id; label: string }
+  taskId: string
+  taskName: string
+  fieldId: string | null
+  fieldName: string | null
+  kind: 'value' | 'status' | 'note' | 'file' | 'context'
+  oldValue: string | null
+  newValue: string | null
+  undoneAt: string | null
+}
 /** GET /companies: a member's companies with their task statuses and business profile. */
 export type CompanyProgress = Company & { progress: { itemId: string; status: ChecklistStatus }[]; profile: Record<string, string>; helpRequests?: number }
 /** GET /me/usage: this month's AI spend of the member across companies; limitUsd null = no cap. */
@@ -472,7 +487,7 @@ export type ChecklistProgress = {
 /** chars: characters of text the API read from a document (null: not read; 0: no text, e.g. a scanned PDF). */
 export type ChecklistFile = { id: Id; itemId: string; fieldId: string; name: string; mime: string; size: number; createdAt: string; chars?: number | null }
 export type ChecklistResponse = { context: string; progress: ChecklistProgress[]; files: ChecklistFile[] }
-export type SetChecklistBody = { tenantId: Id; status?: ChecklistStatus; note?: string | null; values?: Record<string, string> }
+export type SetChecklistBody = { tenantId: Id; status?: ChecklistStatus; note?: string | null; values?: Record<string, string>; ai?: boolean }
 
 /** POST /checklist/scan: what a quick look at the website says about some tasks. */
 export type ScanCheck = { ok: boolean; detail: string }
@@ -492,4 +507,15 @@ export type PresencePlanOutput = {
   prioridad: string
   etapas: { titulo: string; objetivo: string; tareas: { id: string; motivo: string }[] }[]
   faltantes: { dato: string; motivo: string }[]
+}
+
+export type VersionKind = 'manual' | 'monthly' | 'before_plan' | 'before_ai_apply' | 'before_restore'
+/** GET /companies/:id/versions item: a saved snapshot of all the company's information. */
+export type Version = { id: Id; name: string; kind: VersionKind; createdAt: string; createdBy: { id: Id; email: string } | null }
+export type DiffItem = { taskId: string; taskName: string; fieldId: string | null; fieldName: string | null; kind: ApiChange['kind'] | 'kit'; before: string | null; after: string | null }
+/** GET /companies/:id/versions/:versionId/diff?to=; `to` null means the current state. */
+export type VersionDiff = {
+  from: { id: Id; name: string; createdAt: string }
+  to: { id: Id; name: string; createdAt: string } | null
+  sections: { sectionId: string; sectionName: string; items: DiffItem[] }[]
 }

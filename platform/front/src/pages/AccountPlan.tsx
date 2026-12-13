@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client.ts'
-import type { ApiKey, MyPlan } from '../api/types.ts'
-import { fmtDate, fmtUsd, formValues } from '../format.ts'
+import type { MyPlan } from '../api/types.ts'
+import { fmtDate, fmtUsd } from '../format.ts'
 import { useT } from '../i18n.tsx'
-import { Button, Card, ErrorText, Field, Loading, Page, Status, Table } from '../ui.tsx'
+import { Button, Card, ErrorText, Loading, Page, Status, Table } from '../ui.tsx'
 
 const usePlan = () => useQuery({ queryKey: ['my-plan'], queryFn: api.myPlan })
 
-function Copy({ text }: { text: string }) {
+export function Copy({ text }: { text: string }) {
   const { t } = useT()
   const [done, setDone] = useState(false)
   return (
@@ -151,7 +151,7 @@ function Connect({ mcp }: { mcp: string }) {
   )
 }
 
-function Connections({ names }: { names: Map<string, string> }) {
+function Connections() {
   const { t } = useT()
   const qc = useQueryClient()
   const list = useQuery({ queryKey: ['oauth-connections'], queryFn: api.oauthConnections })
@@ -170,7 +170,7 @@ function Connections({ names }: { names: Map<string, string> }) {
           {list.data!.map((c) => (
             <tr key={c.id}>
               <td>{c.name}</td>
-              <td>{c.companyIds === null ? t.keys.all : c.companyIds.map((id) => names.get(id) ?? id).join(', ')}</td>
+              <td>{c.scopes.includes('write') ? t.keys.readWrite : t.keys.read}</td>
               <td>{c.lastUsedAt ? fmtDate(c.lastUsedAt) : t.keys.never}</td>
               <td>{fmtDate(c.createdAt)}</td>
               <td className="whitespace-nowrap">
@@ -194,17 +194,6 @@ function Connections({ names }: { names: Map<string, string> }) {
 
 function Keys() {
   const { t } = useT()
-  const qc = useQueryClient()
-  const keys = useQuery({ queryKey: ['api-keys'], queryFn: api.apiKeys })
-  const companies = useQuery({ queryKey: ['companies'], queryFn: api.companies })
-  const [secret, setSecret] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<string | null>(null)
-  const [some, setSome] = useState(false)
-  const [pickError, setPickError] = useState(false)
-  const refresh = () => qc.invalidateQueries({ queryKey: ['api-keys'] })
-  const create = useMutation({ mutationFn: api.createApiKey, onSuccess: (r) => { setSecret(r.secret); void refresh() } })
-  const revoke = useMutation({ mutationFn: api.revokeApiKey, onSuccess: () => { setConfirm(null); void refresh() } })
-  const names = new Map((companies.data ?? []).map((c) => [c.id, c.name]))
   const origin = location.origin
   const apiBase = `${origin}/api/v1`
   const mcp = `${origin}/api/mcp`
@@ -213,93 +202,15 @@ function Keys() {
   const desktop = JSON.stringify({ mcpServers: { 'data-shuffle': { command: 'npx', args: ['-y', 'mcp-remote', mcp, '--header', 'Authorization:${AUTH}'], env: { AUTH: `Bearer ${key}` } } } }, null, 2)
   const generic = JSON.stringify({ mcpServers: { 'data-shuffle': { url: mcp, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)
   const curl = `curl -H "Authorization: Bearer ${key}" ${apiBase}/companies`
-  const companiesText = (k: ApiKey) => (k.companyIds === null ? t.keys.all : k.companyIds.map((id) => names.get(id) ?? id).join(', '))
   return (
     <div className="space-y-4">
       <Connect mcp={mcp} />
-      <Connections names={names} />
+      <Connections />
       <h2 className="pt-4 text-lg font-semibold">{t.connect.devTitle}</h2>
       <p className="text-sm text-muted">{t.keys.help}</p>
-      {secret && (
-        <div role="status" className="space-y-2 rounded-lg border border-accent bg-accent/10 p-4">
-          <p className="font-medium">{t.keys.secretTitle}</p>
-          <p className="text-sm">{t.keys.secretWarn}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="min-w-0 flex-1 break-all rounded bg-bg px-2 py-1 font-mono text-sm">{secret}</code>
-            <Copy text={secret} />
-          </div>
-          <Button onClick={() => setSecret(null)}>{t.keys.done}</Button>
-        </div>
-      )}
-      <Card className="space-y-3">
-        <ErrorText error={keys.error || revoke.error} />
-        {keys.isPending ? (
-          <Loading />
-        ) : (keys.data ?? []).length === 0 ? (
-          <p className="text-sm text-muted">{t.keys.empty}</p>
-        ) : (
-          <Table head={t.keys.head}>
-            {keys.data!.map((k) => (
-              <tr key={k.id}>
-                <td>{k.name}</td>
-                <td className="font-mono">{k.prefix}...</td>
-                <td>{k.scopes.includes('write') ? t.keys.readWrite : t.keys.read}</td>
-                <td>{companiesText(k)}</td>
-                <td>{k.lastUsedAt ? fmtDate(k.lastUsedAt) : t.keys.never}</td>
-                <td>{fmtDate(k.createdAt)}</td>
-                <td className="whitespace-nowrap">
-                  {k.revokedAt ? (
-                    <Status value="rejected" label={t.keys.revoked} />
-                  ) : confirm === k.id ? (
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs">{t.keys.revokeAsk}</span>
-                      <Button variant="danger" disabled={revoke.isPending} onClick={() => revoke.mutate(k.id)}>{t.keys.revokeYes}</Button>
-                      <Button variant="secondary" onClick={() => setConfirm(null)}>{t.keys.cancel}</Button>
-                    </span>
-                  ) : (
-                    <Button variant="danger" aria-label={`${t.keys.revoke} ${k.name}`} onClick={() => setConfirm(k.id)}>{t.keys.revoke}</Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Card>
-      <Card>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const form = e.currentTarget
-            const v = formValues(form)
-            const companyIds = new FormData(form).getAll('company').map(String)
-            setPickError(some && companyIds.length === 0)
-            if (some && companyIds.length === 0) return
-            // Write tools are not built yet, so every key is read-only for now.
-            create.mutate(
-              { name: v.name!, scopes: ['read'], ...(some && { companyIds }) },
-              { onSuccess: () => { form.reset(); setSome(false) } },
-            )
-          }}
-        >
-          <Field label={t.keys.name} name="name" required maxLength={80} autoComplete="off" />
-          <fieldset className="space-y-1 text-sm">
-            <legend className="text-muted">{t.keys.companies}</legend>
-            <label className="flex items-center gap-2"><input type="radio" name="reach" checked={!some} onChange={() => setSome(false)} />{t.keys.allCompanies}</label>
-            <label className="flex items-center gap-2"><input type="radio" name="reach" checked={some} onChange={() => setSome(true)} />{t.keys.someCompanies}</label>
-            {some && (
-              <div className="ml-6 flex flex-wrap gap-x-4 gap-y-1">
-                {(companies.data ?? []).map((c) => (
-                  <label key={c.id} className="inline-flex items-center gap-2"><input type="checkbox" name="company" value={c.id} />{c.name}</label>
-                ))}
-              </div>
-            )}
-          </fieldset>
-          <p className="text-xs text-muted">{t.keys.readOnly}</p>
-          <ErrorText error={pickError && new Error(t.keys.pickOne)} />
-          <ErrorText error={create.error} />
-          <Button type="submit" disabled={create.isPending}>{t.keys.create}</Button>
-        </form>
+      <Card className="flex flex-wrap items-center gap-3 text-sm">
+        <p className="min-w-0 flex-1">{t.keys.moved}</p>
+        <Link to="/presencia/empresa" className="text-accent underline">{t.keys.movedLink}</Link>
       </Card>
       <Card className="space-y-3 text-sm">
         <h3 className="font-medium">{t.keys.endpoints}</h3>

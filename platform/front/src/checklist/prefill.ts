@@ -4,30 +4,30 @@ import type { ChecklistProgress, SiteFound } from '../api/types.ts'
 
 type Target = [itemId: string, fieldId: string]
 const WEBSITE: Target[] = [
-  ['gbp-datos-principales', 'website'], ['meta-facebook-informacion', 'website'], ['linkedin-pagina', 'website'],
-  ['tiktok-perfil', 'website'], ['apple-business', 'main-website'],
+  ['gbp-main-details', 'website'], ['meta-facebook-info', 'website'], ['linkedin-page', 'website'],
+  ['tiktok-profile', 'website'], ['apple-business', 'main-website'],
 ]
-const PHONE: Target[] = [['nap-canonico', 'main-phone'], ['canales-contacto', 'phone-for-tel'], ['gbp-datos-principales', 'phone'], ['meta-facebook-informacion', 'phone']]
-const WHATSAPP: Target[] = [['nap-canonico', 'whatsapp-number'], ['canales-contacto', 'whatsapp-number-for-wa-me']]
-const EMAIL: Target[] = [['dominio-propio', 'contact-email'], ['meta-facebook-informacion', 'contact-email']]
-const ALL_PROFILES: Target[] = [['datos-estructurados-negocio', 'sameas-urls'], ['gbp-datos-principales', 'social-links']]
+const PHONE: Target[] = [['business-nap', 'main-phone'], ['contact-channels', 'phone-for-tel'], ['gbp-main-details', 'phone'], ['meta-facebook-info', 'phone']]
+const WHATSAPP: Target[] = [['business-nap', 'whatsapp-number'], ['contact-channels', 'whatsapp-number-for-wa-me']]
+const EMAIL: Target[] = [['own-domain', 'contact-email'], ['meta-facebook-info', 'contact-email']]
+const ALL_PROFILES: Target[] = [['business-structured-data', 'sameas-urls'], ['gbp-main-details', 'social-links']]
 /** Per network: the field, and whether it takes the handle or the full URL. */
 const PROFILE: Record<string, [itemId: string, fieldId: string, use: 'handle' | 'url']> = {
-  facebook: ['meta-facebook-pagina', 'username', 'handle'],
-  instagram: ['meta-instagram-perfil', 'username', 'handle'],
-  linkedin: ['linkedin-pagina', 'public-url', 'url'],
-  tiktok: ['tiktok-perfil', 'username', 'handle'],
-  youtube: ['youtube-canal', 'channel-name-and-handle', 'handle'],
-  x: ['otras-x', 'handle', 'handle'],
-  threads: ['otras-threads', 'handle', 'handle'],
+  facebook: ['meta-facebook-page', 'username', 'handle'],
+  instagram: ['meta-instagram-profile', 'username', 'handle'],
+  linkedin: ['linkedin-page', 'public-url', 'url'],
+  tiktok: ['tiktok-profile', 'username', 'handle'],
+  youtube: ['youtube-channel', 'channel-name-and-handle', 'handle'],
+  x: ['other-x', 'handle', 'handle'],
+  threads: ['other-threads', 'handle', 'handle'],
 }
 
 /** Every (task, field) this module can write, for the content test. */
 export const PREFILL_TARGETS: Target[] = [
   ...WEBSITE, ...PHONE, ...WHATSAPP, ...EMAIL, ...ALL_PROFILES,
   ...Object.values(PROFILE).map(([i, f]) => [i, f] as Target),
-  ['meta-whatsapp-enlaces', 'base-link'], ['arquitectura-paginas', 'list-of-pages-and-urls'],
-  ['politica-privacidad', 'published-url'], ['terminos-uso', 'published-url'], ['open-graph', 'default-image'],
+  ['meta-whatsapp-links', 'base-link'], ['page-architecture', 'list-of-pages-and-urls'],
+  ['privacy-policy', 'published-url'], ['terms-of-use', 'published-url'], ['open-graph', 'default-image'],
 ]
 
 /** The saves to make: per task, its current values plus the new ones for fields that are empty. */
@@ -37,16 +37,16 @@ export function prefillFromSite(site: string, found: SiteFound, rows: ChecklistP
   put(WEBSITE, site)
   put(PHONE, found.phones[0])
   put(WHATSAPP, found.whatsapp[0] && `+${found.whatsapp[0]}`)
-  put([['meta-whatsapp-enlaces', 'base-link']], found.whatsapp[0] && `https://wa.me/${found.whatsapp[0]}`)
+  put([['meta-whatsapp-links', 'base-link']], found.whatsapp[0] && `https://wa.me/${found.whatsapp[0]}`)
   put(EMAIL, found.emails[0])
   put(ALL_PROFILES, Object.values(found.social).map((p) => p.url).join('\n'))
   for (const [network, p] of Object.entries(found.social)) {
     const target = PROFILE[network]
     if (target) put([[target[0], target[1]]], p[target[2]])
   }
-  put([['arquitectura-paginas', 'list-of-pages-and-urls']], found.pages.map((p) => `${p.title || p.kind} - ${p.url}`).join('\n'))
-  put([['politica-privacidad', 'published-url']], found.pages.find((p) => p.kind === 'privacy')?.url)
-  put([['terminos-uso', 'published-url']], found.pages.find((p) => p.kind === 'terms')?.url)
+  put([['page-architecture', 'list-of-pages-and-urls']], found.pages.map((p) => `${p.title || p.kind} - ${p.url}`).join('\n'))
+  put([['privacy-policy', 'published-url']], found.pages.find((p) => p.kind === 'privacy')?.url)
+  put([['terms-of-use', 'published-url']], found.pages.find((p) => p.kind === 'terms')?.url)
   put([['open-graph', 'default-image']], found.ogImage)
 
   const saved = new Map(rows.map((r) => [r.itemId, r.values ?? {}]))

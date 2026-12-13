@@ -8,16 +8,16 @@ export const AREAS = ['data', 'maps', 'social', 'site', 'trust'] as const
 export type Area = (typeof AREAS)[number]
 
 const SECTION_AREA: Record<string, Area> = {
-  negocio: 'data', accesos: 'data', dominio: 'data', correo: 'data', legal: 'data',
-  'google-perfil': 'maps', 'apple-maps': 'maps', directorios: 'maps',
-  meta: 'social', linkedin: 'social', tiktok: 'social', 'otras-redes': 'social', 'mensajeria-automatica': 'social',
-  sitio: 'site', seo: 'site', 'respuestas-ia': 'site', medicion: 'site',
+  business: 'data', access: 'data', domain: 'data', email: 'data', legal: 'data',
+  'google-profile': 'maps', 'apple-maps': 'maps', directories: 'maps',
+  meta: 'social', linkedin: 'social', tiktok: 'social', 'other-networks': 'social', 'automatic-messaging': 'social',
+  site: 'site', seo: 'site', 'ai-answers': 'site', measurement: 'site',
 }
 /** Tasks that count for another area than their section's: reviews and trust signals. */
 const ITEM_AREA: Record<string, Area> = {
-  'gbp-resenas': 'trust', 'resenas-proceso': 'trust', 'resenas-politica-respuesta': 'trust', 'resenas-monitoreo': 'trust',
-  'seguimiento-pedir-resena': 'trust', 'seguimiento-alertas-resenas': 'trust', 'hosting-https': 'trust',
-  'politica-privacidad': 'trust', 'aviso-cookies': 'trust', 'verificacion-dos-pasos': 'trust',
+  'gbp-reviews': 'trust', 'reviews-process': 'trust', 'reviews-reply-policy': 'trust', 'reviews-monitoring': 'trust',
+  'follow-up-ask-review': 'trust', 'follow-up-review-alerts': 'trust', 'hosting-https': 'trust',
+  'privacy-policy': 'trust', 'cookie-notice': 'trust', 'two-step-verification': 'trust',
 }
 const WEIGHT: Record<Priority, number> = { essential: 3, recommended: 2, optional: 1 }
 

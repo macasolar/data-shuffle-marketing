@@ -11,11 +11,11 @@ test('nothing done scores 0 and everything done scores 100', () => {
 
 test('not applicable tasks leave the count, the scan counts as done, and priority weighs', () => {
   expect(presenceScore(SECTIONS, () => 'na')).toEqual({ total: 0, areas: { data: null, maps: null, social: null, site: null, trust: null } })
-  const one = presenceScore(SECTIONS, (id) => (id === 'nap-canonico' ? 'done' : 'pending'))
-  const scanned = presenceScore(SECTIONS, () => 'pending', { 'nap-canonico': { ok: true }, spf: { ok: false } })
+  const one = presenceScore(SECTIONS, (id) => (id === 'business-nap' ? 'done' : 'pending'))
+  const scanned = presenceScore(SECTIONS, () => 'pending', { 'business-nap': { ok: true }, spf: { ok: false } })
   expect(scanned.areas.data).toBe(one.areas.data)
   expect(one.areas.data).toBeGreaterThan(0)
   expect(one.areas.maps).toBe(0)
-  const opt = presenceScore(SECTIONS, (id) => (id === 'oficial-proteccion-datos' ? 'done' : 'pending'))
+  const opt = presenceScore(SECTIONS, (id) => (id === 'data-protection-officer' ? 'done' : 'pending'))
   expect(opt.areas.data!).toBeLessThan(one.areas.data!)
 })

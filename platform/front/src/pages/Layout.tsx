@@ -110,7 +110,7 @@ function Sidebar(p: { area: Area; admin: boolean; role: Current['me']['user']['r
         {showCompany && (
           <div className="space-y-1">
             <p className="truncate px-3 text-xs font-semibold uppercase tracking-wider text-muted">{p.tenantName || t.layout.allTenants}</p>
-            {['/presencia/plan', '/presencia/kit', ...PRESENCE_GROUPS.map((g) => `/presencia/${g.id}`), '/presencia/empresa'].map((to) => {
+            {['/presencia/plan', '/presencia/kit', ...PRESENCE_GROUPS.map((g) => `/presencia/${g.id}`), '/presencia/empresa', '/presencia/historial'].map((to) => {
               const n = NAV.find((x) => x.to === to)!
               return (
                 <NavLink key={to} to={to} className={({ isActive }) => link(isActive)}>

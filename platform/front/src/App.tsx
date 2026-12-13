@@ -25,6 +25,7 @@ const OAuthConsent = lazy(() => import('./pages/OAuthConsent.tsx'))
 const Account = lazy(() => import('./pages/Account.tsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 const CompanySettings = lazy(() => import('./pages/CompanySettings.tsx'))
+const History = lazy(() => import('./pages/History.tsx'))
 const PresenceProfile = lazy(() => import('./pages/PresenceProfile.tsx'))
 const ApiPage = lazy(() => import('./pages/AccountPlan.tsx'))
 
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="presencia" element={<Suspense><Dashboard /></Suspense>} />
           <Route path="presencia/plan" element={<Suspense><Presence /></Suspense>} />
           <Route path="presencia/empresa" element={<Suspense><CompanySettings /></Suspense>} />
+          <Route path="presencia/historial" element={<Suspense><History /></Suspense>} />
           <Route path="presencia/kit" element={<Suspense><MediaKit /></Suspense>} />
           <Route path="presencia/api" element={<Suspense><ApiPage /></Suspense>} />
           <Route path="presencia/cuenta" element={<Suspense><Account /></Suspense>} />

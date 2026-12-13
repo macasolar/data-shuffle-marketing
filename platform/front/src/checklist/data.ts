@@ -1,5 +1,6 @@
 // The online-presence checklist: content in sections.json (both languages), progress from the API.
-// Item and field ids are stored per tenant, so never rename one; retire it and add a new id instead.
+// Ids are English and frozen (stored per tenant); `name` is unique and may change, the old one then moves to `aliases`.
+// A removed task or field is kept with `retired: true`, so its stored values stay readable.
 import type { ChecklistProgress, ChecklistStatus } from '../api/types.ts'
 import type { Lang } from '../i18n.tsx'
 import type { PresenceGroup } from '../logic.ts'
@@ -12,6 +13,10 @@ export type Priority = 'essential' | 'recommended' | 'optional'
 /** A piece of data the task asks for. Its id keys the saved value, so never rename one. */
 export type Field = {
   id: string
+  /** Unique across the catalogue, dotted lower_snake (business.nap.public_name). */
+  name: string
+  aliases: string[]
+  retired?: boolean
   label: Text
   hint?: Text
   /** A file field holds uploads (logo, photos, documents) instead of text. */
@@ -25,6 +30,9 @@ export type Field = {
 export const isFile = (f: Field) => f.type === 'file'
 export type Item = {
   id: string
+  name: string
+  aliases: string[]
+  retired?: boolean
   title: Text
   why: Text
   steps: List
@@ -41,7 +49,7 @@ export type Item = {
   /** A longer how-to per step, same order and length as steps. */
   stepDetails?: List
 }
-export type Section = { id: string; group: PresenceGroup; title: Text; summary: Text; items: Item[] }
+export type Section = { id: string; name: string; aliases: string[]; retired?: boolean; group: PresenceGroup; title: Text; summary: Text; items: Item[] }
 
 export const SECTIONS = raw as Section[]
 export const ITEMS = new Map(SECTIONS.flatMap((s) => s.items.map((i) => [i.id, i] as const)))

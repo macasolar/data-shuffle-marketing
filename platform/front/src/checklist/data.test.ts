@@ -2,6 +2,49 @@ import { describe, expect, test } from 'vitest'
 import { PRESENCE_GROUPS } from '../logic.ts'
 import { draftInput, isFile, itemHref, ITEMS, savedData, SECTIONS, tally } from './data.ts'
 
+import idMap from './id-map.json'
+import packs from './packs.json'
+
+describe('catalogue identifiers', () => {
+  const sections = SECTIONS
+  const tasks = sections.flatMap((s) => s.items)
+  const fields = tasks.flatMap((i) => i.fields.map((f) => ({ ...f, key: `${i.id}/${f.id}` })))
+  const nodes = [...sections, ...tasks, ...fields]
+  const ids = [...sections.map((s) => s.id), ...tasks.map((i) => i.id), ...fields.map((f) => f.key)]
+  const names = nodes.map((n) => n.name)
+  const ID = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/
+  const NAME = /^[a-z0-9_]+(\.[a-z0-9_]+){0,2}$/
+
+  test('ids and names are unique and use an English-only ASCII charset', () => {
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(new Set(names).size).toBe(names.length)
+    for (const i of ids) expect(i).toMatch(ID)
+    for (const n of names) expect(n).toMatch(NAME)
+    for (const g of PRESENCE_GROUPS) expect(g.id).toMatch(/^[a-z]+$/)
+  })
+
+  test('aliases are never an id or another name', () => {
+    const taken = new Set([...ids, ...names])
+    const seen = new Set<string>()
+    for (const n of nodes) {
+      expect(Array.isArray(n.aliases)).toBe(true)
+      for (const a of n.aliases) {
+        expect(a).toMatch(/^[a-z0-9_.-]+$/)
+        expect(taken.has(a) || seen.has(a), a).toBe(false)
+        seen.add(a)
+      }
+    }
+  })
+
+  test('every id in packs, related and dependsOn exists, and the id map points at real ids', () => {
+    const taskIds = new Set(tasks.map((i) => i.id))
+    for (const i of tasks) for (const r of [...(i.related ?? []), ...(i.dependsOn ?? [])]) expect(taskIds.has(r), r).toBe(true)
+    for (const [type, list] of Object.entries(packs)) for (const p of list as string[]) expect(taskIds.has(p), `${type}: ${p}`).toBe(true)
+    for (const v of Object.values(idMap.tasks)) expect(taskIds.has(v) || v === 'business-profile', v).toBe(true)
+    for (const v of Object.values(idMap.sections)) expect(sections.some((s) => s.id === v), v).toBe(true)
+  })
+})
+
 describe('checklist content', () => {
   const items = SECTIONS.flatMap((s) => s.items)
 
@@ -90,6 +133,6 @@ test('saved data lists the other tasks with readable names', () => {
 })
 
 test('a task link points to its own group page', () => {
-  const s = SECTIONS.find((x) => x.group === 'redes')!
-  expect(itemHref(s.items[0]!.id)).toBe(`/presencia/redes#${s.items[0]!.id}`)
+  const s = SECTIONS.find((x) => x.group === 'social')!
+  expect(itemHref(s.items[0]!.id)).toBe(`/presencia/social#${s.items[0]!.id}`)
 })

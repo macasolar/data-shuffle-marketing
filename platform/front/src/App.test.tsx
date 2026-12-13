@@ -19,7 +19,7 @@ const home = (extra: Record<string, unknown> = {}) => ({
   [`GET /costs?tenantId=t1&from=${todayPa().slice(0, 8)}01&to=${todayPa()}&groupBy=day`]: { groupBy: 'day', totalUsd: 1.5, rows: [] },
   ...extra,
 })
-const profileRow = (values: Record<string, string>) => ({ itemId: 'perfil-negocio', status: 'pending', note: null, values, updatedBy: null, updatedAt: '2026-12-01T00:00:00Z' })
+const profileRow = (values: Record<string, string>) => ({ itemId: 'business-profile', status: 'pending', note: null, values, updatedBy: null, updatedAt: '2026-12-01T00:00:00Z' })
 const navNames = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map((a) => a.textContent)
 
 test('without a session, private pages redirect to login', async () => {
@@ -63,7 +63,7 @@ test('the online presence area has its own menu with the guide groups', async ()
   mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: '', progress: [profileRow({ done: 'skipped' })] }, 'GET /jobs?tenantId=t1': [] })
   renderAt('/presencia/plan')
   await screen.findByRole('navigation', { name: 'Principal' })
-  expect(navNames()).toEqual(['Mi plan', 'Kit de marca', 'Base del negocio', 'Sitio y medición', 'Buscadores y mapas', 'Redes sociales', 'Publicidad y operación', 'Automatización', 'Empresa y equipo'])
+  expect(navNames()).toEqual(['Mi plan', 'Kit de marca', 'Base del negocio', 'Sitio y medición', 'Buscadores y mapas', 'Redes sociales', 'Publicidad y operación', 'Automatización', 'Empresa y equipo', 'Historial'])
   // Marketing is hidden from the area switcher for now, so a reviewer has nothing to switch to.
   expect(screen.queryByRole('navigation', { name: 'Áreas' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Marketing' })).not.toBeInTheDocument()
@@ -124,7 +124,7 @@ test('a step opens a dialog with its detail and moves to the next one', async ()
   mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1' })] }, 'GET /jobs?tenantId=t1': [] })
   renderAt('/presencia/base')
   await screen.findAllByText('Datos legales del negocio')
-  const steps = within(document.getElementById('identidad-legal')!).getByText('Pasos').parentElement!
+  const steps = within(document.getElementById('legal-identity')!).getByText('Pasos').parentElement!
   fireEvent.click(within(steps).getAllByRole('button')[0]!)
   const dialog = screen.getByRole('dialog')
   expect(within(dialog).getByText(/^Paso 1 de/)).toBeInTheDocument()
@@ -146,7 +146,7 @@ test('a task field that lives in the brand kit uploads the raw file into the kit
   renderAt('/presencia/base')
   fireEvent.click(await screen.findByRole('button', { name: /Ver todas las tareas/ }))
   await screen.findAllByText('Logo y sus variantes')
-  const input = within(document.getElementById('logo-variantes')!).getByLabelText('Isotipo cuadrado')
+  const input = within(document.getElementById('logo-variants')!).getByLabelText('Isotipo cuadrado')
   const png = new File(['png'], 'isotipo.png', { type: 'image/png' })
   fireEvent.change(input, { target: { files: [png] } })
   await waitFor(() => expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/media-kit/files/logo-symbol'))).toBe(true))
@@ -320,7 +320,7 @@ test('the first visit to the guide opens the business profile wizard, which save
   const spy = mockApi({
     'GET /me': meAs('reviewer'),
     'GET /checklist?tenantId=t1': { context: '', progress: [] },
-    'PUT /checklist/perfil-negocio': profileRow({}),
+    'PUT /checklist/business-profile': profileRow({}),
     'PUT /checklist/context': { context: 'Panadería de masa madre en Bella Vista.' },
   })
   renderAt('/presencia/plan')
@@ -337,8 +337,8 @@ test('the first visit to the guide opens the business profile wizard, which save
   for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
   expect(screen.getByRole('checkbox', { name: 'WhatsApp' })).toBeChecked()
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/perfil-negocio', expect.objectContaining({ method: 'PUT' })))
-  const body = JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/checklist/perfil-negocio')![1]!.body as string)
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/business-profile', expect.objectContaining({ method: 'PUT' })))
+  const body = JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/checklist/business-profile')![1]!.body as string)
   expect(body.values).toMatchObject({ model: 'local', visits: 'come', done: '1' })
   expect(body.values.networks).toContain('whatsapp')
   expect(await screen.findByRole('heading', { name: /La guía ya está ajustada/ })).toBeInTheDocument()
@@ -350,16 +350,16 @@ test('tasks the profile rules out are set aside with the reason, and can be brou
     'GET /me': meAs('reviewer'),
     'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1', model: 'online' })] },
     'GET /jobs?tenantId=t1': [],
-    'PUT /checklist/perfil-negocio': profileRow({}),
+    'PUT /checklist/business-profile': profileRow({}),
   })
   renderAt('/presencia/local')
   const aside = await screen.findAllByText(/No aplica a tu negocio/)
   expect(aside.length).toBeGreaterThan(0)
   expect(screen.queryByRole('checkbox', { name: /Cuenta de Google de la empresa/ })).not.toBeInTheDocument()
   expect(screen.getAllByText('Porque no atiendes en persona.').length).toBeGreaterThan(0)
-  const row = document.getElementById('google-cuenta')!
+  const row = document.getElementById('google-account')!
   fireEvent.click(within(row).getByRole('button', { name: 'Sí aplica' }))
-  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/perfil-negocio', expect.objectContaining({ body: expect.stringContaining('"force":"google-cuenta"') })))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/business-profile', expect.objectContaining({ body: expect.stringContaining('"force":"google-account"') })))
 })
 
 const done = profileRow({ done: '1', model: 'online', site: 'sol.example' })
@@ -556,14 +556,14 @@ test('the website check reads the site, fills empty task fields and preselects t
     'GET /me': meAs('reviewer'),
     'GET /checklist?tenantId=t1': { context: '', progress: [] },
     'POST /checklist/scan': { url: 'https://sol.example/', checkedAt: '2026-12-11T00:00:00Z', checks: { spf: { ok: false, detail: 'Falta el registro SPF.' } }, social: ['https://instagram.com/sol'], found },
-    'PUT /checklist/meta-instagram-perfil': profileRow({}),
-    ...Object.fromEntries(['gbp-datos-principales', 'meta-facebook-informacion', 'linkedin-pagina', 'tiktok-perfil', 'apple-business', 'nap-canonico', 'canales-contacto', 'dominio-propio', 'datos-estructurados-negocio', 'arquitectura-paginas'].map((i) => [`PUT /checklist/${i}`, profileRow({})])),
+    'PUT /checklist/meta-instagram-profile': profileRow({}),
+    ...Object.fromEntries(['gbp-main-details', 'meta-facebook-info', 'linkedin-page', 'tiktok-profile', 'apple-business', 'business-nap', 'contact-channels', 'own-domain', 'business-structured-data', 'page-architecture'].map((i) => [`PUT /checklist/${i}`, profileRow({})])),
   })
   renderAt('/presencia/perfil')
   fireEvent.change(await screen.findByLabelText('¿Tienes sitio web?'), { target: { value: 'sol.example' } })
   fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
   expect(await screen.findByText(/Leímos 2 páginas de tu web\. Encontramos: Instagram, hola@sol\.example, \+5072223333\./)).toBeInTheDocument()
-  const ig = spy.mock.calls.find((c) => c[0] === '/api/checklist/meta-instagram-perfil')!
+  const ig = spy.mock.calls.find((c) => c[0] === '/api/checklist/meta-instagram-profile')!
   expect(JSON.parse(ig[1]!.body as string).values).toEqual({ username: 'sol' })
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
   for (let i = 0; i < 10; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
@@ -572,7 +572,7 @@ test('the website check reads the site, fills empty task fields and preselects t
 
 test('documents uploaded in the wizard show how much text was read from each', async () => {
   setToken('t')
-  const file = (id: string, name: string, chars: number | null) => ({ id, itemId: 'perfil-negocio', fieldId: 'documentos', name, mime: 'application/pdf', size: 10, createdAt: '2026-12-11T00:00:00Z', chars })
+  const file = (id: string, name: string, chars: number | null) => ({ id, itemId: 'business-profile', fieldId: 'documents', name, mime: 'application/pdf', size: 10, createdAt: '2026-12-11T00:00:00Z', chars })
   mockApi({
     'GET /me': meAs('reviewer'),
     'GET /checklist?tenantId=t1': { context: '', progress: [], files: [file('a', 'menu.pdf', 1234), file('b', 'escaneo.pdf', 0), file('c', 'roto.pdf', null)] },
@@ -589,7 +589,7 @@ const planOutput = {
   resumen: 'La Espiga tiene web pero no aparece en Google Maps.',
   prioridad: 'Primero, que te encuentren en Google Maps.',
   etapas: [
-    { titulo: 'Que te encuentren', objetivo: 'Aparecer en Maps.', tareas: [{ id: 'google-cuenta', motivo: 'Es la base del perfil en Google.' }, { id: 'no-existe', motivo: 'x' }] },
+    { titulo: 'Que te encuentren', objetivo: 'Aparecer en Maps.', tareas: [{ id: 'google-account', motivo: 'Es la base del perfil en Google.' }, { id: 'no-existe', motivo: 'x' }] },
     { titulo: 'Que te escriban', objetivo: 'Recibir mensajes.', tareas: [{ id: 'spf', motivo: 'Para que tus correos no lleguen a spam.' }] },
   ],
   faltantes: [{ dato: 'Horario', motivo: 'Para el perfil de Google.' }],
@@ -599,7 +599,7 @@ const withPlan = (progress: unknown[] = []) => ({
   'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1' }), ...progress] },
   'GET /jobs?tenantId=t1': [planJob],
   'GET /jobs/p1': { job: planJob, steps: [{ stepId: 'write', status: 'succeeded', output: planOutput }] },
-  'PUT /checklist/perfil-negocio': profileRow({}),
+  'PUT /checklist/business-profile': profileRow({}),
 })
 
 test('the company home shows the AI plan: next steps, the summary, the stages with links and the missing data', async () => {
@@ -611,7 +611,7 @@ test('the company home shows the AI plan: next steps, the summary, the stages wi
   expect(screen.getByText('1 de 2 tareas de tu plan')).toBeInTheDocument()
   expect(screen.getByText('La Espiga tiene web pero no aparece en Google Maps.')).toBeInTheDocument()
   const next = screen.getAllByRole('link', { name: /Cuenta de Google de la empresa/ })
-  expect(next[0]).toHaveAttribute('href', '/presencia/local#google-cuenta')
+  expect(next[0]).toHaveAttribute('href', '/presencia/local#google-account')
   expect(screen.queryByText('no-existe')).not.toBeInTheDocument()
   expect(screen.getByText('Horario')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Rehacer el plan/ })).toBeInTheDocument()
@@ -624,7 +624,7 @@ test('without a plan the home offers one, and asking sends the profile and the c
   fireEvent.click(await screen.findByRole('button', { name: /Crear mi plan con IA/ }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/plan', expect.objectContaining({ method: 'POST' })))
   const body = JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/checklist/plan')![1]!.body as string)
-  expect(body.tareas).toMatch(/^identidad-legal \| Negocio .* \| pending$/m)
+  expect(body.tareas).toMatch(/^legal-identity \| Negocio .* \| pending$/m)
 })
 
 test('a plan held by the AI spending limit says why instead of spinning', async () => {
@@ -646,7 +646,7 @@ test('a group page shows only the plan; the rest is one click away and can be ad
   fireEvent.click(screen.getByRole('button', { name: /Ver todas las tareas/ }))
   const more = await screen.findAllByRole('button', { name: /Agregar a mi plan/ })
   fireEvent.click(more[0]!)
-  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/perfil-negocio', expect.objectContaining({ body: expect.stringContaining('"plan-add"') })))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/business-profile', expect.objectContaining({ body: expect.stringContaining('"plan-add"') })))
 })
 
 test('logged-out "/" shows the landing with prices and no testimonials', async () => {
@@ -735,16 +735,20 @@ const PLANS = [
   { id: 'esencial', name: 'Esencial', priceUsd: 19, limits: limits(), sort: 2 },
 ]
 const myPlan = (p = PLANS[1]!) => ({ planId: p.id, planName: p.name, priceUsd: p.priceUsd, status: 'active', unlimited: false, limits: p.limits, usage: { companies: 2, aiSpentUsd: 1.5, aiLimitUsd: 5 } })
-const keyItem = (o: Record<string, unknown> = {}) => ({ id: 'k1', name: 'Mi script', prefix: 'dsk_ab12', scopes: ['read'], companyIds: null, lastUsedAt: null, createdAt: '2026-12-01T00:00:00Z', revokedAt: null, expiresAt: null, ...o })
+const keyItem = (o: Record<string, unknown> = {}) => ({ id: 'k1', name: 'Mi script', prefix: 'dsk_ab12', scopes: ['read'], createdBy: { id: 'u1', email: 'jose@example.com' }, lastUsedAt: null, createdAt: '2026-12-01T00:00:00Z', revokedAt: null, expiresAt: null, ...o })
+const changeItem = (o: Record<string, unknown> = {}) => ({ id: 'c1', at: '2026-12-10T10:00:00Z', actor: { type: 'key', id: 'k1', label: 'Mi script' }, taskId: 'business-nap', taskName: 'business.nap', fieldId: 'f1', fieldName: 'business.public_name', kind: 'value', oldValue: 'Viejo', newValue: 'Nuevo', undoneAt: null, ...o })
 const accountApi = (extra: Record<string, unknown> = {}) =>
   mockApi({
     'GET /me': { ...meAs('member'), companies: [{ id: 't1', name: 'Acme', role: 'owner' }] },
     'GET /companies': [{ id: 't1', name: 'Acme', role: 'owner', progress: [], profile: {} }],
     'GET /me/plan': myPlan(),
     'GET /plans': PLANS,
-    'GET /api-keys': [keyItem()],
+    'GET /companies/t1/api-keys': [keyItem()],
+    'GET /companies/t1/webhooks': [],
+    'GET /companies/t1/changes?limit=20': [changeItem()],
+    'GET /companies/t1/team': { members: [{ userId: 'u1', email: 'jose@example.com', role: 'owner', createdAt: '2026-12-01T00:00:00Z' }], invites: [] },
     'DELETE /oauth/connections/n1': undefined,
-    'GET /oauth/connections': [{ id: 'n1', name: 'Claude', companyIds: null, createdAt: '2026-12-01T00:00:00Z', lastUsedAt: null }],
+    'GET /oauth/connections': [{ id: 'n1', name: 'Claude', scopes: ['read', 'write'], createdAt: '2026-12-01T00:00:00Z', lastUsedAt: null }],
     ...extra,
   })
 
@@ -759,53 +763,202 @@ test('Mi cuenta shows the plan card and the change-plan panel', async () => {
   expect(screen.getByText(/Pronto podrás pagar en línea/)).toBeInTheDocument()
 })
 
-test('API keys: list, create shows the secret once, revoke asks first', async () => {
+test('company API keys: list, create sends the write flag and shows the secret once, revoke asks first', async () => {
   setToken('t')
   const spy = accountApi({
-    'POST /api-keys': { key: keyItem({ id: 'k2', name: 'Nueva' }), secret: 'dsk_SECRET123' },
-    'DELETE /api-keys/k1': undefined,
+    'POST /companies/t1/api-keys': { key: keyItem({ id: 'k2', name: 'Nueva' }), secret: 'dsk_SECRET123' },
+    'DELETE /companies/t1/api-keys/k1': undefined,
   })
-  renderAt('/presencia/api')
+  renderAt('/presencia/empresa')
   expect(await screen.findByText('Mi script')).toBeInTheDocument()
   expect(screen.getByText('dsk_ab12...')).toBeInTheDocument()
-  expect(screen.getAllByText(`${location.origin}/api/mcp`).length).toBeGreaterThan(0)
+  expect(screen.getByText('Lectura')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Nombre de la clave'), { target: { value: 'Nueva' } })
+  fireEvent.click(screen.getByLabelText('Permitir cambios (lectura y escritura)'))
   fireEvent.click(screen.getByRole('button', { name: 'Crear clave' }))
   expect(await screen.findByText('dsk_SECRET123')).toBeInTheDocument()
   expect(screen.getByText('Cópiala ahora: no la volverás a ver.')).toBeInTheDocument()
-  const post = spy.mock.calls.find((c) => String(c[0]) === '/api/api-keys' && c[1]?.method === 'POST')!
-  expect(JSON.parse(String(post[1]!.body))).toEqual({ name: 'Nueva', scopes: ['read'] })
+  const post = spy.mock.calls.find((c) => String(c[0]) === '/api/companies/t1/api-keys' && c[1]?.method === 'POST')!
+  expect(JSON.parse(String(post[1]!.body))).toEqual({ name: 'Nueva', write: true })
   fireEvent.click(screen.getByRole('button', { name: 'Listo, ya la copié' }))
   expect(screen.queryByText('dsk_SECRET123')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Revocar Mi script' }))
   expect(spy.mock.calls.some((c) => c[1]?.method === 'DELETE')).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'Sí, revocar' }))
-  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/api-keys/k1', expect.objectContaining({ method: 'DELETE' })))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/api-keys/k1', expect.objectContaining({ method: 'DELETE' })))
 })
 
-test('API keys: a key for chosen companies only, at least one required', async () => {
+test('API history: lists changes, truncates long values, undoes after confirming', async () => {
   setToken('t')
-  const spy = accountApi({ 'POST /api-keys': { key: keyItem({ id: 'k2', companyIds: ['t1'] }), secret: 'dsk_X' } })
-  renderAt('/presencia/api')
-  fireEvent.change(await screen.findByLabelText('Nombre de la clave'), { target: { value: 'Solo Acme' } })
-  fireEvent.click(screen.getByLabelText('Solo las que elija'))
-  fireEvent.click(screen.getByRole('button', { name: 'Crear clave' }))
-  expect(await screen.findByText('Elige al menos una empresa.')).toBeInTheDocument()
-  expect(spy.mock.calls.some((c) => c[1]?.method === 'POST')).toBe(false)
-  fireEvent.click(await screen.findByLabelText('Acme'))
-  fireEvent.click(screen.getByRole('button', { name: 'Crear clave' }))
-  expect(await screen.findByText('dsk_X')).toBeInTheDocument()
-  const post = spy.mock.calls.find((c) => c[1]?.method === 'POST')!
-  expect(JSON.parse(String(post[1]!.body))).toEqual({ name: 'Solo Acme', scopes: ['read'], companyIds: ['t1'] })
+  const long = 'x'.repeat(200)
+  const spy = accountApi({
+    'GET /companies/t1/changes?limit=20': [changeItem({ newValue: long }), changeItem({ id: 'c2', undoneAt: '2026-12-11T00:00:00Z' })],
+    'POST /companies/t1/changes/c1/undo': undefined,
+  })
+  renderAt('/presencia/historial')
+  expect(await screen.findByRole('heading', { name: 'Cambios' })).toBeInTheDocument()
+  expect((await screen.findAllByText('Mi script')).length).toBeGreaterThan(0)
+  expect(screen.queryByText(long)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Ver todo' }))
+  expect(screen.getByText(new RegExp(long))).toBeInTheDocument()
+  expect(screen.getByText('Deshecho')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Deshacer business.nap / business.public_name' }))
+  expect(spy.mock.calls.some((c) => String(c[0]).endsWith('/undo'))).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, deshacer' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/changes/c1/undo', expect.objectContaining({ method: 'POST' })))
 })
+
+test('API history: undo refused with changed_since shows its message, Cargar más pages with before', async () => {
+  setToken('t')
+  const page = Array.from({ length: 20 }, (_, i) => changeItem({ id: `p${i}`, at: `2026-12-10T10:${String(59 - i).padStart(2, '0')}:00Z` }))
+  const spy = accountApi({
+    'GET /companies/t1/changes?limit=20': page,
+    'GET /companies/t1/changes?limit=20&before=2026-12-10T10%3A40%3A00Z': [changeItem({ id: 'old', fieldName: 'older.field' })],
+  })
+  vi.mocked(spy).mockImplementation(async (url: string, init?: RequestInit) => {
+    const key = `${init?.method ?? 'GET'} ${String(url).replace(/^\/api/, '')}`
+    if (key.endsWith('/undo')) return new Response(JSON.stringify({ error: { code: 'changed_since', message: 'Ese valor se cambió de nuevo.' } }), { status: 409 })
+    if (key.includes('before=')) return new Response(JSON.stringify([changeItem({ id: 'old', fieldName: 'older.field' })]))
+    if (key === 'GET /companies/t1/changes?limit=20') return new Response(JSON.stringify(page))
+    if (key === 'GET /me/plan') return new Response(JSON.stringify(myPlan()))
+    if (key === 'GET /companies/t1/api-keys') return new Response('[]')
+    if (key === 'GET /companies/t1/webhooks') return new Response('[]')
+    if (key === 'GET /me') return new Response(JSON.stringify({ ...meAs('member'), companies: [{ id: 't1', name: 'Acme', role: 'owner' }] }))
+    if (key === 'GET /companies') return new Response(JSON.stringify([{ id: 't1', name: 'Acme', role: 'owner', progress: [], profile: {} }]))
+    return new Response(JSON.stringify({ members: [], invites: [] }))
+  })
+  renderAt('/presencia/historial')
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Deshacer business.nap / business.public_name' }))[0]!)
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, deshacer' }))
+  expect(await screen.findByText(/se cambió de nuevo|changed again/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+  expect(await screen.findByText('business.nap / older.field')).toBeInTheDocument()
+  expect(spy.mock.calls.some((c) => String(c[0]).includes('before=2026-12-10T10%3A41%3A00Z') || String(c[0]).includes('before=2026-12-10T10%3A40%3A00Z'))).toBe(true)
+})
+
+const versionItem = (o: Record<string, unknown> = {}) => ({ id: 'v1', name: 'Antes de la feria', kind: 'manual', createdAt: '2026-12-05T10:00:00Z', createdBy: { id: 'u1', email: 'jose@example.com' }, ...o })
+const diffBody = (o: Record<string, unknown> = {}) => ({
+  from: { id: 'v1', name: 'Antes de la feria', createdAt: '2026-12-05T10:00:00Z' },
+  to: null,
+  sections: [
+    { sectionId: 's1', sectionName: 'Google', items: [{ taskId: 'tk', taskName: 'Ficha', fieldId: 'f', fieldName: 'Nombre', kind: 'value', before: 'Viejo', after: 'y'.repeat(200) }] },
+    { sectionId: 's2', sectionName: 'Redes', items: [{ taskId: 'tk2', taskName: 'Instagram', fieldId: null, fieldName: null, kind: 'status', before: 'pending', after: 'done' }] },
+  ],
+  ...o,
+})
+const historyApi = (extra: Record<string, unknown> = {}) =>
+  accountApi({
+    'GET /me/plan': myPlan({ ...PLANS[1]!, limits: { ...PLANS[1]!.limits, historyDays: 365 } }),
+    'GET /companies/t1/versions': [versionItem(), versionItem({ id: 'v2', name: 'Mensual', kind: 'monthly', createdBy: null })],
+    'GET /companies/t1/versions/v1/diff?to=current': diffBody(),
+    ...extra,
+  })
+const openVersions = async () => {
+  renderAt('/presencia/historial')
+  fireEvent.click(await screen.findByRole('tab', { name: 'Versiones' }))
+  await screen.findByRole('cell', { name: 'Antes de la feria' })
+}
+
+test('History page: tabs, retention line and the actor filter sends the param', async () => {
+  setToken('t')
+  const spy = historyApi({ 'GET /companies/t1/changes?limit=20&actor=user': [changeItem({ id: 'u9', actor: { type: 'user', id: 'u1', label: 'ana@example.com' } })] })
+  renderAt('/presencia/historial')
+  expect(await screen.findByText('Guardamos los cambios de los últimos 365 días con tu plan.')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Cambios' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByText('Clave de API')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Quién hizo el cambio'), { target: { value: 'user' } })
+  expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
+  expect(screen.getByText('Persona')).toBeInTheDocument()
+  expect(spy).toHaveBeenCalledWith('/api/companies/t1/changes?limit=20&actor=user', expect.anything())
+})
+
+test('History page: unlimited plan says every change is kept; the company page links to it', async () => {
+  setToken('t')
+  historyApi({ 'GET /me/plan': myPlan({ ...PLANS[1]!, limits: { ...PLANS[1]!.limits, historyDays: null } }) })
+  renderAt('/presencia/historial')
+  expect(await screen.findByText('Guardamos todos los cambios.')).toBeInTheDocument()
+  cleanup()
+  renderAt('/presencia/empresa')
+  expect(await screen.findByRole('link', { name: 'Abrir el historial' })).toHaveAttribute('href', '/presencia/historial')
+  expect(screen.queryByText('Deshacer')).not.toBeInTheDocument()
+})
+
+test('Versions: list with kind labels, create posts the name', async () => {
+  setToken('t')
+  const spy = historyApi({ 'POST /companies/t1/versions': versionItem({ id: 'v3', name: 'Nueva' }) })
+  await openVersions()
+  expect(screen.getByText('Una versión es una foto de toda la información de tu negocio en un momento. Puedes compararlas y volver a una.')).toBeInTheDocument()
+  expect(screen.getByText('Manual')).toBeInTheDocument()
+  expect(screen.getAllByRole('cell', { name: 'Mensual' })).toHaveLength(2) // name and kind
+  fireEvent.change(screen.getByLabelText('Nombre de la versión'), { target: { value: 'Nueva' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar versión' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/versions', expect.objectContaining({ method: 'POST' })))
+  const post = spy.mock.calls.find((c) => c[1]?.method === 'POST')!
+  expect(JSON.parse(String(post[1]!.body))).toEqual({ name: 'Nueva' })
+})
+
+test('Versions: compare with now and with another version renders the diff by section', async () => {
+  setToken('t')
+  const spy = historyApi({ 'GET /companies/t1/versions/v1/diff?to=v2': diffBody({ to: { id: 'v2', name: 'Mensual', createdAt: '2026-12-01T00:00:00Z' }, sections: [] }) })
+  await openVersions()
+  fireEvent.click(screen.getByRole('button', { name: 'Comparar con ahora Antes de la feria' }))
+  expect(await screen.findByText('Antes de la feria frente a Ahora')).toBeInTheDocument()
+  expect(screen.getByText('Google')).toBeInTheDocument()
+  expect(screen.getByText('Redes')).toBeInTheDocument()
+  expect(screen.getByText('Ficha / Nombre')).toBeInTheDocument()
+  expect(screen.queryByText('y'.repeat(200))).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Ver todo' }))
+  expect(screen.getByText(new RegExp('y'.repeat(200)))).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Comparar Antes de la feria con otra versión'), { target: { value: 'v2' } })
+  expect(await screen.findByText('Antes de la feria frente a Mensual')).toBeInTheDocument()
+  expect(screen.getByText('No hay diferencias.')).toBeInTheDocument()
+  expect(spy).toHaveBeenCalledWith('/api/companies/t1/versions/v1/diff?to=v2', expect.anything())
+})
+
+test('Versions: owner restores the whole version after confirming, then sees the count', async () => {
+  setToken('t')
+  const spy = historyApi({ 'POST /companies/t1/versions/v1/restore': { changed: 4 } })
+  await openVersions()
+  fireEvent.click(screen.getByRole('button', { name: 'Restaurar Antes de la feria' }))
+  expect(await screen.findByText(/guardamos una copia del estado actual/)).toBeInTheDocument()
+  expect(spy.mock.calls.some((c) => String(c[0]).endsWith('/restore'))).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, restaurar' }))
+  expect(await screen.findByText('Se restauraron 4 cambios.')).toBeInTheDocument()
+  const post = spy.mock.calls.find((c) => String(c[0]).endsWith('/restore'))!
+  expect(JSON.parse(String(post[1]!.body))).toEqual({})
+})
+
+test('Versions: restore one section sends the section id', async () => {
+  setToken('t')
+  const spy = historyApi({ 'POST /companies/t1/versions/v1/restore': { changed: 1 } })
+  await openVersions()
+  fireEvent.click(screen.getByRole('button', { name: 'Restaurar Antes de la feria' }))
+  await screen.findByRole('option', { name: 'Redes' })
+  fireEvent.change(screen.getByLabelText('Qué restaurar'), { target: { value: 's2' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, restaurar' }))
+  expect(await screen.findByText('Se restauraron 1 cambios.')).toBeInTheDocument()
+  const post = spy.mock.calls.find((c) => String(c[0]).endsWith('/restore'))!
+  expect(JSON.parse(String(post[1]!.body))).toEqual({ section: 's2' })
+})
+
+test('Versions: an editor cannot restore and sees the note', async () => {
+  setToken('t')
+  historyApi({
+    'GET /companies/t1/team': { members: [{ userId: 'u1', email: 'jose@example.com', role: 'editor', createdAt: '2026-12-01T00:00:00Z' }], invites: [] },
+  })
+  await openVersions()
+  expect(screen.getByText('Solo los dueños pueden restaurar.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Restaurar/ })).not.toBeInTheDocument()
+})
+
 
 test('the free plan sees the upsell and no key form', async () => {
   setToken('t')
   accountApi({ 'GET /me/plan': myPlan(PLANS[0]) })
-  renderAt('/presencia/api')
+  renderAt('/presencia/empresa')
   expect(await screen.findByText('Disponible desde Esencial.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Crear clave' })).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/presencia/cuenta')
+  expect(screen.getAllByRole('link', { name: 'Ver planes' })[0]!).toHaveAttribute('href', '/presencia/cuenta')
 })
 
 test('the platform admin changes a member plan', async () => {
@@ -857,7 +1010,7 @@ test('a 402 plan_limit on creating a company shows the server message', async ()
   expect(await screen.findByText('Tu plan permite 1 empresa.')).toBeInTheDocument()
 })
 
-const noTextTask = 'imagenes-perfil-portada'
+const noTextTask = 'profile-cover-images'
 const aiPlan = (ai: boolean) => ({ ...myPlan(), limits: limits({ ai }) })
 
 test('Hazlo con IA on a plan without AI shows the prompt to paste elsewhere', async () => {
@@ -899,14 +1052,14 @@ test('Mi panel shows the presence score and saves the first one as the baseline'
   setToken('t')
   const spy = mockApi({
     'GET /me': { ...meAs('member'), companies: [{ id: 't1', name: 'Acme', role: 'owner' }] },
-    'GET /companies': [{ id: 't1', name: 'Acme', role: 'owner', progress: [{ itemId: 'nap-canonico', status: 'done' }], profile: { done: '1', type: 'food' } }],
+    'GET /companies': [{ id: 't1', name: 'Acme', role: 'owner', progress: [{ itemId: 'business-nap', status: 'done' }], profile: { done: '1', type: 'food' } }],
     'GET /me/usage': { spentUsd: 0, limitUsd: 1 },
-    'PUT /checklist/perfil-negocio': { itemId: 'perfil-negocio', status: 'pending', values: {} },
+    'PUT /checklist/business-profile': { itemId: 'business-profile', status: 'pending', values: {} },
   })
   renderAt('/presencia')
   expect(await screen.findByText(/Presencia en línea/)).toBeInTheDocument()
   expect(screen.getByRole('img', { name: /Datos del negocio: \d+/ })).toBeInTheDocument()
-  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/perfil-negocio', expect.objectContaining({ body: expect.stringContaining('"baseline"') })))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/business-profile', expect.objectContaining({ body: expect.stringContaining('"baseline"') })))
 })
 
 const consentUrl = '/conectar?client_id=c1&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&code_challenge=abc&state=s1&app=Claude'
@@ -919,19 +1072,20 @@ test('the connect page sends a visitor to login and keeps the request', async ()
   expect(await screen.findByRole('button', { name: 'Ingresar' })).toBeInTheDocument()
 })
 
-test('the connect page approves with the companies the user picked', async () => {
+test('the connect page approves read-only by default, with write when ticked, and never asks for companies', async () => {
   setToken('t')
   const spy = memberApi({ 'GET /me/plan': planOf(true), 'POST /oauth/authorize/approve': { redirectUrl: 'about:blank', appName: 'Claude' } })
   renderAt(consentUrl)
   expect(await screen.findByRole('heading', { name: 'Claude quiere conectarse a tu cuenta' })).toBeInTheDocument()
-  fireEvent.click(screen.getByLabelText('Solo las que elija'))
-  fireEvent.click(screen.getByRole('button', { name: 'Permitir acceso' }))
-  expect(await screen.findByText('Elige al menos una empresa.')).toBeInTheDocument()
-  fireEvent.click(screen.getByLabelText('Panadería Sol'))
+  expect(screen.getByText(/Podrá ver todas tus empresas/)).toBeInTheDocument()
+  expect(screen.queryByLabelText('Solo las que elija')).not.toBeInTheDocument()
+  const box = screen.getByLabelText('Permitir que haga cambios (llenar campos y marcar tareas)') as HTMLInputElement
+  expect(box.checked).toBe(false)
+  fireEvent.click(box)
   fireEvent.click(screen.getByRole('button', { name: 'Permitir acceso' }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/oauth/authorize/approve', expect.anything()))
   expect(JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/oauth/authorize/approve')![1]!.body as string)).toEqual({
-    client_id: 'c1', redirect_uri: 'https://claude.ai/cb', code_challenge: 'abc', state: 's1', companyIds: ['t2'],
+    client_id: 'c1', redirect_uri: 'https://claude.ai/cb', code_challenge: 'abc', state: 's1', write: true,
   })
 })
 
@@ -950,7 +1104,72 @@ test('API y MCP: plain connect steps first, connected apps can be disconnected',
   expect(await screen.findByRole('heading', { name: 'Conecta tu asistente de IA' })).toBeInTheDocument()
   expect(screen.queryByText(/todavía no/)).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Para desarrolladores' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Crear clave' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Ir a Empresa y equipo' })).toHaveAttribute('href', '/presencia/empresa')
+  expect(await screen.findByText('Lectura y escritura')).toBeInTheDocument()
+  expect(screen.getByText('Llena la descripción de mi ficha de Google y márcala como hecha.')).toBeInTheDocument()
   fireEvent.click(await screen.findByRole('button', { name: 'Desconectar Claude' }))
   fireEvent.click(screen.getByRole('button', { name: 'Sí, desconectar' }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/oauth/connections/n1', expect.objectContaining({ method: 'DELETE' })))
+})
+
+// ---------- company webhooks ----------
+
+const hookItem = (o: Record<string, unknown> = {}) => ({ id: 'w1', url: 'https://example.com/hook', events: ['task.updated', 'plan.ready'], createdAt: '2026-12-01T00:00:00Z', lastDeliveryAt: '2026-12-10T10:00:00Z', lastStatus: 500, failures: 3, disabledAt: null, ...o })
+
+test('company webhooks: list shows events, status and failures', async () => {
+  setToken('t')
+  accountApi({ 'GET /companies/t1/webhooks': [hookItem(), hookItem({ id: 'w2', events: ['job.finished'], url: 'https://b.example/x', failures: 0, lastStatus: 204, disabledAt: '2026-12-11T00:00:00Z' })] })
+  renderAt('/presencia/empresa')
+  expect(await screen.findByText('https://example.com/hook')).toBeInTheDocument()
+  expect(screen.getByText('Una tarea cambió, El plan está listo')).toBeInTheDocument()
+  expect(screen.getByText('Activo')).toBeInTheDocument()
+  expect(screen.getByText('Última respuesta: 500')).toBeInTheDocument()
+  expect(screen.getByText('Fallos: 3')).toBeInTheDocument()
+  expect(screen.getByText('Desactivado por fallos')).toBeInTheDocument()
+})
+
+test('company webhooks: create posts url and events, the secret shows once', async () => {
+  setToken('t')
+  const spy = accountApi({
+    'GET /companies/t1/webhooks': [],
+    'POST /companies/t1/webhooks': { webhook: hookItem(), secret: 'whsec_ABC123' },
+  })
+  renderAt('/presencia/empresa')
+  fireEvent.change(await screen.findByLabelText('Dirección (https://...)'), { target: { value: 'https://example.com/hook' } })
+  fireEvent.click(screen.getByLabelText('El plan está listo'))
+  fireEvent.click(screen.getByRole('button', { name: 'Crear webhook' }))
+  expect(await screen.findByText('whsec_ABC123')).toBeInTheDocument()
+  expect(screen.getByText(/X-DSM-Signature/)).toBeInTheDocument()
+  const post = spy.mock.calls.find((c) => String(c[0]) === '/api/companies/t1/webhooks' && c[1]?.method === 'POST')!
+  expect(JSON.parse(String(post[1]!.body))).toEqual({ url: 'https://example.com/hook', events: ['task.updated', 'plan.ready'] })
+  fireEvent.click(screen.getByRole('button', { name: 'Listo, ya lo copié' }))
+  expect(screen.queryByText('whsec_ABC123')).not.toBeInTheDocument()
+})
+
+test('company webhooks: http:// is rejected before any request', async () => {
+  setToken('t')
+  const spy = accountApi({ 'GET /companies/t1/webhooks': [] })
+  renderAt('/presencia/empresa')
+  fireEvent.change(await screen.findByLabelText('Dirección (https://...)'), { target: { value: 'http://example.com/hook' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear webhook' }))
+  expect(await screen.findByText('La dirección debe empezar con https://')).toBeInTheDocument()
+  expect(spy.mock.calls.some((c) => c[1]?.method === 'POST')).toBe(false)
+})
+
+test('company webhooks: test shows Enviado, delete asks first', async () => {
+  setToken('t')
+  const spy = accountApi({
+    'GET /companies/t1/webhooks': [hookItem()],
+    'POST /companies/t1/webhooks/w1/test': undefined,
+    'DELETE /companies/t1/webhooks/w1': undefined,
+  })
+  renderAt('/presencia/empresa')
+  fireEvent.click(await screen.findByRole('button', { name: 'Probar https://example.com/hook' }))
+  expect(await screen.findByText('Enviado')).toBeInTheDocument()
+  expect(spy).toHaveBeenCalledWith('/api/companies/t1/webhooks/w1/test', expect.objectContaining({ method: 'POST' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Eliminar https://example.com/hook' }))
+  expect(spy.mock.calls.some((c) => c[1]?.method === 'DELETE')).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/webhooks/w1', expect.objectContaining({ method: 'DELETE' })))
 })

@@ -6,6 +6,7 @@ import { api } from '../api/client.ts'
 import { fmtDate } from '../format.ts'
 import { isPlatformAdmin, useCompanyToken, useCurrent } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
+import { CompanyKeys, CompanyWebhooks } from './CompanyApi.tsx'
 import { Button, Card, ErrorText, Field, Loading, Page, PickTenant } from '../ui.tsx'
 
 export default function CompanySettings() {
@@ -128,6 +129,15 @@ export default function CompanySettings() {
             )}
           </Card>
         )}
+        <CompanyKeys companyId={tenantId} />
+        <Card className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold">{t.history.linkTitle}</h2>
+            <p className="text-sm text-muted">{t.history.linkHelp}</p>
+          </div>
+          <Link to="/presencia/historial" className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-accent">{t.history.open}</Link>
+        </Card>
+        <CompanyWebhooks companyId={tenantId} />
         {owner && (
           <Card className="space-y-3 border-red-400/40">
             <h2 className="font-semibold text-red-300">{t.company.danger}</h2>

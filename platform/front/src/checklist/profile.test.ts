@@ -10,33 +10,33 @@ describe('business profile', () => {
   })
 
   test('an online-only business loses the map and in-person tasks, a local one keeps them', () => {
-    expect(hidden({ model: 'online' })).toEqual(expect.arrayContaining(['google-cuenta', 'waze', 'apple-business']))
-    expect(hidden({ model: 'local', visits: 'come' })).not.toContain('google-cuenta')
+    expect(hidden({ model: 'online' })).toEqual(expect.arrayContaining(['google-account', 'waze', 'apple-business']))
+    expect(hidden({ model: 'local', visits: 'come' })).not.toContain('google-account')
     expect(hidden({ model: 'local', visits: 'go' })).toContain('waze')
   })
 
   test('networks hide the ones left out, never the account safety tasks, and a forced task comes back', () => {
     const h = hidden({ networks: 'linkedin' })
-    expect(h).toEqual(expect.arrayContaining(['meta-facebook-pagina', 'meta-instagram-profesional', 'youtube-canal']))
-    expect(h).not.toContain('linkedin-pagina')
-    expect(h).not.toContain('dos-administradores')
-    expect(hidden({ networks: 'linkedin', force: 'youtube-canal' })).not.toContain('youtube-canal')
+    expect(h).toEqual(expect.arrayContaining(['meta-facebook-page', 'meta-instagram-professional', 'youtube-channel']))
+    expect(h).not.toContain('linkedin-page')
+    expect(h).not.toContain('two-admins')
+    expect(hidden({ networks: 'linkedin', force: 'youtube-channel' })).not.toContain('youtube-channel')
   })
 
   test('a lowered task drops one priority level', () => {
     const g = fitGuide({ customers: 'b2c' })
-    const item = g.sections.find((s) => s.id === 'linkedin')!.items.find((i) => i.id === 'linkedin-pagina')!
-    expect(g.fit.get('linkedin-pagina')?.level).toBe('lower')
-    expect(item.priority).not.toBe(ITEMS.get('linkedin-pagina')!.priority)
+    const item = g.sections.find((s) => s.id === 'linkedin')!.items.find((i) => i.id === 'linkedin-page')!
+    expect(g.fit.get('linkedin-page')?.level).toBe('lower')
+    expect(item.priority).not.toBe(ITEMS.get('linkedin-page')!.priority)
   })
 
   test('start here goes by stage, then the goal, then essentials', () => {
     const items = [
       { id: 'a', stage: 2 as const, essential: true, index: 0 },
-      { id: 'gbp-resenas', stage: 2 as const, essential: false, index: 1 },
+      { id: 'gbp-reviews', stage: 2 as const, essential: false, index: 1 },
       { id: 'b', stage: 1 as const, essential: false, index: 2 },
     ]
-    expect(startHere({ goal: 'visits' }, items).map((i) => i.id)).toEqual(['b', 'gbp-resenas', 'a'])
+    expect(startHere({ goal: 'visits' }, items).map((i) => i.id)).toEqual(['b', 'gbp-reviews', 'a'])
   })
 
   test('website links and the customer type preselect networks', () => {

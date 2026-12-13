@@ -160,33 +160,33 @@ export function Glyph({ name, className = 'h-5 w-5' }: { name: GlyphName; classN
   )
 }
 
-const GROUP_GLYPH: Record<PresenceGroup, GlyphName> = { base: 'layers', web: 'monitor', local: 'pin', redes: 'chat', crecimiento: 'trend', automatizacion: 'bolt' }
+const GROUP_GLYPH: Record<PresenceGroup, GlyphName> = { base: 'layers', web: 'monitor', local: 'pin', social: 'chat', growth: 'trend', automation: 'bolt' }
 
 const SECTION_GLYPH: Record<string, GlyphName> = {
-  negocio: 'briefcase',
-  accesos: 'lock',
-  dominio: 'globe',
-  correo: 'mail',
+  business: 'briefcase',
+  access: 'lock',
+  domain: 'globe',
+  email: 'mail',
   legal: 'shield',
-  sitio: 'browser',
+  site: 'browser',
   seo: 'search',
-  medicion: 'chart',
-  'respuestas-ia': 'sparkle',
-  directorios: 'pin',
-  'otras-redes': 'share',
-  publicidad: 'megaphone',
-  operacion: 'calendar',
+  measurement: 'chart',
+  'ai-answers': 'sparkle',
+  directories: 'pin',
+  'other-networks': 'share',
+  advertising: 'megaphone',
+  operations: 'calendar',
   'email-marketing': 'send',
-  'correos-automaticos': 'mail',
+  'automatic-emails': 'mail',
   crm: 'users',
-  'mensajeria-automatica': 'chat',
-  reservas: 'calendar',
-  seguimiento: 'star',
-  conectores: 'plug',
+  'automatic-messaging': 'chat',
+  bookings: 'calendar',
+  'follow-up': 'star',
+  connectors: 'plug',
 }
 
 const BRANDS: Record<string, ReactNode> = {
-  'google-perfil': (
+  'google-profile': (
     <svg viewBox="0 0 40 40" aria-hidden className="h-full w-full">
       <rect width="40" height="40" rx="10" fill="#fff" />
       <path d="M29.5 20.3c0-.7-.1-1.4-.2-2H20v3.9h5.3a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z" fill="#4285F4" />

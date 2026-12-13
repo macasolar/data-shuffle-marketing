@@ -57,11 +57,11 @@ export const memory = {
   nodes: [
     { t: { es: 'Google', en: 'Google' } as L, group: 'local' },
     { t: { es: 'Mapas', en: 'Maps' } as L, group: 'local' },
-    { t: { es: 'WhatsApp', en: 'WhatsApp' } as L, group: 'redes' },
-    { t: { es: 'Instagram y Facebook', en: 'Instagram and Facebook' } as L, group: 'redes' },
+    { t: { es: 'WhatsApp', en: 'WhatsApp' } as L, group: 'social' },
+    { t: { es: 'Instagram y Facebook', en: 'Instagram and Facebook' } as L, group: 'social' },
     { t: { es: 'Tu página web', en: 'Your website' } as L, group: 'web' },
-    { t: { es: 'Tu asistente de IA', en: 'Your AI assistant' } as L, group: 'automatizacion' },
-  ] as { t: L; group: 'base' | 'web' | 'local' | 'redes' | 'crecimiento' | 'automatizacion' }[],
+    { t: { es: 'Tu asistente de IA', en: 'Your AI assistant' } as L, group: 'automation' },
+  ] as { t: L; group: 'base' | 'web' | 'local' | 'social' | 'growth' | 'automation' }[],
 }
 
 export const connect = {
