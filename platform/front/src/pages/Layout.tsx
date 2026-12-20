@@ -165,6 +165,9 @@ function Sidebar(p: { area: Area; admin: boolean; role: Current['me']['user']['r
   )
 }
 
+/** Pages of the person, not of a company: they open before the first company exists (an assistant can create it). */
+const ACCOUNT_PAGES = ['/presencia/api', '/presencia/cuenta']
+
 export default function Layout() {
   const me = useMe()
   const { t } = useT()
@@ -174,7 +177,8 @@ export default function Layout() {
   const [open, setOpen] = useState(false)
   const menuBtn = useRef<HTMLButtonElement>(null)
   const drawer = useRef<HTMLElement>(null)
-  const area = areaOf(useLocation().pathname)
+  const { pathname } = useLocation()
+  const area = areaOf(pathname)
   // Escape closes the drawer and hands focus back to its button; opening moves focus into it.
   useEffect(() => {
     if (!open) return
@@ -253,11 +257,12 @@ export default function Layout() {
         />
       </aside>
       <main id="main" className="mx-auto max-w-6xl px-4 py-6 md:ml-64">
-        {member && !tenant ? (
+        {member && !tenant && !ACCOUNT_PAGES.includes(pathname) ? (
           <Card className="mx-auto max-w-xl space-y-3">
             <h1 className="font-display text-2xl font-semibold">{t.layout.firstCompany}</h1>
             <p className="text-sm text-muted">{t.layout.firstCompanyHelp}</p>
             <NewCompanyForm />
+            <p className="text-sm"><Link to="/presencia/api" className="text-accent underline">{t.layout.firstCompanyAi}</Link></p>
           </Card>
         ) : (
           <Outlet context={ctx} />

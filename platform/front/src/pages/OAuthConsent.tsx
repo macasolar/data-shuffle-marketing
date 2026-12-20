@@ -1,7 +1,7 @@
 // Where an AI assistant's sign-in lands (/api/oauth/authorize redirects here): log in, choose read or write, allow.
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api, getToken } from '../api/client.ts'
 import { useMe } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
@@ -27,24 +27,18 @@ export default function OAuthConsent() {
     host = redirectUri ? new URL(redirectUri).host : ''
   } catch { /* shown as invalid below */ }
   const ready = !me.isPending && !plan.isPending
-  const mcp = plan.data && (plan.data.unlimited || plan.data.limits.mcp)
+  const wizardOnly = !!plan.data && !plan.data.unlimited && !plan.data.limits.mcp
   const state = params.get('state')
 
   let body
   if (!clientId || !redirectUri || !challenge || !host) body = <p role="alert" className="text-sm">{t.oauth.invalid}</p>
   else if (!ready) body = <Loading />
   else if (me.data && me.data.user.role !== 'member' && me.data.user.role !== 'platform_admin') body = <p className="text-sm">{t.oauth.needMember}</p>
-  else if (!mcp) {
-    body = (
-      <>
-        <p className="text-sm">{t.oauth.needPlan}</p>
-        <Link to="/presencia/cuenta" className="text-sm text-accent underline">{t.oauth.seePlans}</Link>
-      </>
-    )
-  } else {
+  else {
     body = (
       <>
         <h2 className="text-lg font-semibold">{t.oauth.title(app)}</h2>
+        {wizardOnly && <p className="text-sm">{t.connect.wizardNote}</p>}
         <p className="text-sm">{t.oauth.readOnly}</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} />{t.oauth.allowWrite}</label>
         <p className="text-xs text-muted">{t.oauth.writeHelp}</p>

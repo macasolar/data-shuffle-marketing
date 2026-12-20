@@ -114,6 +114,7 @@ const es = {
     moreAreas: 'Otras áreas',
     firstCompany: 'Cree su primera empresa',
     firstCompanyHelp: 'Cada empresa guarda sus propios datos: la guía, los archivos y el kit de marca. Puede crear varias y cambiar entre ellas en el menú lateral.',
+    firstCompanyAi: 'O deje que su asistente de IA la cree con usted, conversando.',
   },
   login: {
     tagline: 'Contenido, aprobaciones y resultados',
@@ -570,6 +571,7 @@ Lo que NO se debe decir o prometer:
     seePlans: 'Ver planes',
   },
   connect: {
+    wizardNote: 'Con el plan Gratis, tu asistente puede crear tu empresa y llenar el perfil contigo. Para el resto de la guía, cambia de plan.',
     title: 'Conecta tu asistente de IA',
     intro: 'Tu asistente (Claude, ChatGPT u otro) podrá consultar tus empresas, tu plan y tus tareas. Si le das permiso también podrá llenar campos y marcar tareas. No necesitas claves ni instalar nada.',
     urlLabel: 'La dirección que vas a pegar',
@@ -598,8 +600,6 @@ Lo que NO se debe decir o prometer:
     approve: 'Permitir acceso',
     cancel: 'Cancelar',
     invalid: 'Este enlace de conexión no es válido. Vuelve a tu asistente e inténtalo de nuevo.',
-    needPlan: 'Tu plan actual no incluye conectar asistentes de IA.',
-    seePlans: 'Ver planes',
     needMember: 'Para conectar un asistente entra con una cuenta personal de Data-Shuffle (no una cuenta de empresa).',
   },
   keys: {
@@ -907,6 +907,7 @@ const en: Dict = {
     moreAreas: 'Other areas',
     firstCompany: 'Create your first company',
     firstCompanyHelp: 'Each company keeps its own data: the guide, the files and the brand kit. You can create several and switch between them in the side menu.',
+    firstCompanyAi: 'Or let your AI assistant create it with you, in conversation.',
   },
   login: { tagline: 'Content, approvals and results', email: 'Email', password: 'Password', submit: 'Sign in', noAccount: 'No account yet?', createFree: 'Create a free one' },
   home: {
@@ -1353,6 +1354,7 @@ What must NOT be said or promised:
     seePlans: 'See plans',
   },
   connect: {
+    wizardNote: 'With the Free plan, your assistant can create your company and fill in the profile with you. For the rest of the guide, change plan.',
     title: 'Connect your AI assistant',
     intro: 'Your assistant (Claude, ChatGPT or another) will be able to look up your companies, your plan and your tasks. If you allow it, it can also fill in fields and mark tasks. No keys and nothing to install.',
     urlLabel: 'The address you will paste',
@@ -1381,8 +1383,6 @@ What must NOT be said or promised:
     approve: 'Allow access',
     cancel: 'Cancel',
     invalid: 'This connection link is not valid. Go back to your assistant and try again.',
-    needPlan: 'Your current plan does not include connecting AI assistants.',
-    seePlans: 'See plans',
     needMember: 'To connect an assistant, sign in with a personal Data-Shuffle account (not a company account).',
   },
   keys: {

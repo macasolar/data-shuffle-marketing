@@ -360,12 +360,12 @@ describe("OAuth with write access, per person", () => {
 
   test("approve takes no company list: the code is stored with the write choice only", async () => {
     const body = { client_id: CLIENT, redirect_uri: REDIRECT, code_challenge: challenge, write: true };
-    const res = await portal("POST", "/oauth/authorize/approve", [[client], [pro], []], body);
+    const res = await portal("POST", "/oauth/authorize/approve", [[client], []], body);
     expect(res.statusCode, res.body).toBe(200);
     expect(rows("codeChallenge")[0]).toMatchObject({ userId: U, write: true });
     expect(rows("codeChallenge")[0]).not.toHaveProperty("companyIds");
     inserts.splice(0);
-    await portal("POST", "/oauth/authorize/approve", [[client], [pro], []], { ...body, write: undefined });
+    await portal("POST", "/oauth/authorize/approve", [[client], []], { ...body, write: undefined });
     expect(rows("codeChallenge")[0]).toMatchObject({ write: false });
   });
 

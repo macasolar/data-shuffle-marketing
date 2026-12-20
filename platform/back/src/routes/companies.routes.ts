@@ -95,6 +95,23 @@ const slugOf = (name: string) =>
       .slice(0, 30) || "empresa"
   }-${randomBytes(3).toString("hex")}`;
 
+/** Creates a company owned by `user`, within the plan's company limit (the platform admin has none). Shared by the portal route and the MCP tool. */
+export async function createCompany(user: Pick<AuthUser, "id" | "role">, name: string) {
+  if (user.role !== "platform_admin") {
+    const e = await entitlementsOf(user);
+    const max = e.limits.maxCompanies;
+    if (max !== null && (await ownedCompanies(user.id)) >= max) {
+      throw planLimit(`Tu plan ${e.planName} permite ${max} ${max === 1 ? "empresa" : "empresas"}. Cambia de plan para crear más.`);
+    }
+  }
+  const company = await getDb().transaction(async (tx) => {
+    const [t] = await tx.insert(tenants).values({ slug: slugOf(name), name, monthlyLimitUsd: NEW_COMPANY_LIMIT_USD }).returning();
+    await tx.insert(memberships).values({ userId: user.id, tenantId: t!.id, role: "owner" });
+    return t!;
+  });
+  return { id: company.id, name: company.name };
+}
+
 export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
   const member = { onRequest: requireRole("member") };
   const owners = { onRequest: requireRole("member", "platform_admin") };
@@ -102,19 +119,8 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
   const authLimit = { rateLimit: { max: Number(process.env.AUTH_RATE_LIMIT ?? 10), timeWindow: "1 minute" } };
 
   app.post("/companies", { ...owners, schema: { body: nameBody } }, async (req, reply) => {
-    if (!isPlatformAdmin(req.auth)) {
-      const e = await entitlementsOf(req.auth);
-      const max = e.limits.maxCompanies;
-      if (max !== null && (await ownedCompanies(req.auth.id)) >= max) {
-        throw planLimit(`Tu plan ${e.planName} permite ${max} ${max === 1 ? "empresa" : "empresas"}. Cambia de plan para crear más.`);
-      }
-    }
-    const company = await getDb().transaction(async (tx) => {
-      const [t] = await tx.insert(tenants).values({ slug: slugOf(req.body.name), name: req.body.name, monthlyLimitUsd: NEW_COMPANY_LIMIT_USD }).returning();
-      await tx.insert(memberships).values({ userId: req.auth.id, tenantId: t!.id, role: "owner" });
-      return t!;
-    });
-    return reply.code(201).send({ company: { id: company.id, name: company.name }, token: signFor(app, req.auth, isPlatformAdmin(req.auth) ? null : company.id) });
+    const company = await createCompany(req.auth, req.body.name);
+    return reply.code(201).send({ company, token: signFor(app, req.auth, isPlatformAdmin(req.auth) ? null : company.id) });
   });
 
   // "Mi cuenta": every company with its task statuses and business profile, so the portal shows progress per company.

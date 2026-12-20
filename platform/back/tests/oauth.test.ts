@@ -26,8 +26,6 @@ const REDIRECT = "https://claude.ai/api/mcp/auth_callback";
 const VERIFIER = "v".repeat(50);
 const challenge = createHash("sha256").update(VERIFIER).digest("base64url");
 const client = { id: CLIENT, name: "Claude", redirectUris: [REDIRECT], createdAt: new Date() };
-const limits = { maxCompanies: 3, maxPeople: 6, api: true, mcp: true, apiDailyRequests: 100 };
-const plan = (mcp: boolean) => ({ id: "pro", name: "Pro", priceUsd: 15, limits: { ...limits, mcp }, status: "active", periodEnd: null });
 
 let app: FastifyInstance;
 let jwt: string;
@@ -99,13 +97,11 @@ describe("register and authorize", () => {
     expect((await call("GET", `/api/oauth/authorize?${q()}`, [[]])).statusCode).toBe(400); // unknown client
   });
 
-  test("approve needs a session and a plan with MCP, and returns the redirect with a code", async () => {
+  test("approve needs a session (any plan), and returns the redirect with a code", async () => {
     const body = { client_id: CLIENT, redirect_uri: REDIRECT, code_challenge: challenge, state: "xyz" };
     const h = { authorization: `Bearer ${jwt}` };
     expect((await call("POST", "/api/oauth/authorize/approve", [], body)).statusCode).toBe(401);
-    const no = await call("POST", "/api/oauth/authorize/approve", [[client], [plan(false)]], body, h);
-    expect(no.statusCode).toBe(402);
-    const res = await call("POST", "/api/oauth/authorize/approve", [[client], [plan(true)], []], body, h);
+    const res = await call("POST", "/api/oauth/authorize/approve", [[client], []], body, h);
     expect(res.statusCode, res.body).toBe(200);
     const u = new URL(res.json().redirectUrl);
     expect(u.origin + u.pathname).toBe(REDIRECT);

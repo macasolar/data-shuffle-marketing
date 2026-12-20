@@ -16,6 +16,7 @@ import * as content from "../api/content.js";
 import * as svc from "../api/service.js";
 import * as ver from "../api/versions.js";
 import * as w from "../api/write.js";
+import { profileQuestions } from "../api/profile-rules.js";
 import { MAX_FILE_BYTES } from "../media/checklist-files.js";
 import { AppError } from "../errors.js";
 import { englishError, englishErrors } from "../api/english.js";
@@ -289,31 +290,41 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
 
     mcp.post("/mcp", { config: rateLimit, schema: { hide: true } }, async (req, res) => {
       const k = req.key;
-      const server = new McpServer({ name: "data-shuffle", version: "1.0.0" });
+      const server = new McpServer(
+        { name: "data-shuffle", version: "1.0.0" },
+        k.wizardOnly ? { instructions: "The plan allows only the profile wizard: create the company (create_company) and fill in the business profile with the person (get_profile_questions, set_profile). The rest of the guide needs another plan." } : undefined,
+      );
+      // An OAuth token on a plan without MCP gets the wizard tools only; the others are dropped after registering.
+      const WIZARD_TOOLS = new Set(["list_companies", "create_company", "get_profile_questions", "set_profile", "get_profile", "get_usage"]);
+      const registerTool = ((name: string, ...rest: unknown[]) => {
+        const t = (server.registerTool as (...a: unknown[]) => { remove(): void })(name, ...rest);
+        if (k.wizardOnly && !WIZARD_TOOLS.has(name)) t.remove();
+        return t;
+      }) as typeof server.registerTool;
       const company = { company_id: z.uuid().describe("Company id (see list_companies)") };
-      server.registerTool("list_companies", { description: "Lists the companies this key or connection can reach." }, () => tool(() => svc.companiesOfKey(k)));
-      server.registerTool(
+      registerTool("list_companies", { description: "Lists the companies this key or connection can reach." }, () => tool(() => svc.companiesOfKey(k)));
+      registerTool(
         "get_business_facts",
         { description: "The business facts saved by the company (name, address, hours, descriptions, social profiles, etc.) and its free-text context. Use them as the source of truth when writing about the business.", inputSchema: company },
         ({ company_id }) => tool(() => svc.getBusinessFacts(k, company_id)),
       );
-      server.registerTool("get_plan", { description: "The company's latest online presence plan, or null if it has none.", inputSchema: company }, ({ company_id }) => tool(() => svc.getPlan(k, company_id)));
-      server.registerTool(
+      registerTool("get_plan", { description: "The company's latest online presence plan, or null if it has none.", inputSchema: company }, ({ company_id }) => tool(() => svc.getPlan(k, company_id)));
+      registerTool(
         "list_tasks",
         { description: "Tasks of the online presence guide with their status for the company.", inputSchema: { ...company, status: svc.Status.optional().describe("pending, done or na") } },
         ({ company_id, status }) => tool(() => svc.listTasks(k, company_id, status)),
       );
-      server.registerTool(
+      registerTool(
         "get_task",
         { description: "One task with its steps and what the company saved in it.", inputSchema: { ...company, task_id: z.string().describe("Task id or name (see list_tasks)") } },
         ({ company_id, task_id }) => tool(() => svc.getTask(k, company_id, task_id)),
       );
-      server.registerTool(
+      registerTool(
         "get_section",
         { description: "A section's tasks with the company's status, note and saved value of each field (field ids and names included). Use describe_section for the field types and limits.", inputSchema: { ...company, section: z.string().describe("Section id or name") } },
         ({ company_id, section }) => tool(() => svc.getSection(k, company_id, section)),
       );
-      server.registerTool(
+      registerTool(
         "set_fields",
         {
           description: "Saves field values in one task of the company's presence guide. Only the fields you send change; null clears one. Fields are named by id or name (see describe_section). Needs write access. Text fields only (not files or brand-kit fields); each has a maximum length.",
@@ -321,7 +332,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         },
         ({ company_id, task, values }) => tool(async () => (await w.patchTask(k, company_id, task, { values })).task),
       );
-      server.registerTool(
+      registerTool(
         "set_task_status",
         {
           description: "Sets a task's status (pending, done or na) and optionally its note (null clears the note). Needs write access.",
@@ -329,54 +340,70 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         },
         ({ company_id, task, status, note }) => tool(async () => (await w.patchTask(k, company_id, task, { status, note })).task),
       );
-      server.registerTool(
+      registerTool(
         "describe_section",
         { description: "A section of the guide with its tasks and their fields: id, name, aliases, label, hint, type (text, file or kit), accepted files and maximum length. Accepts the section id, name or an old name.", inputSchema: { section: z.string().describe("Section id or name (see GET /v1/catalogue)"), lang: z.enum(["en", "es"]).optional().describe("Language of the texts, default en") } },
         ({ section, lang }) => tool(async () => cat.sectionDoc(cat.resolve("section", section).node, lang ?? "en")),
       );
-      server.registerTool(
+      registerTool(
         "set_profile",
-        { description: "Updates answers of the business profile (type, site, model, sells, visits, stage, goal, customers, bookings, markets, team, ads, networks). Values are option ids, networks a comma list; null clears. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Profile field -> value, or null to clear") } },
+        { description: "Updates answers of the business profile (type, site, model, sells, visits, stage, goal, customers, bookings, markets, team, ads, networks; see get_profile_questions). Values are option ids, networks a comma list; null clears. Set done to 1 when the wizard is finished. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Profile field -> value, or null to clear") } },
         ({ company_id, values }) => tool(() => content.patchProfile(k, company_id, { values })),
       );
-      server.registerTool(
+      registerTool("get_profile", { description: "The business profile answers saved for the company and whether the wizard is done.", inputSchema: company }, ({ company_id }) =>
+        tool(async () => {
+          const p = await svc.getProfile(k, company_id);
+          return { ...p, done: Boolean(p.profile.done) };
+        }),
+      );
+      registerTool(
+        "create_company",
+        { description: "Creates a company owned by the person behind this connection and returns its id. Needs write access.", inputSchema: { name: z.string().trim().min(2).max(120).describe("Name of the business") } },
+        ({ name }) => tool(() => content.createCompanyFor(k, name)),
+      );
+      registerTool(
+        "get_profile_questions",
+        { description: "The questions of the business profile wizard (options with examples, and when to ask each one), plus how to run it. Ask them in conversation and save the answers with set_profile.", inputSchema: { lang: z.enum(["en", "es"]).optional().describe("Language of the texts, default en") } },
+        ({ lang }) => tool(async () => profileQuestions(lang ?? "en")),
+      );
+      registerTool(
         "set_brand_kit",
         { description: "Updates text slots of the brand kit: voice (tagline, personality, tone, address, emoji, words-use, words-avoid, sample-phrases, hashtags), rules (dos, donts, legal-mentions), usage notes, fonts (font-heading, font-body) and colors (a JSON list of {name, hex, role}). Logos and images are files and cannot be set here. null clears. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Slot id -> text, or null to clear") } },
         ({ company_id, values }) => tool(() => content.patchBrandKit(k, company_id, { values })),
       );
-      server.registerTool(
+      registerTool(
         "run_task_ai",
         { description: "Starts the Data-Shuffle AI for a task: it drafts the task's text fields (or explains what to do when it has none). Returns a job id; poll get_job, then apply_job to save the drafts. Paid plans only; costs money, so run it once per task and wait for the result.", inputSchema: { ...company, task: z.string().describe("Task id or name") } },
         ({ company_id, task }) => tool(() => ai.startTaskAi(k, opts.deps(), company_id, task)),
       );
-      server.registerTool("get_job", { description: "Status of an AI job (queued, running, succeeded, failed...) and, once it has succeeded, its output.", inputSchema: { job_id: z.uuid() } }, ({ job_id }) => tool(() => ai.getJob(k, job_id)));
-      server.registerTool(
+      registerTool("get_job", { description: "Status of an AI job (queued, running, succeeded, failed...) and, once it has succeeded, its output.", inputSchema: { job_id: z.uuid() } }, ({ job_id }) => tool(() => ai.getJob(k, job_id)));
+      registerTool(
         "apply_job",
         { description: "Saves the texts suggested by a succeeded task draft job into the task's fields (history included). Optionally only some fields. Needs write access.", inputSchema: { job_id: z.uuid(), fields: z.array(z.string()).optional().describe("Field ids or names to apply; default all") } },
         ({ job_id, fields }) => tool(() => ai.applyJob(k, job_id, { fields })),
       );
-      server.registerTool(
+      registerTool(
         "get_prompt",
         { description: "A ready-made prompt (Spanish) for this task, with the company's context and saved data, to paste into any AI assistant. Free: it does not use the Data-Shuffle AI.", inputSchema: { ...company, task: z.string().describe("Task id or name") } },
         ({ company_id, task }) => tool(() => ai.getPrompt(k, company_id, task)),
       );
-      server.registerTool("list_versions", { description: "Saved versions of the company's guide (name, kind, date, who), newest first.", inputSchema: company }, ({ company_id }) => tool(() => ver.versionsOf(k, company_id)));
-      server.registerTool(
+      registerTool("list_versions", { description: "Saved versions of the company's guide (name, kind, date, who), newest first.", inputSchema: company }, ({ company_id }) => tool(() => ver.versionsOf(k, company_id)));
+      registerTool(
         "create_version",
         { description: "Saves a named version of everything the company wrote in the guide (to compare or restore later). Needs write access.", inputSchema: { ...company, name: z.string().trim().min(1).max(120) } },
         ({ company_id, name }) => tool(() => ver.saveVersion(k, company_id, { name })),
       );
-      server.registerTool(
+      registerTool(
         "compare_versions",
         { description: "What differs between a version and another one (or the current state when `to` is omitted), by section, task and field.", inputSchema: { ...company, from_version_id: z.uuid(), to: z.string().max(40).optional().describe("A version id, or current (default)") } },
         ({ company_id, from_version_id, to }) => tool(() => ver.compare(k, company_id, from_version_id, to)),
       );
-      server.registerTool(
+      registerTool(
         "what_changed",
         { description: "The changes made to the company's guide since a date (who, what, old and new value), newest first.", inputSchema: { ...company, since: z.iso.datetime({ offset: true }).describe("ISO date and time"), limit: z.number().int().min(1).max(100).optional() } },
         ({ company_id, since, limit }) => tool(() => ver.changesSince(k, company_id, since, limit)),
       );
-      server.registerTool("get_usage", { description: "Requests made with this key today and this month, and the plan's daily limit." }, () => tool(() => svc.getUsage(k)));
+      registerTool("get_usage", { description: "Requests made with this key today and this month, and the plan's daily limit." }, () => tool(() => svc.getUsage(k)));
 
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.raw.on("close", () => void transport.close());

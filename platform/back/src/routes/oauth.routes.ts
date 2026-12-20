@@ -10,11 +10,10 @@ import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { requireRole } from "../auth/guards.js";
 import { hashKey, newApiKey } from "../billing/api-keys.js";
-import { entitlementsOf } from "../billing/plans.js";
 import { config } from "../config.js";
 import { getDb } from "../db/client.js";
 import { apiKeys, oauthClients, oauthCodes, oauthConnections } from "../db/schema.js";
-import { badRequest, notFound, planLimit } from "../errors.js";
+import { badRequest, notFound } from "../errors.js";
 import { idParams } from "./shared.js";
 
 const CODE_TTL_MS = 5 * 60_000;
@@ -145,8 +144,6 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
     async (req) => {
       const b = req.body;
       const c = await findClient(b.client_id, b.redirect_uri);
-      const ent = await entitlementsOf(req.auth);
-      if (!ent.unlimited && !ent.limits.mcp) throw planLimit(`Tu plan ${ent.planName} no incluye el servidor MCP. Cambia de plan para conectar tu asistente.`);
       const code = secret();
       await getDb().insert(oauthCodes).values({
         codeHash: hashKey(code),

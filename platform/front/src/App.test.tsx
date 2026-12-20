@@ -1089,12 +1089,50 @@ test('the connect page approves read-only by default, with write when ticked, an
   })
 })
 
-test('the connect page explains a plan without MCP instead of approving', async () => {
+const wizardNote = /Con el plan Gratis, tu asistente puede crear tu empresa y llenar el perfil contigo/
+
+test('the connect page lets a plan without MCP connect, with the note that it is for the profile wizard', async () => {
   setToken('t')
   memberApi({ 'GET /me/plan': planOf(false) })
   renderAt(consentUrl)
-  expect(await screen.findByText(/no incluye conectar asistentes/)).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Permitir acceso' })).not.toBeInTheDocument()
+  expect(await screen.findByText(wizardNote)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Permitir acceso' })).toBeInTheDocument()
+})
+
+const freeLimits = { maxCompanies: 1, maxPeople: 1, api: false, mcp: false, apiDailyRequests: 0, ai: false }
+const noCompanyApi = () =>
+  mockApi({
+    'GET /me': { ...meAs('member'), tenant: null, companies: [] },
+    'GET /me/plan': { ...planOf(false), planId: 'free', planName: 'Gratis', priceUsd: 0, limits: freeLimits, usage: { companies: 0, aiSpentUsd: 0, aiLimitUsd: 1 } },
+    'GET /oauth/connections': [],
+    'GET /companies': [],
+  })
+
+test('a member with no company opens API y MCP on the free plan: the connect guide and the wizard note, no first-company card', async () => {
+  setToken('t')
+  noCompanyApi()
+  renderAt('/presencia/api')
+  expect(await screen.findByRole('heading', { name: 'Conecta tu asistente de IA' })).toBeInTheDocument()
+  expect(screen.getByText(wizardNote)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Apps conectadas' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Cree su primera empresa' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Para desarrolladores' })).not.toBeInTheDocument()
+})
+
+test('a member with no company opens Mi cuenta', async () => {
+  setToken('t')
+  noCompanyApi()
+  renderAt('/presencia/cuenta')
+  expect((await screen.findAllByText('Gratis')).length).toBeGreaterThan(0)
+  expect(screen.queryByRole('heading', { name: 'Cree su primera empresa' })).not.toBeInTheDocument()
+})
+
+test('the first-company card links to API y MCP so an assistant can create it', async () => {
+  setToken('t')
+  mockApi({ 'GET /me': { ...meAs('member'), tenant: null, companies: [] } })
+  renderAt('/presencia')
+  await screen.findByRole('heading', { name: 'Cree su primera empresa' })
+  expect(screen.getByRole('link', { name: /asistente de IA la cree con usted/ })).toHaveAttribute('href', '/presencia/api')
 })
 
 test('API y MCP: plain connect steps first, connected apps can be disconnected', async () => {

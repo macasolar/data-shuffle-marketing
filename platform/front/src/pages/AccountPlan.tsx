@@ -89,6 +89,17 @@ export function PlanCard({ open, setOpen }: { open: boolean; setOpen: (v: boolea
   )
 }
 
+/** What an AI assistant can do on a plan without MCP: the profile wizard. */
+export function WizardNote() {
+  const { t } = useT()
+  return (
+    <Card className="flex flex-wrap items-center gap-3 text-sm">
+      <p className="min-w-0 flex-1">{t.connect.wizardNote}</p>
+      <Link to="/presencia/cuenta" className="text-accent underline">{t.plan.seePlans}</Link>
+    </Card>
+  )
+}
+
 /** The "API y MCP" page: keys, and how to connect them. */
 export default function ApiPage() {
   const { t } = useT()
@@ -100,10 +111,15 @@ export default function ApiPage() {
       {plan.isPending ? (
         <Loading />
       ) : p && !p.limits.api ? (
-        <Card className="flex flex-wrap items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm">{t.keys.upsell}</p>
-          <Link to="/presencia/cuenta" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
-        </Card>
+        <div className="space-y-4">
+          {!p.limits.mcp && !p.unlimited && <WizardNote />}
+          <Connect mcp={`${location.origin}/api/mcp`} />
+          <Connections />
+          <Card className="flex flex-wrap items-center gap-3">
+            <p className="min-w-0 flex-1 text-sm">{t.keys.upsell}</p>
+            <Link to="/presencia/cuenta" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
+          </Card>
+        </div>
       ) : p ? (
         <Keys />
       ) : null}

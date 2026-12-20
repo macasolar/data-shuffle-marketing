@@ -6,7 +6,7 @@ import { hashKey } from "../billing/api-keys.js";
 import { getDb } from "../db/client.js";
 import { apiKeys, apiUsage, users } from "../db/schema.js";
 import { AppError, planLimit } from "../errors.js";
-import type { KeyCtx } from "./service.js";
+import { type KeyCtx, WIZARD_DAILY_REQUESTS } from "./service.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -36,7 +36,9 @@ export const requireApiKey = (feature: "api" | "mcp") => async (req: FastifyRequ
   const payer = row.key.tenantId ? await ownerOf(row.key.tenantId) : row.user;
   if (!payer) throw bad();
   const ent = await entitlementsOf(payer);
-  if (!ent.unlimited && !ent.limits[feature]) {
+  // An OAuth token (no company) on a plan without MCP still reaches the profile wizard: a few tools and a small daily quota.
+  const wizardOnly = feature === "mcp" && !row.key.tenantId && !ent.unlimited && !ent.limits.mcp;
+  if (!ent.unlimited && !ent.limits[feature] && !wizardOnly) {
     throw planLimit(`Tu plan ${ent.planName} no incluye ${feature === "api" ? "la API" : "el servidor MCP"}. Cambia de plan para usarlo.`);
   }
   const [u] = await db
@@ -44,8 +46,8 @@ export const requireApiKey = (feature: "api" | "mcp") => async (req: FastifyRequ
     .values({ keyId: row.key.id, day: now.toISOString().slice(0, 10), requests: 1 })
     .onConflictDoUpdate({ target: [apiUsage.keyId, apiUsage.day], set: { requests: sql`${apiUsage.requests} + 1` } })
     .returning({ requests: apiUsage.requests });
-  const max = ent.limits.apiDailyRequests;
+  const max = wizardOnly ? WIZARD_DAILY_REQUESTS : ent.limits.apiDailyRequests;
   if (max !== null && (u?.requests ?? 0) > max) throw new AppError(429, "quota_exceeded", `Llegaste al límite diario de ${max} solicitudes de tu plan ${ent.planName}. Vuelve mañana o cambia de plan.`);
   await db.update(apiKeys).set({ lastUsedAt: now }).where(eq(apiKeys.id, row.key.id));
-  req.key = { id: row.key.id, userId: row.user.id, isAdmin: row.user.role === "platform_admin", tenantId: row.key.tenantId, scopes: row.key.scopes, name: row.key.name, ent };
+  req.key = { id: row.key.id, userId: row.user.id, isAdmin: row.user.role === "platform_admin", tenantId: row.key.tenantId, scopes: row.key.scopes, name: row.key.name, ent, wizardOnly };
 };

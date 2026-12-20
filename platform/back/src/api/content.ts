@@ -6,11 +6,13 @@ import { DEFAULT_MAX_LENGTH, resolve } from "./catalogue.js";
 import { KIT_ITEM, KIT_SLOTS } from "./kit-slots.js";
 import { companyOfKey, filesOf, getProfile, type KeyCtx } from "./service.js";
 import { writeContext } from "./history.js";
+import { PROFILE_KEYS } from "./profile-rules.js";
 import { actorOf, announce, assertWrite, fail, fieldsOf, findField, globalId, type Log } from "./write.js";
 import { getDb } from "../db/client.js";
 import { changes, checklistFiles, checklistProgress, tenants } from "../db/schema.js";
 import { allowedMime, MAX_FILE_BYTES, removeChecklistFile, saveChecklistFile } from "../media/checklist-files.js";
 import { CONTEXT_KEY, MAX_CONTEXT } from "../routes/checklist.routes.js";
+import { createCompany } from "../routes/companies.routes.js";
 
 export const PROFILE_ITEM = "business-profile";
 const LONG = DEFAULT_MAX_LENGTH;
@@ -124,8 +126,7 @@ export async function patchBrandKit(k: KeyCtx, companyId: string, body: z.infer<
   return getBrandKit(k, companyId);
 }
 
-// Answers of the business profile wizard (front/src/checklist/profile.ts). Internal keys (plan additions, score baseline) are not writable.
-const PROFILE_KEYS = ["type", "site", "model", "sells", "visits", "stage", "goal", "customers", "bookings", "markets", "team", "ads", "networks"];
+// Answers of the business profile wizard (front/src/checklist/profile.ts), and `done` (the portal does not reopen a finished wizard). Other internal keys (plan additions, score baseline, force) are not writable.
 
 export async function patchProfile(k: KeyCtx, companyId: string, body: z.infer<typeof ProfilePatch>) {
   for (const [key, v] of Object.entries(body.values)) {
@@ -135,6 +136,13 @@ export async function patchProfile(k: KeyCtx, companyId: string, body: z.infer<t
   }
   await patchStored(k, companyId, PROFILE_ITEM, body.values);
   return getProfile(k, companyId);
+}
+
+/** A new company owned by the person behind an OAuth connection; their other tools reach it right away (companies are read live). */
+export async function createCompanyFor(k: KeyCtx, name: string) {
+  assertWrite(k);
+  if (k.tenantId) throw fail("company_key", "Company keys cannot create companies; connect with your account instead.", 403);
+  return createCompany({ id: k.userId, role: k.isAdmin ? "platform_admin" : "member" }, name);
 }
 
 // ---------- business context ----------
