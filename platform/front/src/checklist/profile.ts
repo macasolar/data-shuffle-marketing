@@ -12,13 +12,13 @@ const L = (es: string, en: string): Text => ({ es, en })
 /** Every answer is optional: a missing one ("no sé") never hides a task. */
 export type Answers = {
   /** Business type (id in packs.ts BUSINESS_TYPES); picks the starter pack. */
-  type?: 'food' | 'health' | 'beauty' | 'retail' | 'tourism' | 'services' | 'education' | 'other'
+  type?: 'food' | 'health' | 'beauty' | 'retail' | 'tourism' | 'services' | 'software' | 'education' | 'other'
   site?: string
   model?: 'local' | 'showcase' | 'social' | 'hybrid' | 'online'
   sells?: 'physical' | 'digital' | 'services'
   visits?: 'come' | 'go' | 'none'
   stage?: 'zero' | 'basics' | 'established'
-  goal?: 'contact' | 'visits' | 'sales' | 'found' | 'hire'
+  goal?: 'contact' | 'visits' | 'sales' | 'found' | 'hire' | 'trust'
   customers?: 'b2c' | 'b2b' | 'both'
   bookings?: 'yes' | 'no'
   markets?: 'one' | 'many'
@@ -56,6 +56,7 @@ export const QUESTIONS: Question[] = [
       { value: 'retail', label: L('Tienda o comercio', 'Shop or retail') },
       { value: 'tourism', label: L('Turismo y hospedaje', 'Tourism and lodging') },
       { value: 'services', label: L('Servicios profesionales', 'Professional services') },
+      { value: 'software', label: L('Software, app o plataforma en línea', 'Software, app or online platform') },
       { value: 'education', label: L('Educación', 'Education') },
       { value: 'other', label: L('Otro', 'Other') },
     ],
@@ -111,6 +112,7 @@ export const QUESTIONS: Question[] = [
       { value: 'sales', label: L('Más ventas en línea', 'More online sales') },
       { value: 'found', label: L('Que me encuentren por mi servicio', 'Be found for my service') },
       { value: 'hire', label: L('Contratar personal', 'Hire staff') },
+      { value: 'trust', label: L('Que confíen en mí y me conozcan', 'Be known and trusted') },
     ],
   },
   {
@@ -175,8 +177,11 @@ export const profileSeen = (values: Record<string, string> | undefined) => Boole
 const networksOf = (a: Answers) => new Set((a.networks ?? '').split(',').filter(Boolean))
 /** Networks to preselect: from the website's links, plus sensible defaults for B2B or B2C. */
 export function suggestedNetworks(a: Answers, socialLinks: string[] = []): Network[] {
-  const found = new Set<Network>(['whatsapp'])
+  const found = new Set<Network>()
+  // WhatsApp suits businesses that serve people in person or by chat, not online-only or B2B-only ones.
+  if (a.model !== 'online' && a.customers !== 'b2b') found.add('whatsapp')
   for (const u of socialLinks) {
+    if (/wa\.me|whatsapp\.com/i.test(u)) found.add('whatsapp')
     for (const n of NETWORKS) if (u.toLowerCase().includes(n === 'x' ? 'x.com' : `${n}.com`)) found.add(n)
     if (/twitter\.com/i.test(u)) found.add('x')
   }
@@ -228,6 +233,7 @@ const ifSocialSeller: Rule = (a) => (a.model === 'social' ? { lower: 'socialSell
 /** By section id first, then by task id (a task rule is checked together with its section's). */
 const SECTION_RULES: Record<string, Rule> = {
   'google-profile': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : null),
+  whatsapp: unless('whatsapp'),
   'apple-maps': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : visits(a) === 'go' ? { lower: 'noPremises' } : null),
   bookings: (a) => (a.bookings === 'no' ? { hide: 'noBookings' } : null),
   linkedin: all(unless('linkedin'), (a) => (a.customers === 'b2c' ? { lower: 'b2c' } : null)),
@@ -238,6 +244,9 @@ const SECTION_RULES: Record<string, Rule> = {
   measurement: ifSocialSeller,
 }
 const ITEM_RULES: Record<string, Rule> = {
+  'bing-places': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : null),
+  'yellow-pages-pa': (a) => (visits(a) === 'none' ? { hide: 'noInPerson' } : null),
+  'chambers-guilds': (a) => (visits(a) === 'none' ? { lower: 'noInPerson' } : null),
   waze: (a) => (visits(a) !== undefined && visits(a) !== 'come' ? { hide: 'noPremises' } : null),
   'b2b-directories': (a) => (a.customers === 'b2c' ? { hide: 'b2c' } : null),
   hreflang: (a) => (a.markets === 'one' ? { hide: 'oneMarket' } : null),
@@ -271,7 +280,6 @@ const ITEM_RULES: Record<string, Rule> = {
 }
 for (const id of ['meta-facebook-page', 'meta-facebook-info', 'meta-facebook-images', 'meta-facebook-access']) ITEM_RULES[id] = unless('facebook')
 for (const id of ['meta-instagram-professional', 'meta-instagram-profile', 'meta-instagram-highlights']) ITEM_RULES[id] = unless('instagram')
-for (const id of ['meta-whatsapp-choice', 'meta-whatsapp-profile', 'meta-whatsapp-messages', 'meta-whatsapp-links']) ITEM_RULES[id] = unless('whatsapp')
 /** Never hidden or lowered, whatever the answers: they protect the business. */
 const ALWAYS = new Set(['two-admins', 'two-step-verification', 'password-manager', 'privacy-policy'])
 
@@ -312,6 +320,7 @@ const GOAL_FIRST: Record<NonNullable<Answers['goal']>, string[]> = {
   sales: ['ga4-key-events', 'merchant-center', 'meta-pixel-capi', 'transactional-templates', 'email-form', 'email-welcome'],
   found: ['titles-meta', 'search-console', 'google-business-profile', 'ai-answer-content', 'business-structured-data', 'keywords'],
   hire: ['linkedin-page', 'linkedin-info', 'linkedin-team-profiles', 'base-description', 'meta-instagram-profile'],
+  trust: ['reviews-process', 'gbp-reviews', 'base-description', 'reviews-reply-policy', 'follow-up-ask-review', 'linkedin-page', 'legal-identity'],
 }
 
 // ---------- Who does it, and how long ----------
@@ -327,7 +336,7 @@ const SECTION_EFFORT: Record<string, Effort> = {
   business: { who: 'you', time: T30 }, access: { who: 'you', time: T30 }, domain: { who: 'dev', time: T30 }, email: { who: 'dev', time: T15 },
   legal: { who: 'pro', time: T1H }, site: { who: 'dev', time: THALF }, seo: { who: 'dev', time: T1H }, 'ai-answers': { who: 'dev', time: T30 },
   measurement: { who: 'dev', time: T1H }, 'google-profile': { who: 'you', time: T30 }, 'apple-maps': { who: 'you', time: T30 }, directories: { who: 'you', time: T30 },
-  meta: { who: 'you', time: T30 }, linkedin: { who: 'you', time: T30 }, tiktok: { who: 'you', time: T15 }, 'other-networks': { who: 'you', time: T15 },
+  meta: { who: 'you', time: T30 }, whatsapp: { who: 'you', time: T30 }, linkedin: { who: 'you', time: T30 }, tiktok: { who: 'you', time: T15 }, 'other-networks': { who: 'you', time: T15 },
   advertising: { who: 'pro', time: T1H }, operations: { who: 'you', time: T1H }, 'email-marketing': { who: 'you', time: T1H },
   'automatic-emails': { who: 'dev', time: T1H }, crm: { who: 'you', time: T1H }, 'automatic-messaging': { who: 'you', time: T30 },
   bookings: { who: 'you', time: T30 }, 'follow-up': { who: 'you', time: T30 }, connectors: { who: 'dev', time: T1H },

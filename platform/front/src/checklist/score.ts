@@ -10,7 +10,7 @@ export type Area = (typeof AREAS)[number]
 const SECTION_AREA: Record<string, Area> = {
   business: 'data', access: 'data', domain: 'data', email: 'data', legal: 'data',
   'google-profile': 'maps', 'apple-maps': 'maps', directories: 'maps',
-  meta: 'social', linkedin: 'social', tiktok: 'social', 'other-networks': 'social', 'automatic-messaging': 'social',
+  meta: 'social', whatsapp: 'social', linkedin: 'social', tiktok: 'social', 'other-networks': 'social', 'automatic-messaging': 'social',
   site: 'site', seo: 'site', 'ai-answers': 'site', measurement: 'site',
 }
 /** Tasks that count for another area than their section's: reviews and trust signals. */

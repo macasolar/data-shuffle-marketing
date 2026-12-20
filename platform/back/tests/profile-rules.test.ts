@@ -62,6 +62,7 @@ describe("task rules", () => {
     { model: "hybrid", sells: "services", visits: "come", networks: "whatsapp", force: "waze,google-account" },
     { model: "online", sells: "physical", networks: "threads,pinterest", bookings: "yes", team: "large" },
     { model: "bogus", networks: "instagram" },
+    { type: "software", model: "online", sells: "digital", customers: "b2b", goal: "trust", networks: "linkedin" },
   ];
 
   test("the tasks hidden for a profile are the ones the portal hides", () => {
@@ -73,6 +74,9 @@ describe("task rules", () => {
       expect(hiddenBack, JSON.stringify(values)).toEqual(hiddenFront);
     }
     expect(whyNot({ model: "online" }, "google-profile", "gbp-main-details")).toBe("Does not apply: you do not serve customers in person.");
+    expect(whyNot({ model: "online" }, "directories", "bing-places")).toBe("Does not apply: you do not serve customers in person.");
+    expect(whyNot({ networks: "facebook" }, "whatsapp", "meta-whatsapp-links")).toBe("Does not apply: you did not choose that network.");
+    expect(whyNot({ networks: "whatsapp" }, "whatsapp", "meta-whatsapp-links")).toBeNull();
     expect(whyNot({ model: "online" }, "privacy", "privacy-policy")).toBeNull();
   });
 });

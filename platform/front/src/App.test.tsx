@@ -657,7 +657,9 @@ test('logged-out "/" shows the landing with prices and no testimonials', async (
   // Only the sample chat of the AI section is labelled "Ejemplo": the testimonials stay hidden.
   expect(screen.getAllByText('Ejemplo')).toHaveLength(1)
   expect(screen.getByRole('heading', { name: 'Conecta tu negocio a tu asistente de IA' })).toBeInTheDocument()
-  expect(screen.getByText(`${location.origin}/api/mcp`)).toBeInTheDocument()
+  expect(screen.getByText(`claude mcp add --transport http data-shuffle ${location.origin}/api/mcp`)).toBeInTheDocument()
+  expect(screen.queryByText(/Solo lectura/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/eliges a qué empresas/)).not.toBeInTheDocument()
   expect(screen.getAllByText('Pronto').length).toBeGreaterThan(0)
   expect(screen.getByText(/Prompts listos para copiar/, { selector: 'li' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Ingresar' })).not.toBeInTheDocument()
@@ -1210,4 +1212,29 @@ test('company webhooks: test shows Enviado, delete asks first', async () => {
   expect(spy.mock.calls.some((c) => c[1]?.method === 'DELETE')).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/webhooks/w1', expect.objectContaining({ method: 'DELETE' })))
+})
+
+test('the landing in English no longer says read-only', async () => {
+  localStorage.setItem('dsm.lang', 'en')
+  mockApi({})
+  renderAt('/')
+  expect(await screen.findByText(/Each key belongs to one company/)).toBeInTheDocument()
+  expect(screen.queryByText(/Read-only, with/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/pick which companies/)).not.toBeInTheDocument()
+  localStorage.removeItem('dsm.lang')
+})
+
+test('API y MCP on the free plan shows the claude mcp add command, the next plan with its price and the reconnect sentence', async () => {
+  setToken('t')
+  mockApi({
+    'GET /me': { ...meAs('member'), tenant: null, companies: [] },
+    'GET /me/plan': { ...planOf(false), planId: 'gratis', planName: 'Gratis', priceUsd: 0, limits: freeLimits, usage: { companies: 0, aiSpentUsd: 0, aiLimitUsd: 1 } },
+    'GET /oauth/connections': [],
+    'GET /companies': [],
+    'GET /plans': PLANS,
+  })
+  renderAt('/presencia/api')
+  expect(await screen.findByText(`claude mcp add --transport http data-shuffle ${location.origin}/api/mcp`)).toBeInTheDocument()
+  expect(await screen.findByText(/Con Esencial \(USD 19 al mes\) tu asistente usa toda la guía\./)).toBeInTheDocument()
+  expect(screen.getByText(/Después de cambiar de plan, desconecta y vuelve a conectar tu asistente para que vea todas las herramientas\./)).toBeInTheDocument()
 })

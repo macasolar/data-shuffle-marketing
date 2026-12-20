@@ -32,7 +32,8 @@
     "meta-instagram-highlights",
     "bookings-link",
     "sector-directories",
-    "logo-variants"
+    "logo-variants",
+    "other-reserve-handle"
   ],
   "health": [
     "legal-identity",
@@ -68,7 +69,8 @@
     "apple-business",
     "waze",
     "meta-whatsapp-messages",
-    "messages-faq"
+    "messages-faq",
+    "other-reserve-handle"
   ],
   "beauty": [
     "legal-identity",
@@ -103,7 +105,8 @@
     "meta-whatsapp-messages",
     "apple-business",
     "image-rights",
-    "follow-up-ask-review"
+    "follow-up-ask-review",
+    "other-reserve-handle"
   ],
   "retail": [
     "legal-identity",
@@ -139,7 +142,8 @@
     "merchant-center",
     "meta-pixel-capi",
     "transactional-inventory",
-    "privacy-policy"
+    "privacy-policy",
+    "other-reserve-handle"
   ],
   "tourism": [
     "legal-identity",
@@ -174,7 +178,8 @@
     "youtube-channel",
     "hreflang",
     "meta-instagram-highlights",
-    "titles-meta"
+    "titles-meta",
+    "other-reserve-handle"
   ],
   "services": [
     "legal-identity",
@@ -210,7 +215,8 @@
     "search-console",
     "ga4-property",
     "crm-tool",
-    "crm-capture"
+    "crm-capture",
+    "other-reserve-handle"
   ],
   "education": [
     "legal-identity",
@@ -245,7 +251,8 @@
     "titles-meta",
     "search-console",
     "ga4-property",
-    "messages-faq"
+    "messages-faq",
+    "other-reserve-handle"
   ],
   "other": [
     "legal-identity",
@@ -277,6 +284,42 @@
     "privacy-policy",
     "meta-whatsapp-messages",
     "apple-business",
-    "waze"
+    "waze",
+    "other-reserve-handle"
+  ],
+  "software": [
+    "legal-identity",
+    "business-nap",
+    "base-description",
+    "logo-variants",
+    "two-admins",
+    "two-step-verification",
+    "password-manager",
+    "own-domain",
+    "domain-email",
+    "spf",
+    "dkim",
+    "dmarc",
+    "hosting-https",
+    "mobile-design",
+    "contact-channels",
+    "titles-meta",
+    "sitemap-xml",
+    "search-console",
+    "ga4-property",
+    "ga4-key-events",
+    "ai-crawler-access",
+    "ai-answer-content",
+    "ai-mentions",
+    "linkedin-page",
+    "linkedin-info",
+    "privacy-policy",
+    "terms-of-use",
+    "cookie-notice",
+    "data-processors",
+    "reviews-process",
+    "other-reserve-handle",
+    "bing-webmaster-tools",
+    "b2b-directories"
   ]
 }

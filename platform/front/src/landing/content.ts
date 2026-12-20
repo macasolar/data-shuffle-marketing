@@ -69,8 +69,8 @@ export const connect = {
   sub: { es: 'ChatGPT o Claude leen los datos reales de tu negocio y tu plan, y te ayudan con lo que te falta. Sin copiar y pegar.', en: 'ChatGPT or Claude read your real business details and your plan, and help you with what is missing. No copying and pasting.' } as L,
   steps: [
     { t: { es: 'Carga tus datos aquí', en: 'Add your details here' } as L, d: { es: 'Nombre, horarios, descripción, logo: lo que vas guardando en tu plan.', en: 'Name, hours, description, logo: what you save as you go through your plan.' } as L },
-    { t: { es: 'Agrega el conector', en: 'Add the connector' } as L, d: { es: 'En tu asistente, busca "Agregar conector personalizado" y pega esta dirección:', en: 'In your assistant, look for "Add custom connector" and paste this address:' } as L },
-    { t: { es: 'Inicia sesión y elige', en: 'Sign in and choose' } as L, d: { es: 'Entras con tu cuenta y eliges a qué empresas puede acceder. Solo lectura, y lo desconectas cuando quieras.', en: 'Sign in with your account and pick which companies it can reach. Read-only, and you can disconnect it any time.' } as L },
+    { t: { es: 'Agrega el conector', en: 'Add the connector' } as L, d: { es: 'En Claude Code, ejecuta este comando (en otros asistentes, agrega un conector con la dirección del final):', en: 'In Claude Code, run this command (in other assistants, add a connector with the address at the end):' } as L },
+    { t: { es: 'Inicia sesión y da permiso', en: 'Sign in and allow' } as L, d: { es: 'Escribe /mcp, elige Authenticate e inicia sesión. Verá todas tus empresas; marca "Permitir que haga cambios" si quieres que también llene datos. Lo desconectas cuando quieras.', en: 'Type /mcp, choose Authenticate and sign in. It sees all your companies; tick "Allow it to make changes" if you want it to fill in data too. You can disconnect it any time.' } as L },
   ],
   askTitle: { es: 'Qué le puedes pedir', en: 'What you can ask' } as L,
   asks: {
@@ -81,8 +81,8 @@ export const connect = {
   chatBot: { es: 'Según tu plan, te faltan 3 cosas: verificar tu ficha de Google, subir fotos del local y poner tus horarios. Empecemos por la ficha: ...', en: 'According to your plan, 3 things are missing: verify your Google listing, add photos of your place and set your hours. Let us start with the listing: ...' } as L,
   devTitle: { es: 'Para desarrolladores y agencias', en: 'For developers and agencies' } as L,
   dev: {
-    es: ['API con documentación abierta (OpenAPI)', 'Claves por cuenta, para todas tus empresas o solo algunas', 'Solo lectura, con límite diario según tu plan', 'Funciona con Claude Code, Cursor y cualquier cliente MCP'],
-    en: ['API with open documentation (OpenAPI)', 'Keys per account, for all your companies or only some', 'Read-only, with a daily limit by plan', 'Works with Claude Code, Cursor and any MCP client'],
+    es: ['API con documentación abierta (OpenAPI)', 'Cada clave es de una empresa, solo lectura o lectura y escritura', 'Con límite diario según tu plan', 'Funciona con Claude Code, Cursor y cualquier cliente MCP'],
+    en: ['API with open documentation (OpenAPI)', 'Each key belongs to one company, read-only or read and write', 'With a daily limit by plan', 'Works with Claude Code, Cursor and any MCP client'],
   } as LL,
   docs: { es: 'Ver la documentación de la API', en: 'See the API documentation' } as L,
   plan: { es: 'Incluido desde el plan Esencial.', en: 'Included from the Essential plan.' } as L,

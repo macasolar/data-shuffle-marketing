@@ -5,6 +5,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api, getToken } from '../api/client.ts'
 import { useMe } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
+import { WizardText } from './AccountPlan.tsx'
 import { Button, Card, ErrorText, LangSwitch, Loading } from '../ui.tsx'
 
 export default function OAuthConsent() {
@@ -38,7 +39,7 @@ export default function OAuthConsent() {
     body = (
       <>
         <h2 className="text-lg font-semibold">{t.oauth.title(app)}</h2>
-        {wizardOnly && <p className="text-sm">{t.connect.wizardNote}</p>}
+        {wizardOnly && <p className="text-sm"><WizardText /></p>}
         <p className="text-sm">{t.oauth.readOnly}</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} />{t.oauth.allowWrite}</label>
         <p className="text-xs text-muted">{t.oauth.writeHelp}</p>

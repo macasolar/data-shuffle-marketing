@@ -82,6 +82,7 @@ export function PlanCard({ open, setOpen }: { open: boolean; setOpen: (v: boolea
             ))}
           </ul>
           <p className="text-sm">{t.plan.soon}</p>
+          <p className="text-sm text-muted">{t.connect.reconnect}</p>
           <p className="text-sm text-muted">{t.plan.contact}</p>
         </div>
       )}
@@ -90,11 +91,18 @@ export function PlanCard({ open, setOpen }: { open: boolean; setOpen: (v: boolea
 }
 
 /** What an AI assistant can do on a plan without MCP: the profile wizard. */
+export function WizardText() {
+  const { t } = useT()
+  const plans = useQuery({ queryKey: ['plans'], queryFn: api.plans })
+  const next = (plans.data ?? []).filter((x) => x.limits.mcp && x.priceUsd > 0).sort((a, b) => a.priceUsd - b.priceUsd)[0]
+  return <>{t.connect.wizardNote}{next && ` ${t.connect.wizardNext(t.plan.names[next.id] ?? next.name, next.priceUsd)}`} {t.connect.reconnect}</>
+}
+
 export function WizardNote() {
   const { t } = useT()
   return (
     <Card className="flex flex-wrap items-center gap-3 text-sm">
-      <p className="min-w-0 flex-1">{t.connect.wizardNote}</p>
+      <p className="min-w-0 flex-1"><WizardText /></p>
       <Link to="/presencia/cuenta" className="text-accent underline">{t.plan.seePlans}</Link>
     </Card>
   )
@@ -130,7 +138,7 @@ export default function ApiPage() {
 function Snippet({ title, text }: { title: string; text: string }) {
   return (
     <div>
-      <p className="mb-1 font-medium">{title}</p>
+      {title && <p className="mb-1 font-medium">{title}</p>}
       <div className="flex flex-wrap items-start gap-2">
         <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1 font-mono text-xs">{text}</pre>
         <Copy text={text} />
@@ -153,7 +161,15 @@ function Connect({ mcp }: { mcp: string }) {
       <h2 className="text-lg font-semibold">{t.connect.title}</h2>
       <p>{t.connect.intro}</p>
       <Snippet title={t.connect.urlLabel} text={mcp} />
-      {steps(t.connect.claudeTitle, t.connect.claudeSteps)}
+      <div>
+        <h4 className="mb-1 font-medium">{t.connect.claudeCodeTitle}</h4>
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>{t.connect.claudeCodeSteps[0]}<Snippet title="" text={`claude mcp add --transport http data-shuffle ${mcp}`} /></li>
+          <li>{t.connect.claudeCodeSteps[1]}</li>
+          <li>{t.connect.claudeCodeSteps[2]}</li>
+        </ol>
+        <p className="mt-2">{t.connect.claudeWeb} <span className="text-muted">{t.connect.mayVary}</span></p>
+      </div>
       {steps(t.connect.chatgptTitle, t.connect.chatgptSteps)}
       <div>
         <h4 className="mb-1 font-medium">{t.connect.otherTitle}</h4>

@@ -13,6 +13,7 @@ export const QUESTIONS: Question[] = [
     {"value":"retail","label":{"es":"Tienda o comercio","en":"Shop or retail"}},
     {"value":"tourism","label":{"es":"Turismo y hospedaje","en":"Tourism and lodging"}},
     {"value":"services","label":{"es":"Servicios profesionales","en":"Professional services"}},
+    {"value":"software","label":{"es":"Software, app o plataforma en línea","en":"Software, app or online platform"}},
     {"value":"education","label":{"es":"Educación","en":"Education"}},
     {"value":"other","label":{"es":"Otro","en":"Other"}},
   ] },
@@ -44,6 +45,7 @@ export const QUESTIONS: Question[] = [
     {"value":"sales","label":{"es":"Más ventas en línea","en":"More online sales"}},
     {"value":"found","label":{"es":"Que me encuentren por mi servicio","en":"Be found for my service"}},
     {"value":"hire","label":{"es":"Contratar personal","en":"Hire staff"}},
+    {"value":"trust","label":{"es":"Que confíen en mí y me conozcan","en":"Be known and trusted"}},
   ] },
   { key: "customers", title: {"es":"¿Quiénes son tus clientes?","en":"Who are your customers?"}, options: [
     {"value":"b2c","label":{"es":"Personas","en":"People"}},
@@ -108,12 +110,15 @@ const noVisitors: Rule = (a) => (visits(a) === "none" ? "noInPerson" : null);
 
 const SECTION_RULES: Record<string, Rule> = {
   "google-profile": noVisitors,
+  whatsapp: unless("whatsapp"),
   "apple-maps": noVisitors,
   bookings: (a) => (a.bookings === "no" ? "noBookings" : null),
   linkedin: unless("linkedin"),
   tiktok: unless("tiktok"),
 };
 const ITEM_RULES: Record<string, Rule> = {
+  "bing-places": noVisitors,
+  "yellow-pages-pa": noVisitors,
   waze: (a) => (visits(a) !== undefined && visits(a) !== "come" ? "noPremises" : null),
   "b2b-directories": (a) => (a.customers === "b2c" ? "b2c" : null),
   hreflang: (a) => (a.markets === "one" ? "oneMarket" : null),
@@ -139,7 +144,6 @@ const ITEM_RULES: Record<string, Rule> = {
 };
 for (const id of ["meta-facebook-page", "meta-facebook-info", "meta-facebook-images", "meta-facebook-access"]) ITEM_RULES[id] = unless("facebook");
 for (const id of ["meta-instagram-professional", "meta-instagram-profile", "meta-instagram-highlights"]) ITEM_RULES[id] = unless("instagram");
-for (const id of ["meta-whatsapp-choice", "meta-whatsapp-profile", "meta-whatsapp-messages", "meta-whatsapp-links"]) ITEM_RULES[id] = unless("whatsapp");
 /** Never hidden, whatever the answers: they protect the business. */
 const ALWAYS = new Set(["two-admins", "two-step-verification", "password-manager", "privacy-policy"]);
 

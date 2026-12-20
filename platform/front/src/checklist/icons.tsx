@@ -173,6 +173,7 @@ const SECTION_GLYPH: Record<string, GlyphName> = {
   measurement: 'chart',
   'ai-answers': 'sparkle',
   directories: 'pin',
+  whatsapp: 'chat',
   'other-networks': 'share',
   advertising: 'megaphone',
   operations: 'calendar',

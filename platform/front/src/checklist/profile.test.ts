@@ -40,7 +40,9 @@ describe('business profile', () => {
   })
 
   test('website links and the customer type preselect networks', () => {
-    expect(suggestedNetworks({ customers: 'b2b' }, ['https://www.tiktok.com/@sol'])).toEqual(['whatsapp', 'linkedin', 'tiktok'])
+    expect(suggestedNetworks({ customers: 'b2b' }, ['https://www.tiktok.com/@sol'])).toEqual(['linkedin', 'tiktok'])
+    expect(suggestedNetworks({ model: 'local', customers: 'b2c' })).toEqual(['facebook', 'instagram', 'whatsapp'])
+    expect(suggestedNetworks({ model: 'online' }, ['https://wa.me/50760000000'])).toContain('whatsapp')
   })
 
   test('the developer brief carries the steps and the links; the profile text is Spanish', () => {

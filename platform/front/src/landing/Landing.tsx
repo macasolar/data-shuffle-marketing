@@ -268,7 +268,7 @@ export default function Landing() {
                       <div className="min-w-0">
                         <h3 className="font-semibold">{st.t[lang]}</h3>
                         <p className="mt-1 text-sm text-muted">{st.d[lang]}</p>
-                        {i === 1 && <code className="mt-2 inline-block break-all rounded-md border border-[var(--g)]/50 bg-bg px-2 py-1 font-mono text-sm text-[var(--g)]">{mcpUrl}</code>}
+                        {i === 1 && <code className="mt-2 inline-block break-all rounded-md border border-[var(--g)]/50 bg-bg px-2 py-1 font-mono text-sm text-[var(--g)]">{`claude mcp add --transport http data-shuffle ${mcpUrl}`}</code>}
                       </div>
                     </li>
                   ))}

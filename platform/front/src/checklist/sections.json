@@ -168,8 +168,8 @@
         "steps": {
           "es": [
             "Define el nombre público exacto, sin palabras clave añadidas (las directrices de Google Business Profile lo prohíben).",
-            "Redacta la dirección en el formato que se usa localmente y que Google Maps reconoce: edificio, piso u oficina, calle, barrio, ciudad, región y código postal.",
-            "Verifica que el pin de la dirección en Google Maps caiga en el lugar correcto.",
+            "Si aplica (negocio con local u oficina), redacta la dirección en el formato que se usa localmente y que Google Maps reconoce: edificio, piso u oficina, calle, barrio, ciudad, región y código postal.",
+            "Si hay dirección, verifica que el pin de la dirección en Google Maps caiga en el lugar correcto.",
             "Fija un teléfono principal en formato internacional con el código del país (+...) y decide si es fijo o celular; usa el mismo en todas partes.",
             "Si el negocio atiende a domicilio y no recibe clientes, anota que la dirección no se mostrará y se usará área de servicio.",
             "Guarda el NAP en un bloque de texto único en la ficha del cliente para copiar y pegar, nunca reescribirlo a mano.",
@@ -177,8 +177,8 @@
           ],
           "en": [
             "Define the exact public name, without added keywords (Google Business Profile guidelines forbid it).",
-            "Write the address in the format used locally and recognised by Google Maps: building, floor or office, street, neighbourhood, city, region and postal code.",
-            "Check that the address pin in Google Maps lands in the right place.",
+            "If it applies (a business with a shop or office), write the address in the format used locally and recognised by Google Maps: building, floor or office, street, neighbourhood, city, region and postal code.",
+            "If there is an address, check that the address pin in Google Maps lands in the right place.",
             "Set one main phone in international format with the country code (+...), decide whether it is landline or mobile, and use the same one everywhere.",
             "If the business serves customers at their location and does not receive visitors, note that the address will be hidden and a service area used.",
             "Keep the NAP as a single text block in the client file to copy and paste, never retyped by hand.",
@@ -265,8 +265,8 @@
           "legal-identity"
         ],
         "description": {
-          "es": "Se trata de fijar una única versión escrita del nombre, la dirección y el teléfono del negocio. El resultado es un bloque de texto aprobado que se copia tal cual en la web, Google, redes y directorios, más una lista de versiones antiguas que hay que corregir.",
-          "en": "This task fixes one single written version of the business name, address and phone. The result is an approved text block that is copied verbatim to the website, Google, social media and directories, plus a list of old versions that need correcting."
+          "es": "Se trata de fijar una única versión escrita del nombre, la dirección y el teléfono del negocio (si es 100% en línea: el nombre, el sitio web y los canales de contacto; la dirección solo si aplica). El resultado es un bloque de texto aprobado que se copia tal cual en la web, Google, redes y directorios, más una lista de versiones antiguas que hay que corregir.",
+          "en": "This task fixes one single written version of the business name, address and phone (if it is 100% online: the name, website and contact channels; the address only if it applies). The result is an approved text block that is copied verbatim to the website, Google, social media and directories, plus a list of old versions that need correcting."
         },
         "doAt": [
           {
@@ -446,8 +446,8 @@
       {
         "id": "categories-services-hours",
         "title": {
-          "es": "Categorías, servicios, horarios y área de servicio",
-          "en": "Categories, services, hours and service area"
+          "es": "Categorías, servicios y, si aplica, horarios y área de servicio",
+          "en": "Categories, services and, if they apply, hours and service area"
         },
         "why": {
           "es": "La categoría principal es uno de los factores que más pesan en la búsqueda local, y los horarios incorrectos generan reseñas negativas. Definirlos una vez permite repetirlos idénticos en todas partes.",
@@ -457,18 +457,18 @@
           "es": [
             "Elige la categoría principal de Google más específica que describa el negocio y hasta 9 secundarias que de verdad apliquen.",
             "Lista los servicios o productos con nombre, descripción corta y, si el cliente lo autoriza, precio o rango.",
-            "Define el horario regular por día, incluyendo pausas de almuerzo si aplica.",
+            "Si aplica, define el horario regular por día, incluyendo las pausas de almuerzo.",
             "Prepara horarios especiales para los feriados del año en el país.",
-            "Define el área de servicio por ciudades, regiones o códigos postales (Google permite hasta 20 áreas).",
+            "Si aplica, define el área de servicio por ciudades, regiones o códigos postales (Google permite hasta 20 áreas).",
             "Lista atributos: formas de pago, accesibilidad, idiomas, estacionamiento, cita previa.",
             "Valida todo con el cliente y guárdalo junto al NAP."
           ],
           "en": [
             "Pick the most specific Google primary category that describes the business and up to 9 secondary ones that truly apply.",
             "List services or products with name, short description and, if the client allows, price or range.",
-            "Define regular hours per day, including lunch breaks if any.",
+            "If it applies, define regular hours per day, including lunch breaks if any.",
             "Prepare special hours for the year's public holidays in the country.",
-            "Define the service area by cities, regions or postal codes (Google allows up to 20 areas).",
+            "If it applies, define the service area by cities, regions or postal codes (Google allows up to 20 areas).",
             "List attributes: payment methods, accessibility, languages, parking, appointment only.",
             "Validate everything with the client and store it next to the NAP."
           ]
@@ -4043,8 +4043,8 @@
       {
         "id": "messaging-consent",
         "title": {
-          "es": "Consentimiento para WhatsApp y mensajería",
-          "en": "Consent for WhatsApp and messaging"
+          "es": "Consentimiento para WhatsApp u otro canal de mensajes",
+          "en": "Consent for WhatsApp or another messaging channel"
         },
         "why": {
           "es": "Los números de teléfono son datos personales y la Política de WhatsApp Business exige consentimiento (opt-in) antes de enviar mensajes. Enviar difusiones a quien no lo pidió provoca bloqueos y reportes que pueden suspender el número.",
@@ -5524,8 +5524,8 @@
       {
         "id": "contact-channels",
         "title": {
-          "es": "Formularios, clic para llamar y WhatsApp",
-          "en": "Forms, click-to-call and WhatsApp"
+          "es": "Formularios, clic para llamar y mensajes (WhatsApp u otro canal)",
+          "en": "Forms, click-to-call and messaging (WhatsApp or another channel)"
         },
         "why": {
           "es": "El objetivo del sitio es generar contactos. Muchos clientes prefieren escribir por WhatsApp o llamar; cada canal debe estar a un toque y medirse.",
@@ -11293,14 +11293,14 @@
         "steps": {
           "es": [
             "Acordar con el cliente la forma exacta del nombre, la dirección y el teléfono.",
-            "Escribir la dirección en un formato fijo, el que se usa localmente: edificio, piso y local, calle, barrio, ciudad, región y código postal.",
+            "Si el negocio tiene local, escribir la dirección en un formato fijo, el que se usa localmente: edificio, piso y local, calle, barrio, ciudad, región y código postal.",
             "Agregar coordenadas del pin, horario, sitio web, correo, WhatsApp, categorías y descripción corta y larga.",
             "Guardar la ficha en el portal como fuente única y fecharla.",
             "Usar siempre esta ficha al crear o corregir cualquier perfil."
           ],
           "en": [
             "Agree with the client on the exact form of name, address and phone.",
-            "Write the address in one fixed format, the one used locally: building, floor and unit, street, neighbourhood, city, region and postal code.",
+            "If the business has a shop or office, write the address in one fixed format, the one used locally: building, floor and unit, street, neighbourhood, city, region and postal code.",
             "Add pin coordinates, hours, website, email, WhatsApp, categories and a short and long description.",
             "Store the sheet in the portal as the single source and date it.",
             "Always use this sheet when creating or fixing any profile."
@@ -11381,8 +11381,8 @@
           "own-domain"
         ],
         "description": {
-          "es": "Es un documento único con la forma exacta del nombre, la dirección y el teléfono del negocio, más los demás datos que se repiten en todos los perfiles (coordenadas, horario, web, categorías, descripciones). El resultado es una hoja fechada en el portal de la que se copian todos los perfiles y directorios.",
-          "en": "This is a single document with the exact form of the business name, address and phone, plus the other data repeated across every profile (coordinates, hours, website, categories, descriptions). The result is a dated sheet in the portal that every profile and directory is copied from."
+          "es": "Es un documento único con la forma exacta del nombre, la dirección (si aplica) y el teléfono del negocio, más los demás datos que se repiten en todos los perfiles (coordenadas, horario, web, categorías, descripciones). El resultado es una hoja fechada en el portal de la que se copian todos los perfiles y directorios.",
+          "en": "This is a single document with the exact form of the business name, address (if it applies) and phone, plus the other data repeated across every profile (coordinates, hours, website, categories, descriptions). The result is a dated sheet in the portal that every profile and directory is copied from."
         },
         "stepDetails": {
           "es": [
@@ -12484,12 +12484,12 @@
     "id": "meta",
     "group": "social",
     "title": {
-      "es": "Meta: Facebook, Instagram y WhatsApp",
-      "en": "Meta: Facebook, Instagram and WhatsApp"
+      "es": "Meta: Facebook e Instagram",
+      "en": "Meta: Facebook and Instagram"
     },
     "summary": {
-      "es": "Todo lo de Meta se cuelga de un solo portfolio comercial a nombre de la empresa: la Página de Facebook, la cuenta profesional de Instagram, WhatsApp Business y el dominio. La agencia entra como socio, nunca como dueña. El píxel y la cuenta publicitaria están en Publicidad.",
-      "en": "Everything Meta hangs from a single business portfolio in the company name: the Facebook Page, the Instagram professional account, WhatsApp Business and the domain. The agency joins as a partner, never as the owner. The pixel and the ad account are under Advertising."
+      "es": "Todo lo de Meta se cuelga de un solo portfolio comercial a nombre de la empresa: la Página de Facebook, la cuenta profesional de Instagram y el dominio. La agencia entra como socio, nunca como dueña. El píxel y la cuenta publicitaria están en Publicidad; WhatsApp Business tiene su propia sección.",
+      "en": "Everything Meta hangs from a single business portfolio in the company name: the Facebook Page, the Instagram professional account and the domain. The agency joins as a partner, never as the owner. The pixel and the ad account are under Advertising; WhatsApp Business has its own section."
     },
     "items": [
       {
@@ -12945,14 +12945,14 @@
         "steps": {
           "es": [
             "Ir a la Página > Editar detalles (o Configuración > Información de la Página) y completar cada sección.",
-            "Agregar sitio web, correo, teléfono con el código del país, dirección (o área de servicio si no reciben público), horario y enlaces a las otras redes.",
+            "Agregar sitio web, correo, teléfono con el código del país, dirección y horario (solo si tienes local; o el área de servicio si no reciben público) y enlaces a las otras redes.",
             "Revisar la sección Transparencia de la Página (país de los administradores) y dejar los datos públicos correctos.",
             "Agregar el botón de acción (Agregar botón) y elegir el que corresponda: Enviar mensaje de WhatsApp, Enviar mensaje, Llamar, Reservar o Más información.",
             "Probar el botón desde un celular sin sesión de administrador."
           ],
           "en": [
             "Go to the Page > Edit details (or Settings > Page info) and fill in each section.",
-            "Add website, email, phone with the country code, address (or service area if they do not receive walk-ins), hours and links to the other networks.",
+            "Add website, email, phone with the country code, address and hours (only if you have a shop; or the service area if they do not receive walk-ins) and links to the other networks.",
             "Check the Page transparency section (admins' country) and leave the public data correct.",
             "Add the action button (Add button) and pick the right one: Send WhatsApp message, Send message, Call, Book or Learn more.",
             "Test the button from a phone without an admin session."
@@ -13001,8 +13001,8 @@
           {
             "id": "exact-address-or-service-area",
             "label": {
-              "es": "Dirección exacta o área de servicio (ciudad, barrio).",
-              "en": "Exact address or service area (city, neighbourhood)."
+              "es": "Dirección exacta o área de servicio (ciudad, barrio), si tienes local.",
+              "en": "Exact address or service area (city, neighbourhood), if you have a shop."
             },
             "name": "meta.facebook_info.exact_address_or_service_area",
             "aliases": []
@@ -13010,8 +13010,8 @@
           {
             "id": "opening-hours-the-same-as",
             "label": {
-              "es": "Horario de atención, igual al de Google y WhatsApp.",
-              "en": "Opening hours, the same as on Google and WhatsApp."
+              "es": "Horario de atención, igual al de Google y WhatsApp (si tienes local).",
+              "en": "Opening hours, the same as on Google and WhatsApp (if you have a shop)."
             },
             "name": "meta.facebook_info.opening_hours_the_same_as",
             "aliases": []
@@ -13845,6 +13845,353 @@
         "aliases": []
       },
       {
+        "id": "meta-domain",
+        "title": {
+          "es": "Verificar el dominio en el portfolio",
+          "en": "Verify the domain in the portfolio"
+        },
+        "why": {
+          "es": "Demuestra que la empresa es dueña del sitio: controla cómo se ven sus enlaces compartidos, sirve para la verificación del negocio y para configurar eventos web.",
+          "en": "It proves the company owns the website: it controls how shared links look, supports business verification and web event setup."
+        },
+        "steps": {
+          "es": [
+            "Ir a Configuración del portfolio > Seguridad y adecuación de la marca > Dominios > Agregar.",
+            "Escribir el dominio raíz (empresa.com, sin www ni https).",
+            "Elegir el método: registro TXT en el DNS (recomendado), etiqueta meta en el HTML de la página de inicio, o archivo HTML subido a la raíz.",
+            "Publicar el registro o la etiqueta y pulsar Verificar (el DNS puede tardar hasta 72 horas).",
+            "Asignar el dominio al píxel en el Administrador de eventos."
+          ],
+          "en": [
+            "Go to portfolio Settings > Brand safety and suitability > Domains > Add.",
+            "Enter the root domain (company.com, no www or https).",
+            "Choose the method: DNS TXT record (recommended), meta tag in the home page HTML, or HTML file uploaded to the root.",
+            "Publish the record or tag and click Verify (DNS can take up to 72 hours).",
+            "Assign the domain to the pixel in Events Manager."
+          ]
+        },
+        "fields": [
+          {
+            "id": "company-root-domain",
+            "label": {
+              "es": "Dominio raíz de la empresa.",
+              "en": "Company root domain."
+            },
+            "name": "meta.domain.company_root_domain",
+            "aliases": []
+          },
+          {
+            "id": "access-to-dns-or-to",
+            "label": {
+              "es": "Acceso al DNS (registrador o Cloudflare) o al código del sitio.",
+              "en": "Access to DNS (registrar or Cloudflare) or to the site code."
+            },
+            "name": "meta.domain.access_to_dns_or_to",
+            "aliases": []
+          },
+          {
+            "id": "do-not-delete-the-txt",
+            "label": {
+              "es": "No borrar el registro TXT después de verificar.",
+              "en": "Do not delete the TXT record after verifying."
+            },
+            "name": "meta.domain.do_not_delete_the_txt",
+            "aliases": []
+          }
+        ],
+        "links": [
+          {
+            "label": "Meta: verificación de dominios",
+            "url": "https://www.facebook.com/business/help/286768115176155"
+          }
+        ],
+        "priority": "recommended",
+        "dependsOn": [
+          "meta-portfolio",
+          "own-domain",
+          "hosting-https"
+        ],
+        "description": {
+          "es": "Es la verificación, dentro del portfolio comercial, de que el dominio del sitio web pertenece a la empresa, normalmente con un registro TXT en el DNS. El resultado es el dominio marcado como verificado en el portfolio y asignado al píxel, lo que da control sobre los enlaces y eventos de ese dominio.",
+          "en": "This is the check, inside the business portfolio, that the website's domain belongs to the company, usually through a TXT record in DNS. The result is the domain marked as verified in the portfolio and assigned to the pixel, which gives control over links and events on that domain."
+        },
+        "doAt": [
+          {
+            "label": "Meta Business Settings (configuración del portfolio)",
+            "url": "https://business.facebook.com/settings"
+          },
+          {
+            "label": "Meta Events Manager (Administrador de eventos)",
+            "url": "https://business.facebook.com/events_manager2"
+          }
+        ],
+        "stepDetails": {
+          "es": [
+            "En business.facebook.com abre Configuración y busca Seguridad de la marca e idoneidad (o Seguridad de la marca) > Dominios. Pulsa Agregar y elige Crear un dominio. Si no ves la sección, revisa que tengas control total en el portfolio. Si el dominio ya figura como propiedad de otro portfolio (por ejemplo de una agencia anterior), habrá que retirarlo de allí o pedir la transferencia antes de continuar.",
+            "Escribe solo el dominio raíz, por ejemplo empresa.com: sin https://, sin www y sin barras ni rutas. Al verificar el dominio raíz, Meta cubre también sus subdominios. Un error común es escribir www.empresa.com, lo que crea un dominio distinto y limita la verificación. Revisa la ortografía, en especial en dominios con guiones o con extensión de país de dos niveles.",
+            "Meta ofrece tres métodos. El registro TXT en el DNS es el recomendado porque no depende del sitio y sobrevive a rediseños: lo agrega quien gestiona el DNS. La etiqueta meta se pega en el <head> de la página de inicio y se pierde si alguien cambia la plantilla. El archivo HTML se sube a la raíz del sitio y también puede borrarse en una migración. Elige TXT salvo que no haya acceso al DNS.",
+            "Copia el valor que muestra Meta y publícalo: en el panel DNS crea un registro TXT en la raíz del dominio (host @ o vacío) con ese valor, sin borrar otros TXT como el de SPF. Luego vuelve al portfolio y pulsa Verificar dominio. La propagación del DNS puede tardar desde minutos hasta 72 horas; si falla al principio, espera y reintenta. Puedes comprobar que el TXT es visible con una herramienta de consulta DNS.",
+            "Con el dominio verificado, en la misma sección Dominios pulsa Asignar activos (o Agregar activos) y elige el píxel o conjunto de datos de la empresa. También puedes revisarlo desde el Administrador de eventos, en la configuración del conjunto de datos. Esto permite que los eventos de ese dominio se atribuyan correctamente y que la empresa controle la configuración de eventos. Comprueba que el dominio aparezca vinculado al píxel."
+          ],
+          "en": [
+            "At business.facebook.com open Settings and find Brand safety and suitability (or Brand safety) > Domains. Click Add and choose Create a domain. If you do not see the section, check you have full control of the portfolio. If the domain is already owned by another portfolio (a previous agency's, for example), it must be removed from there or transferred before continuing.",
+            "Type only the root domain, for example company.com: no https://, no www and no slashes or paths. Verifying the root domain also covers its subdomains for Meta. A common mistake is typing www.company.com, which creates a different domain and limits the verification. Check the spelling, especially for domains with hyphens or two-level country extensions.",
+            "Meta offers three methods. The DNS TXT record is recommended because it does not depend on the site and survives redesigns: whoever manages DNS adds it. The meta tag goes in the <head> of the home page and is lost if someone changes the template. The HTML file is uploaded to the site root and can also be deleted in a migration. Choose TXT unless there is no DNS access.",
+            "Copy the value Meta shows and publish it: in the DNS panel create a TXT record at the domain root (host @ or blank) with that value, without deleting other TXT records such as SPF. Then go back to the portfolio and click Verify domain. DNS propagation can take from minutes up to 72 hours; if it fails at first, wait and retry. You can check the TXT is visible with a DNS lookup tool.",
+            "With the domain verified, in the same Domains section click Assign assets (or Add assets) and pick the company's pixel or dataset. You can also review it in Events Manager, in the dataset settings. This lets events from that domain be attributed correctly and keeps the company in control of event configuration. Check the domain shows as linked to the pixel."
+          ]
+        },
+        "related": [
+          "dns-management",
+          "linkedin-verification",
+          "meta-pixel-capi",
+          "meta-business-verification",
+          "search-console"
+        ],
+        "name": "meta.domain",
+        "aliases": []
+      },
+      {
+        "id": "meta-agency-partners",
+        "title": {
+          "es": "Inventario de activos y acceso de socio para la agencia",
+          "en": "Asset inventory and partner access for the agency"
+        },
+        "why": {
+          "es": "Con acceso de socio la agencia trabaja desde su propio portfolio y la empresa conserva la propiedad; si la relación termina, se retira el socio con un clic y nada se pierde.",
+          "en": "With partner access the agency works from its own portfolio and the company keeps ownership; if the relationship ends, the partner is removed in one click and nothing is lost."
+        },
+        "steps": {
+          "es": [
+            "Revisar en Configuración del portfolio > Cuentas que estén todos los activos: Página, Instagram, WhatsApp, cuenta publicitaria, píxel, catálogo, dominio.",
+            "La agencia comparte el ID de su portfolio comercial.",
+            "En Configuración del portfolio > Usuarios > Socios > Agregar > Dar a un socio acceso a tus activos, ingresar ese ID.",
+            "Elegir cada activo y los permisos (contenido, mensajes, anuncios, estadísticas) que la agencia necesita; control total solo si es imprescindible.",
+            "La agencia asigna esos activos a sus empleados dentro de su propio portfolio.",
+            "Anotar en la ficha qué activos y permisos tiene la agencia."
+          ],
+          "en": [
+            "Check in portfolio Settings > Accounts that every asset is there: Page, Instagram, WhatsApp, ad account, pixel, catalogue, domain.",
+            "The agency shares its business portfolio ID.",
+            "In portfolio Settings > Users > Partners > Add > Give a partner access to your assets, enter that ID.",
+            "Pick each asset and the permissions (content, messages, ads, insights) the agency needs; full control only if essential.",
+            "The agency assigns those assets to its staff inside its own portfolio.",
+            "Record in the file which assets and permissions the agency has."
+          ]
+        },
+        "fields": [
+          {
+            "id": "agency-portfolio-id",
+            "label": {
+              "es": "ID del portfolio de la agencia.",
+              "en": "Agency portfolio ID."
+            },
+            "name": "meta.agency_partners.agency_portfolio_id",
+            "aliases": []
+          },
+          {
+            "id": "shared-assets-and-permissions-per",
+            "label": {
+              "es": "Activos compartidos y permisos por activo.",
+              "en": "Shared assets and permissions per asset."
+            },
+            "name": "meta.agency_partners.shared_assets_and_permissions_per",
+            "aliases": []
+          },
+          {
+            "id": "date-the-partner-was-added",
+            "label": {
+              "es": "Fecha de alta del socio (para la auditoría trimestral).",
+              "en": "Date the partner was added (for the quarterly audit)."
+            },
+            "name": "meta.agency_partners.date_the_partner_was_added",
+            "aliases": []
+          }
+        ],
+        "links": [
+          {
+            "label": "Meta: dar acceso a un socio a tus activos",
+            "url": "https://www.facebook.com/business/help/1717412048538897"
+          },
+          {
+            "label": "Meta: permisos del portfolio y de los activos",
+            "url": "https://www.facebook.com/business/help/442345745885606"
+          }
+        ],
+        "priority": "essential",
+        "dependsOn": [
+          "meta-portfolio",
+          "meta-facebook-access",
+          "meta-instagram-link"
+        ],
+        "description": {
+          "es": "Consiste en confirmar que todos los activos de Meta de la empresa están dentro de su portfolio y darle a la agencia acceso como socio, desde el portfolio de la agencia, solo a los activos y permisos que necesita. El resultado es que la empresa conserva la propiedad y puede revocar el acceso de la agencia en un paso.",
+          "en": "This task confirms that all of the company's Meta assets are inside its portfolio and gives the agency partner access, from the agency's own portfolio, only to the assets and permissions it needs. The result is that the company keeps ownership and can revoke the agency's access in one step."
+        },
+        "doAt": [
+          {
+            "label": "Meta Business Settings (configuración del portfolio)",
+            "url": "https://business.facebook.com/settings"
+          }
+        ],
+        "stepDetails": {
+          "es": [
+            "En business.facebook.com abre Configuración > Cuentas y recorre cada tipo: Páginas, Cuentas de Instagram, Cuentas de WhatsApp, Cuentas publicitarias; luego Orígenes de datos (píxeles o conjuntos de datos, catálogos) y Seguridad de la marca > Dominios. Confirma que cada activo figura como propiedad del portfolio de la empresa y no solo compartido. Si alguno está en el portfolio de otro (agencia anterior, freelancer), pide que lo transfieran antes de seguir.",
+            "Pide a la agencia el identificador de su portfolio comercial, el número que aparece en su Configuración > Información del negocio. Confírmalo por un canal conocido (correo del dominio de la agencia) para no dar acceso a un portfolio equivocado o a un impostor. Comprueba que el nombre que muestra Meta al escribir el ID corresponde a la agencia. Anota el ID en la ficha del cliente.",
+            "En Configuración > Usuarios > Socios pulsa Agregar y elige Dar acceso a tus activos a un socio (el texto puede variar ligeramente). Pega el ID del portfolio de la agencia. No uses la opción de pedir acceso a los activos de un socio, que es la dirección contraria. El asistente te lleva a elegir activos y permisos en el paso siguiente.",
+            "Para cada activo elige solo los permisos necesarios: por ejemplo, en la Página contenido, mensajes y estadísticas; en la cuenta publicitaria administrar campañas y ver rendimiento; en el píxel usar el conjunto de datos. El control total permite a la agencia quitar accesos a la empresa, así que dalo solo si es imprescindible y por escrito. Revisa el resumen antes de confirmar y verifica después que la agencia aparezca en Socios.",
+            "La agencia, dentro de su propio portfolio, debe asignar los activos compartidos a las personas de su equipo que trabajarán en la cuenta; hasta entonces, nadie de la agencia los ve en su Business Suite. Pídele que confirme quiénes quedaron asignados. Este modelo evita que personas de la agencia entren con su perfil personal al portfolio de la empresa, y facilita revocar todo de una vez.",
+            "En la ficha del cliente o en el inventario de accesos registra: nombre e ID del portfolio de la agencia, fecha de alta, cada activo compartido y sus permisos, y quién de la empresa lo autorizó. Revisa este registro en la auditoría trimestral de accesos. Si termina la relación, en Configuración > Usuarios > Socios elige la agencia y quítala; anota la fecha de baja."
+          ],
+          "en": [
+            "At business.facebook.com open Settings > Accounts and go through each type: Pages, Instagram accounts, WhatsApp accounts, Ad accounts; then Data sources (pixels or datasets, catalogues) and Brand safety > Domains. Confirm every asset is owned by the company's portfolio, not merely shared with it. If any sits in someone else's portfolio (a previous agency, a freelancer), ask them to transfer it before going on.",
+            "Ask the agency for its business portfolio ID, the number shown in its Settings > Business info. Confirm it through a known channel (an email from the agency's domain) so you do not grant access to the wrong portfolio or an impostor. Check that the name Meta shows when you enter the ID matches the agency. Record the ID in the client file.",
+            "In Settings > Users > Partners click Add and choose Give a partner access to your assets (wording may vary slightly). Paste the agency's portfolio ID. Do not use the option to request access to a partner's assets, which is the opposite direction. The wizard then takes you to choose assets and permissions in the next step.",
+            "For each asset choose only the permissions needed: for example on the Page content, messages and insights; on the ad account manage campaigns and view performance; on the pixel use the dataset. Full control lets the agency remove the company's access, so give it only if essential and in writing. Review the summary before confirming and then check the agency appears under Partners.",
+            "The agency, inside its own portfolio, must assign the shared assets to the team members who will work on the account; until then nobody at the agency sees them in their Business Suite. Ask them to confirm who was assigned. This model keeps agency people from entering the company portfolio with personal profiles, and makes revoking everything at once easy.",
+            "In the client file or access inventory record: the agency's portfolio name and ID, the start date, each shared asset and its permissions, and who at the company authorised it. Review this record in the quarterly access audit. If the relationship ends, in Settings > Users > Partners select the agency and remove it; record the end date."
+          ]
+        },
+        "related": [
+          "data-processors",
+          "two-admins",
+          "access-inventory",
+          "meta-ad-account",
+          "meta-pixel-capi",
+          "access-audit"
+        ],
+        "name": "meta.agency_partners",
+        "aliases": []
+      },
+      {
+        "id": "meta-one-verified",
+        "title": {
+          "es": "Insignia verificada de Meta (Meta One para empresas, antes Meta Verified)",
+          "en": "Meta verified badge (Meta One for business, formerly Meta Verified)"
+        },
+        "why": {
+          "es": "La insignia y la protección contra suplantación ayudan a marcas que ya sufren cuentas falsas o que venden por WhatsApp. Es una suscripción mensual: para la mayoría de pymes que arrancan no es prioritaria.",
+          "en": "The badge and impersonation protection help brands already suffering fake accounts or selling through WhatsApp. It is a monthly subscription: for most new small businesses it is not a priority."
+        },
+        "steps": {
+          "es": [
+            "Esperar a tener la Página, Instagram y el negocio verificados y algo de actividad.",
+            "Revisar en Meta Business Suite (o en la app) si la oferta de Meta One para empresas aparece para la cuenta en su país y a qué precio.",
+            "Elegir el plan y confirmar la verificación (datos contra registros públicos, documentos o cuenta bancaria de la empresa).",
+            "Registrar el costo mensual y la fecha de renovación en la ficha del cliente."
+          ],
+          "en": [
+            "Wait until the Page, Instagram and the business are verified and have some activity.",
+            "Check in Meta Business Suite (or the app) whether the Meta One business offer shows for the account in its country and at what price.",
+            "Pick the plan and complete verification (data matched against public records, documents or the company bank account).",
+            "Record the monthly cost and renewal date in the client file."
+          ]
+        },
+        "fields": [
+          {
+            "id": "plan",
+            "label": {
+              "es": "Plan",
+              "en": "Plan"
+            },
+            "hint": {
+              "es": "Essential (desde USD 14.99/mes según el anuncio global de septiembre de 2026, con insignia, canal verificado en WhatsApp Business y protección contra suplantación), Advanced, Expert o Max.",
+              "en": "Essential (from USD 14.99/month per the September 2026 global announcement, with badge, verified channel in WhatsApp Business and impersonation protection), Advanced, Expert or Max."
+            },
+            "name": "meta.one_verified.plan",
+            "aliases": []
+          },
+          {
+            "id": "price-and-availability",
+            "label": {
+              "es": "Precio y disponibilidad en el país",
+              "en": "Price and availability in the country"
+            },
+            "hint": {
+              "es": "confirmar en pantalla; Meta indica que varían por región y aplicación.",
+              "en": "confirm on screen; Meta says they vary by region and app."
+            },
+            "name": "meta.one_verified.price_and_availability",
+            "aliases": []
+          },
+          {
+            "id": "who-pays-and-who-manages",
+            "label": {
+              "es": "Quién paga y quién administra la suscripción.",
+              "en": "Who pays and who manages the subscription."
+            },
+            "name": "meta.one_verified.who_pays_and_who_manages",
+            "aliases": []
+          }
+        ],
+        "links": [
+          {
+            "label": "Meta: Meta One (anuncio)",
+            "url": "https://about.fb.com/news/2026/09/introducing-meta-one-subscription-service-more-features-ai/"
+          },
+          {
+            "label": "Meta: verificación de empresas suscritas a Meta One",
+            "url": "https://www.meta.com/help/subscriptions/1589052262926083/"
+          }
+        ],
+        "priority": "optional",
+        "dependsOn": [
+          "meta-business-verification",
+          "meta-instagram-profile"
+        ],
+        "description": {
+          "es": "Es la suscripción opcional de pago con la que Meta muestra una insignia de verificación en la Página y la cuenta de Instagram de la empresa, junto con beneficios como protección contra suplantación y soporte. El resultado, si se decide contratarla, es la insignia visible en ambos perfiles y el costo y la renovación anotados.",
+          "en": "This is the optional paid subscription with which Meta shows a verification badge on the company's Page and Instagram account, along with benefits such as impersonation protection and support. The result, if they decide to subscribe, is the badge visible on both profiles and the cost and renewal recorded."
+        },
+        "doAt": [
+          {
+            "label": "Meta Business Suite",
+            "url": "https://business.facebook.com"
+          }
+        ],
+        "stepDetails": {
+          "es": [
+            "No intentes suscribirte con cuentas recién creadas. Meta suele exigir que la Página y la cuenta de Instagram estén completas, tengan publicaciones y algo de actividad, y en muchos casos que el negocio esté verificado en el portfolio. Completa antes la verificación del negocio, el perfil de Instagram y la información de la Página. Revisa que el nombre en las cuentas coincida con el de los documentos, porque se comparan.",
+            "Busca la oferta en Meta Business Suite (en el menú de la Página o en Configuración), o en la app de Facebook o Instagram, en la sección de verificación o Meta Verified para empresas, cuyo nombre puede cambiar. La disponibilidad, los planes y el precio dependen del país y de la cuenta, y Meta los muestra ahí mismo. Si no aparece, es que aún no está disponible para esa cuenta o ese país; no uses servicios de terceros que prometen la insignia.",
+            "Elige el plan que se ajuste (normalmente cubre la Página, Instagram o ambos) y sigue el asistente. Meta compara los datos con registros públicos, documentos de la empresa o la cuenta bancaria; usa la misma razón social y dirección de la verificación del negocio. Paga con un medio de la empresa, no con una tarjeta personal. Al aprobarse, comprueba que la insignia aparezca en los perfiles públicos desde otro teléfono.",
+            "Anota en la ficha del cliente el plan contratado, el costo mensual mostrado por Meta, el medio de pago, la fecha de alta y la de renovación. Añade un recordatorio antes de la renovación para decidir si sigue valiendo la pena según los resultados. Ten en cuenta que cambiar el nombre de la cuenta suele requerir una nueva revisión y puede quitar la insignia temporalmente."
+          ],
+          "en": [
+            "Do not try to subscribe with brand-new accounts. Meta usually requires the Page and Instagram account to be complete, with posts and some activity, and in many cases a verified business in the portfolio. Finish business verification, the Instagram profile and the Page details first. Check that the account names match the documents, because they are compared.",
+            "Look for the offer in Meta Business Suite (in the Page menu or in Settings), or in the Facebook or Instagram app, in the verification or Meta Verified for business section, whose name may change. Availability, plans and price depend on the country and the account, and Meta shows them right there. If it does not appear, it is not yet available for that account or country; do not use third-party services promising the badge.",
+            "Pick the plan that fits (it usually covers the Page, Instagram or both) and follow the wizard. Meta checks the data against public records, company documents or the bank account; use the same legal name and address as in business verification. Pay with a company payment method, not a personal card. Once approved, check the badge shows on the public profiles from another phone.",
+            "Record in the client file the plan, the monthly cost Meta showed, the payment method, the start date and the renewal date. Add a reminder before renewal to decide whether it is still worth it based on results. Note that changing the account name usually needs a new review and may remove the badge temporarily."
+          ]
+        },
+        "related": [
+          "legal-identity",
+          "linkedin-verification",
+          "meta-facebook-info",
+          "meta-instagram-link",
+          "other-x"
+        ],
+        "name": "meta.one_verified",
+        "aliases": []
+      }
+    ],
+    "name": "meta",
+    "aliases": []
+  },
+  {
+    "id": "whatsapp",
+    "name": "whatsapp",
+    "aliases": [],
+    "group": "social",
+    "title": {
+      "es": "WhatsApp Business",
+      "en": "WhatsApp Business"
+    },
+    "summary": {
+      "es": "El número oficial de la empresa en WhatsApp Business: perfil y catálogo, mensajes automáticos y el enlace wa.me con su código QR. Solo aplica si WhatsApp es uno de los canales del negocio; se puede conectar con la Página de Facebook y con Instagram.",
+      "en": "The company's official number on WhatsApp Business: profile and catalogue, automatic messages and the wa.me link with its QR code. It only applies if WhatsApp is one of the business's channels; it can be connected to the Facebook Page and to Instagram."
+    },
+    "items": [
+      {
         "id": "meta-whatsapp-choice",
         "title": {
           "es": "Elegir WhatsApp Business: aplicación o plataforma (API), y el número",
@@ -14354,339 +14701,8 @@
         ],
         "name": "meta.whatsapp_links",
         "aliases": []
-      },
-      {
-        "id": "meta-domain",
-        "title": {
-          "es": "Verificar el dominio en el portfolio",
-          "en": "Verify the domain in the portfolio"
-        },
-        "why": {
-          "es": "Demuestra que la empresa es dueña del sitio: controla cómo se ven sus enlaces compartidos, sirve para la verificación del negocio y para configurar eventos web.",
-          "en": "It proves the company owns the website: it controls how shared links look, supports business verification and web event setup."
-        },
-        "steps": {
-          "es": [
-            "Ir a Configuración del portfolio > Seguridad y adecuación de la marca > Dominios > Agregar.",
-            "Escribir el dominio raíz (empresa.com, sin www ni https).",
-            "Elegir el método: registro TXT en el DNS (recomendado), etiqueta meta en el HTML de la página de inicio, o archivo HTML subido a la raíz.",
-            "Publicar el registro o la etiqueta y pulsar Verificar (el DNS puede tardar hasta 72 horas).",
-            "Asignar el dominio al píxel en el Administrador de eventos."
-          ],
-          "en": [
-            "Go to portfolio Settings > Brand safety and suitability > Domains > Add.",
-            "Enter the root domain (company.com, no www or https).",
-            "Choose the method: DNS TXT record (recommended), meta tag in the home page HTML, or HTML file uploaded to the root.",
-            "Publish the record or tag and click Verify (DNS can take up to 72 hours).",
-            "Assign the domain to the pixel in Events Manager."
-          ]
-        },
-        "fields": [
-          {
-            "id": "company-root-domain",
-            "label": {
-              "es": "Dominio raíz de la empresa.",
-              "en": "Company root domain."
-            },
-            "name": "meta.domain.company_root_domain",
-            "aliases": []
-          },
-          {
-            "id": "access-to-dns-or-to",
-            "label": {
-              "es": "Acceso al DNS (registrador o Cloudflare) o al código del sitio.",
-              "en": "Access to DNS (registrar or Cloudflare) or to the site code."
-            },
-            "name": "meta.domain.access_to_dns_or_to",
-            "aliases": []
-          },
-          {
-            "id": "do-not-delete-the-txt",
-            "label": {
-              "es": "No borrar el registro TXT después de verificar.",
-              "en": "Do not delete the TXT record after verifying."
-            },
-            "name": "meta.domain.do_not_delete_the_txt",
-            "aliases": []
-          }
-        ],
-        "links": [
-          {
-            "label": "Meta: verificación de dominios",
-            "url": "https://www.facebook.com/business/help/286768115176155"
-          }
-        ],
-        "priority": "recommended",
-        "dependsOn": [
-          "meta-portfolio",
-          "own-domain",
-          "hosting-https"
-        ],
-        "description": {
-          "es": "Es la verificación, dentro del portfolio comercial, de que el dominio del sitio web pertenece a la empresa, normalmente con un registro TXT en el DNS. El resultado es el dominio marcado como verificado en el portfolio y asignado al píxel, lo que da control sobre los enlaces y eventos de ese dominio.",
-          "en": "This is the check, inside the business portfolio, that the website's domain belongs to the company, usually through a TXT record in DNS. The result is the domain marked as verified in the portfolio and assigned to the pixel, which gives control over links and events on that domain."
-        },
-        "doAt": [
-          {
-            "label": "Meta Business Settings (configuración del portfolio)",
-            "url": "https://business.facebook.com/settings"
-          },
-          {
-            "label": "Meta Events Manager (Administrador de eventos)",
-            "url": "https://business.facebook.com/events_manager2"
-          }
-        ],
-        "stepDetails": {
-          "es": [
-            "En business.facebook.com abre Configuración y busca Seguridad de la marca e idoneidad (o Seguridad de la marca) > Dominios. Pulsa Agregar y elige Crear un dominio. Si no ves la sección, revisa que tengas control total en el portfolio. Si el dominio ya figura como propiedad de otro portfolio (por ejemplo de una agencia anterior), habrá que retirarlo de allí o pedir la transferencia antes de continuar.",
-            "Escribe solo el dominio raíz, por ejemplo empresa.com: sin https://, sin www y sin barras ni rutas. Al verificar el dominio raíz, Meta cubre también sus subdominios. Un error común es escribir www.empresa.com, lo que crea un dominio distinto y limita la verificación. Revisa la ortografía, en especial en dominios con guiones o con extensión de país de dos niveles.",
-            "Meta ofrece tres métodos. El registro TXT en el DNS es el recomendado porque no depende del sitio y sobrevive a rediseños: lo agrega quien gestiona el DNS. La etiqueta meta se pega en el <head> de la página de inicio y se pierde si alguien cambia la plantilla. El archivo HTML se sube a la raíz del sitio y también puede borrarse en una migración. Elige TXT salvo que no haya acceso al DNS.",
-            "Copia el valor que muestra Meta y publícalo: en el panel DNS crea un registro TXT en la raíz del dominio (host @ o vacío) con ese valor, sin borrar otros TXT como el de SPF. Luego vuelve al portfolio y pulsa Verificar dominio. La propagación del DNS puede tardar desde minutos hasta 72 horas; si falla al principio, espera y reintenta. Puedes comprobar que el TXT es visible con una herramienta de consulta DNS.",
-            "Con el dominio verificado, en la misma sección Dominios pulsa Asignar activos (o Agregar activos) y elige el píxel o conjunto de datos de la empresa. También puedes revisarlo desde el Administrador de eventos, en la configuración del conjunto de datos. Esto permite que los eventos de ese dominio se atribuyan correctamente y que la empresa controle la configuración de eventos. Comprueba que el dominio aparezca vinculado al píxel."
-          ],
-          "en": [
-            "At business.facebook.com open Settings and find Brand safety and suitability (or Brand safety) > Domains. Click Add and choose Create a domain. If you do not see the section, check you have full control of the portfolio. If the domain is already owned by another portfolio (a previous agency's, for example), it must be removed from there or transferred before continuing.",
-            "Type only the root domain, for example company.com: no https://, no www and no slashes or paths. Verifying the root domain also covers its subdomains for Meta. A common mistake is typing www.company.com, which creates a different domain and limits the verification. Check the spelling, especially for domains with hyphens or two-level country extensions.",
-            "Meta offers three methods. The DNS TXT record is recommended because it does not depend on the site and survives redesigns: whoever manages DNS adds it. The meta tag goes in the <head> of the home page and is lost if someone changes the template. The HTML file is uploaded to the site root and can also be deleted in a migration. Choose TXT unless there is no DNS access.",
-            "Copy the value Meta shows and publish it: in the DNS panel create a TXT record at the domain root (host @ or blank) with that value, without deleting other TXT records such as SPF. Then go back to the portfolio and click Verify domain. DNS propagation can take from minutes up to 72 hours; if it fails at first, wait and retry. You can check the TXT is visible with a DNS lookup tool.",
-            "With the domain verified, in the same Domains section click Assign assets (or Add assets) and pick the company's pixel or dataset. You can also review it in Events Manager, in the dataset settings. This lets events from that domain be attributed correctly and keeps the company in control of event configuration. Check the domain shows as linked to the pixel."
-          ]
-        },
-        "related": [
-          "dns-management",
-          "linkedin-verification",
-          "meta-pixel-capi",
-          "meta-business-verification",
-          "search-console"
-        ],
-        "name": "meta.domain",
-        "aliases": []
-      },
-      {
-        "id": "meta-agency-partners",
-        "title": {
-          "es": "Inventario de activos y acceso de socio para la agencia",
-          "en": "Asset inventory and partner access for the agency"
-        },
-        "why": {
-          "es": "Con acceso de socio la agencia trabaja desde su propio portfolio y la empresa conserva la propiedad; si la relación termina, se retira el socio con un clic y nada se pierde.",
-          "en": "With partner access the agency works from its own portfolio and the company keeps ownership; if the relationship ends, the partner is removed in one click and nothing is lost."
-        },
-        "steps": {
-          "es": [
-            "Revisar en Configuración del portfolio > Cuentas que estén todos los activos: Página, Instagram, WhatsApp, cuenta publicitaria, píxel, catálogo, dominio.",
-            "La agencia comparte el ID de su portfolio comercial.",
-            "En Configuración del portfolio > Usuarios > Socios > Agregar > Dar a un socio acceso a tus activos, ingresar ese ID.",
-            "Elegir cada activo y los permisos (contenido, mensajes, anuncios, estadísticas) que la agencia necesita; control total solo si es imprescindible.",
-            "La agencia asigna esos activos a sus empleados dentro de su propio portfolio.",
-            "Anotar en la ficha qué activos y permisos tiene la agencia."
-          ],
-          "en": [
-            "Check in portfolio Settings > Accounts that every asset is there: Page, Instagram, WhatsApp, ad account, pixel, catalogue, domain.",
-            "The agency shares its business portfolio ID.",
-            "In portfolio Settings > Users > Partners > Add > Give a partner access to your assets, enter that ID.",
-            "Pick each asset and the permissions (content, messages, ads, insights) the agency needs; full control only if essential.",
-            "The agency assigns those assets to its staff inside its own portfolio.",
-            "Record in the file which assets and permissions the agency has."
-          ]
-        },
-        "fields": [
-          {
-            "id": "agency-portfolio-id",
-            "label": {
-              "es": "ID del portfolio de la agencia.",
-              "en": "Agency portfolio ID."
-            },
-            "name": "meta.agency_partners.agency_portfolio_id",
-            "aliases": []
-          },
-          {
-            "id": "shared-assets-and-permissions-per",
-            "label": {
-              "es": "Activos compartidos y permisos por activo.",
-              "en": "Shared assets and permissions per asset."
-            },
-            "name": "meta.agency_partners.shared_assets_and_permissions_per",
-            "aliases": []
-          },
-          {
-            "id": "date-the-partner-was-added",
-            "label": {
-              "es": "Fecha de alta del socio (para la auditoría trimestral).",
-              "en": "Date the partner was added (for the quarterly audit)."
-            },
-            "name": "meta.agency_partners.date_the_partner_was_added",
-            "aliases": []
-          }
-        ],
-        "links": [
-          {
-            "label": "Meta: dar acceso a un socio a tus activos",
-            "url": "https://www.facebook.com/business/help/1717412048538897"
-          },
-          {
-            "label": "Meta: permisos del portfolio y de los activos",
-            "url": "https://www.facebook.com/business/help/442345745885606"
-          }
-        ],
-        "priority": "essential",
-        "dependsOn": [
-          "meta-portfolio",
-          "meta-facebook-access",
-          "meta-instagram-link"
-        ],
-        "description": {
-          "es": "Consiste en confirmar que todos los activos de Meta de la empresa están dentro de su portfolio y darle a la agencia acceso como socio, desde el portfolio de la agencia, solo a los activos y permisos que necesita. El resultado es que la empresa conserva la propiedad y puede revocar el acceso de la agencia en un paso.",
-          "en": "This task confirms that all of the company's Meta assets are inside its portfolio and gives the agency partner access, from the agency's own portfolio, only to the assets and permissions it needs. The result is that the company keeps ownership and can revoke the agency's access in one step."
-        },
-        "doAt": [
-          {
-            "label": "Meta Business Settings (configuración del portfolio)",
-            "url": "https://business.facebook.com/settings"
-          }
-        ],
-        "stepDetails": {
-          "es": [
-            "En business.facebook.com abre Configuración > Cuentas y recorre cada tipo: Páginas, Cuentas de Instagram, Cuentas de WhatsApp, Cuentas publicitarias; luego Orígenes de datos (píxeles o conjuntos de datos, catálogos) y Seguridad de la marca > Dominios. Confirma que cada activo figura como propiedad del portfolio de la empresa y no solo compartido. Si alguno está en el portfolio de otro (agencia anterior, freelancer), pide que lo transfieran antes de seguir.",
-            "Pide a la agencia el identificador de su portfolio comercial, el número que aparece en su Configuración > Información del negocio. Confírmalo por un canal conocido (correo del dominio de la agencia) para no dar acceso a un portfolio equivocado o a un impostor. Comprueba que el nombre que muestra Meta al escribir el ID corresponde a la agencia. Anota el ID en la ficha del cliente.",
-            "En Configuración > Usuarios > Socios pulsa Agregar y elige Dar acceso a tus activos a un socio (el texto puede variar ligeramente). Pega el ID del portfolio de la agencia. No uses la opción de pedir acceso a los activos de un socio, que es la dirección contraria. El asistente te lleva a elegir activos y permisos en el paso siguiente.",
-            "Para cada activo elige solo los permisos necesarios: por ejemplo, en la Página contenido, mensajes y estadísticas; en la cuenta publicitaria administrar campañas y ver rendimiento; en el píxel usar el conjunto de datos. El control total permite a la agencia quitar accesos a la empresa, así que dalo solo si es imprescindible y por escrito. Revisa el resumen antes de confirmar y verifica después que la agencia aparezca en Socios.",
-            "La agencia, dentro de su propio portfolio, debe asignar los activos compartidos a las personas de su equipo que trabajarán en la cuenta; hasta entonces, nadie de la agencia los ve en su Business Suite. Pídele que confirme quiénes quedaron asignados. Este modelo evita que personas de la agencia entren con su perfil personal al portfolio de la empresa, y facilita revocar todo de una vez.",
-            "En la ficha del cliente o en el inventario de accesos registra: nombre e ID del portfolio de la agencia, fecha de alta, cada activo compartido y sus permisos, y quién de la empresa lo autorizó. Revisa este registro en la auditoría trimestral de accesos. Si termina la relación, en Configuración > Usuarios > Socios elige la agencia y quítala; anota la fecha de baja."
-          ],
-          "en": [
-            "At business.facebook.com open Settings > Accounts and go through each type: Pages, Instagram accounts, WhatsApp accounts, Ad accounts; then Data sources (pixels or datasets, catalogues) and Brand safety > Domains. Confirm every asset is owned by the company's portfolio, not merely shared with it. If any sits in someone else's portfolio (a previous agency, a freelancer), ask them to transfer it before going on.",
-            "Ask the agency for its business portfolio ID, the number shown in its Settings > Business info. Confirm it through a known channel (an email from the agency's domain) so you do not grant access to the wrong portfolio or an impostor. Check that the name Meta shows when you enter the ID matches the agency. Record the ID in the client file.",
-            "In Settings > Users > Partners click Add and choose Give a partner access to your assets (wording may vary slightly). Paste the agency's portfolio ID. Do not use the option to request access to a partner's assets, which is the opposite direction. The wizard then takes you to choose assets and permissions in the next step.",
-            "For each asset choose only the permissions needed: for example on the Page content, messages and insights; on the ad account manage campaigns and view performance; on the pixel use the dataset. Full control lets the agency remove the company's access, so give it only if essential and in writing. Review the summary before confirming and then check the agency appears under Partners.",
-            "The agency, inside its own portfolio, must assign the shared assets to the team members who will work on the account; until then nobody at the agency sees them in their Business Suite. Ask them to confirm who was assigned. This model keeps agency people from entering the company portfolio with personal profiles, and makes revoking everything at once easy.",
-            "In the client file or access inventory record: the agency's portfolio name and ID, the start date, each shared asset and its permissions, and who at the company authorised it. Review this record in the quarterly access audit. If the relationship ends, in Settings > Users > Partners select the agency and remove it; record the end date."
-          ]
-        },
-        "related": [
-          "data-processors",
-          "two-admins",
-          "access-inventory",
-          "meta-ad-account",
-          "meta-pixel-capi",
-          "access-audit"
-        ],
-        "name": "meta.agency_partners",
-        "aliases": []
-      },
-      {
-        "id": "meta-one-verified",
-        "title": {
-          "es": "Insignia verificada de Meta (Meta One para empresas, antes Meta Verified)",
-          "en": "Meta verified badge (Meta One for business, formerly Meta Verified)"
-        },
-        "why": {
-          "es": "La insignia y la protección contra suplantación ayudan a marcas que ya sufren cuentas falsas o que venden por WhatsApp. Es una suscripción mensual: para la mayoría de pymes que arrancan no es prioritaria.",
-          "en": "The badge and impersonation protection help brands already suffering fake accounts or selling through WhatsApp. It is a monthly subscription: for most new small businesses it is not a priority."
-        },
-        "steps": {
-          "es": [
-            "Esperar a tener la Página, Instagram y el negocio verificados y algo de actividad.",
-            "Revisar en Meta Business Suite (o en la app) si la oferta de Meta One para empresas aparece para la cuenta en su país y a qué precio.",
-            "Elegir el plan y confirmar la verificación (datos contra registros públicos, documentos o cuenta bancaria de la empresa).",
-            "Registrar el costo mensual y la fecha de renovación en la ficha del cliente."
-          ],
-          "en": [
-            "Wait until the Page, Instagram and the business are verified and have some activity.",
-            "Check in Meta Business Suite (or the app) whether the Meta One business offer shows for the account in its country and at what price.",
-            "Pick the plan and complete verification (data matched against public records, documents or the company bank account).",
-            "Record the monthly cost and renewal date in the client file."
-          ]
-        },
-        "fields": [
-          {
-            "id": "plan",
-            "label": {
-              "es": "Plan",
-              "en": "Plan"
-            },
-            "hint": {
-              "es": "Essential (desde USD 14.99/mes según el anuncio global de septiembre de 2026, con insignia, canal verificado en WhatsApp Business y protección contra suplantación), Advanced, Expert o Max.",
-              "en": "Essential (from USD 14.99/month per the September 2026 global announcement, with badge, verified channel in WhatsApp Business and impersonation protection), Advanced, Expert or Max."
-            },
-            "name": "meta.one_verified.plan",
-            "aliases": []
-          },
-          {
-            "id": "price-and-availability",
-            "label": {
-              "es": "Precio y disponibilidad en el país",
-              "en": "Price and availability in the country"
-            },
-            "hint": {
-              "es": "confirmar en pantalla; Meta indica que varían por región y aplicación.",
-              "en": "confirm on screen; Meta says they vary by region and app."
-            },
-            "name": "meta.one_verified.price_and_availability",
-            "aliases": []
-          },
-          {
-            "id": "who-pays-and-who-manages",
-            "label": {
-              "es": "Quién paga y quién administra la suscripción.",
-              "en": "Who pays and who manages the subscription."
-            },
-            "name": "meta.one_verified.who_pays_and_who_manages",
-            "aliases": []
-          }
-        ],
-        "links": [
-          {
-            "label": "Meta: Meta One (anuncio)",
-            "url": "https://about.fb.com/news/2026/09/introducing-meta-one-subscription-service-more-features-ai/"
-          },
-          {
-            "label": "Meta: verificación de empresas suscritas a Meta One",
-            "url": "https://www.meta.com/help/subscriptions/1589052262926083/"
-          }
-        ],
-        "priority": "optional",
-        "dependsOn": [
-          "meta-business-verification",
-          "meta-instagram-profile"
-        ],
-        "description": {
-          "es": "Es la suscripción opcional de pago con la que Meta muestra una insignia de verificación en la Página y la cuenta de Instagram de la empresa, junto con beneficios como protección contra suplantación y soporte. El resultado, si se decide contratarla, es la insignia visible en ambos perfiles y el costo y la renovación anotados.",
-          "en": "This is the optional paid subscription with which Meta shows a verification badge on the company's Page and Instagram account, along with benefits such as impersonation protection and support. The result, if they decide to subscribe, is the badge visible on both profiles and the cost and renewal recorded."
-        },
-        "doAt": [
-          {
-            "label": "Meta Business Suite",
-            "url": "https://business.facebook.com"
-          }
-        ],
-        "stepDetails": {
-          "es": [
-            "No intentes suscribirte con cuentas recién creadas. Meta suele exigir que la Página y la cuenta de Instagram estén completas, tengan publicaciones y algo de actividad, y en muchos casos que el negocio esté verificado en el portfolio. Completa antes la verificación del negocio, el perfil de Instagram y la información de la Página. Revisa que el nombre en las cuentas coincida con el de los documentos, porque se comparan.",
-            "Busca la oferta en Meta Business Suite (en el menú de la Página o en Configuración), o en la app de Facebook o Instagram, en la sección de verificación o Meta Verified para empresas, cuyo nombre puede cambiar. La disponibilidad, los planes y el precio dependen del país y de la cuenta, y Meta los muestra ahí mismo. Si no aparece, es que aún no está disponible para esa cuenta o ese país; no uses servicios de terceros que prometen la insignia.",
-            "Elige el plan que se ajuste (normalmente cubre la Página, Instagram o ambos) y sigue el asistente. Meta compara los datos con registros públicos, documentos de la empresa o la cuenta bancaria; usa la misma razón social y dirección de la verificación del negocio. Paga con un medio de la empresa, no con una tarjeta personal. Al aprobarse, comprueba que la insignia aparezca en los perfiles públicos desde otro teléfono.",
-            "Anota en la ficha del cliente el plan contratado, el costo mensual mostrado por Meta, el medio de pago, la fecha de alta y la de renovación. Añade un recordatorio antes de la renovación para decidir si sigue valiendo la pena según los resultados. Ten en cuenta que cambiar el nombre de la cuenta suele requerir una nueva revisión y puede quitar la insignia temporalmente."
-          ],
-          "en": [
-            "Do not try to subscribe with brand-new accounts. Meta usually requires the Page and Instagram account to be complete, with posts and some activity, and in many cases a verified business in the portfolio. Finish business verification, the Instagram profile and the Page details first. Check that the account names match the documents, because they are compared.",
-            "Look for the offer in Meta Business Suite (in the Page menu or in Settings), or in the Facebook or Instagram app, in the verification or Meta Verified for business section, whose name may change. Availability, plans and price depend on the country and the account, and Meta shows them right there. If it does not appear, it is not yet available for that account or country; do not use third-party services promising the badge.",
-            "Pick the plan that fits (it usually covers the Page, Instagram or both) and follow the wizard. Meta checks the data against public records, company documents or the bank account; use the same legal name and address as in business verification. Pay with a company payment method, not a personal card. Once approved, check the badge shows on the public profiles from another phone.",
-            "Record in the client file the plan, the monthly cost Meta showed, the payment method, the start date and the renewal date. Add a reminder before renewal to decide whether it is still worth it based on results. Note that changing the account name usually needs a new review and may remove the badge temporarily."
-          ]
-        },
-        "related": [
-          "legal-identity",
-          "linkedin-verification",
-          "meta-facebook-info",
-          "meta-instagram-link",
-          "other-x"
-        ],
-        "name": "meta.one_verified",
-        "aliases": []
       }
-    ],
-    "name": "meta",
-    "aliases": []
+    ]
   },
   {
     "id": "linkedin",
@@ -16047,8 +16063,8 @@
       {
         "id": "other-reserve-handle",
         "title": {
-          "es": "Reservar el mismo usuario en todas las redes",
-          "en": "Reserve the same handle on every network"
+          "es": "Reservar el mismo usuario en las redes elegidas y en las principales",
+          "en": "Reserve the same handle on the chosen networks and the main ones"
         },
         "why": {
           "es": "Evita que un tercero ocupe el nombre de la marca y facilita que la encuentren. Reservar no obliga a publicar.",
@@ -16057,14 +16073,14 @@
         "steps": {
           "es": [
             "Elegir un usuario corto, sin guiones raros, que cumpla el límite más estricto (TikTok e Instagram).",
-            "Comprobar disponibilidad en Instagram, Facebook, TikTok, LinkedIn, YouTube, X, Threads y Pinterest.",
+            "Comprobar disponibilidad en las redes elegidas y en las principales que podrías usar más adelante (Instagram, Facebook, TikTok, LinkedIn, YouTube, X, Threads, Pinterest).",
             "Crear las cuentas no usadas con el correo del dominio, logo, nombre y una biografía que remita a la red principal o al sitio.",
             "Guardar todos los accesos en el gestor de contraseñas de la empresa con 2FA.",
             "Si el usuario está ocupado por una cuenta inactiva, usar una variante consistente (p. ej. marca con el código del país o con el rubro) en todas."
           ],
           "en": [
             "Pick a short handle, no odd dashes, that fits the strictest limit (TikTok and Instagram).",
-            "Check availability on Instagram, Facebook, TikTok, LinkedIn, YouTube, X, Threads and Pinterest.",
+            "Check availability on the chosen networks and the main ones you may use later (Instagram, Facebook, TikTok, LinkedIn, YouTube, X, Threads, Pinterest).",
             "Create the unused accounts with the domain email, logo, name and a bio that points to the main network or the site.",
             "Store every login in the company password manager with 2FA.",
             "If the handle is taken by an inactive account, use one consistent variant (e.g. brand plus the country code or the industry) everywhere."
@@ -16102,8 +16118,8 @@
           "logo-variants"
         ],
         "description": {
-          "es": "Es elegir un único nombre de usuario para la marca y registrarlo en todas las redes relevantes, aunque algunas no se usen todavía. El resultado es una lista de cuentas creadas con el mismo usuario, logo y biografía básica, todas a nombre de la empresa y con sus accesos guardados.",
-          "en": "This picks a single handle for the brand and registers it on every relevant network, even those not used yet. The result is a list of accounts created with the same handle, logo and basic bio, all owned by the company and with their logins stored."
+          "es": "Es elegir un único nombre de usuario para la marca y registrarlo en las redes que el negocio eligió y en las principales que podría usar más adelante, aunque todavía no publique en ellas. El resultado es una lista de cuentas creadas con el mismo usuario, logo y biografía básica, todas a nombre de la empresa y con sus accesos guardados.",
+          "en": "This picks a single handle for the brand and registers it on the networks the business chose and the main ones it may use later, even if it does not post there yet. The result is a list of accounts created with the same handle, logo and basic bio, all owned by the company and with their logins stored."
         },
         "stepDetails": {
           "es": [
@@ -20724,8 +20740,8 @@
       {
         "id": "messages-assistant",
         "title": {
-          "es": "Asistente de chat para el sitio o WhatsApp",
-          "en": "Chat assistant for the website or WhatsApp"
+          "es": "Asistente de chat para el sitio, WhatsApp u otro canal",
+          "en": "Chat assistant for the website, WhatsApp or another channel"
         },
         "why": {
           "es": "Atiende fuera de horario y filtra lo repetitivo, siempre que diga que es automático y deje pasar a una persona.",

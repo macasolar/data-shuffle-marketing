@@ -118,8 +118,8 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
     v1.get("/v1/companies/:id/plan", { ...base, schema: { ...tag(DOCS.plan.en), params: companyParams, response: { 200: svc.Plan.nullable() } } }, (req) => svc.getPlan(req.key, req.params.id));
     v1.get(
       "/v1/companies/:id/tasks",
-      { ...base, schema: { ...tag(DOCS.tasks.en), params: companyParams, querystring: z.object({ status: svc.Status.optional() }), response: { 200: z.array(svc.TaskSummary) } } },
-      (req) => svc.listTasks(req.key, req.params.id, req.query.status),
+      { ...base, schema: { ...tag(DOCS.tasks.en), params: companyParams, querystring: z.object({ status: svc.Status.optional(), section: z.string().optional().describe("Section id or name"), applies: z.stringbool().optional().describe("true or false: only tasks the business profile keeps or rules out") }), response: { 200: z.array(svc.TaskSummary) } } },
+      (req) => svc.listTasks(req.key, req.params.id, req.query.status, req.query.section, req.query.applies),
     );
     v1.get(
       "/v1/companies/:id/tasks/:taskId",
@@ -308,11 +308,13 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         { description: "The business facts saved by the company (name, address, hours, descriptions, social profiles, etc.) and its free-text context. Use them as the source of truth when writing about the business.", inputSchema: company },
         ({ company_id }) => tool(() => svc.getBusinessFacts(k, company_id)),
       );
-      registerTool("get_plan", { description: "The company's latest online presence plan, or null if it has none.", inputSchema: company }, ({ company_id }) => tool(() => svc.getPlan(k, company_id)));
+      registerTool("get_plan", { description: "The company's latest online presence plan. When it has none, returns {plan: null, hint} saying how to start one.", inputSchema: company }, ({ company_id }) =>
+        tool(async () => (await svc.getPlan(k, company_id)) ?? { plan: null, hint: "No plan yet. Start one in the portal (Guía > Crear plan con IA) or with the API POST /v1/companies/{id}/plan." }),
+      );
       registerTool(
         "list_tasks",
-        { description: "Tasks of the online presence guide with their status for the company.", inputSchema: { ...company, status: svc.Status.optional().describe("pending, done or na") } },
-        ({ company_id, status }) => tool(() => svc.listTasks(k, company_id, status)),
+        { description: "Tasks of the online presence guide with their status for the company.", inputSchema: { ...company, status: svc.Status.optional().describe("pending, done or na"), section: z.string().optional().describe("Section id or name"), applies: z.boolean().optional().describe("true: only tasks that apply to the business; false: only those its profile rules out") } },
+        ({ company_id, status, section, applies }) => tool(() => svc.listTasks(k, company_id, status, section, applies)),
       );
       registerTool(
         "get_task",

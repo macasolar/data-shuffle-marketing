@@ -130,12 +130,14 @@ export async function getPlan(k: KeyCtx, id: string) {
   return { jobId: job.id, createdAt: job.createdAt, output: step?.output ?? null };
 }
 
-export async function listTasks(k: KeyCtx, id: string, status?: z.infer<typeof Status>) {
+export async function listTasks(k: KeyCtx, id: string, status?: z.infer<typeof Status>, section?: string, applies?: boolean) {
   await companyOfKey(k, id);
   const rows = await progressOf(id);
   const by = new Map(rows.map((r) => [r.itemId, r]));
   const all = tasks().map((i) => ({ id: i.id, name: i.name, section: i.section, title: en(i.title) ?? i.id, priority: i.priority, ...fitOf(profileOf(rows), i.sectionId, i.id, by.get(i.id)?.status) }));
-  return status ? all.filter((t) => t.status === status) : all;
+  const sectionId = section ? resolve("section", section).node.id : undefined;
+  const ids = sectionId ? new Set(tasks().filter((i) => i.sectionId === sectionId).map((i) => i.id)) : undefined;
+  return all.filter((t) => (!status || t.status === status) && (!ids || ids.has(t.id)) && (applies === undefined || t.applies === applies));
 }
 
 type Progress = Awaited<ReturnType<typeof progressOf>>[number];
