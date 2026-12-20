@@ -309,7 +309,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         ({ company_id }) => tool(() => svc.getBusinessFacts(k, company_id)),
       );
       registerTool("get_plan", { description: "The company's latest online presence plan. When it has none, returns {plan: null, hint} saying how to start one.", inputSchema: company }, ({ company_id }) =>
-        tool(async () => (await svc.getPlan(k, company_id)) ?? { plan: null, hint: "No plan yet. Start one in the portal (Guía > Crear plan con IA) or with the API POST /v1/companies/{id}/plan." }),
+        tool(async () => (await svc.getPlan(k, company_id)) ?? { plan: null, hint: "No plan yet. Start one in the portal (Guía > Crear plan con IA) or with the API POST /v1/companies/{id}/plan. There is no MCP tool to start a plan yet; run_task_ai drafts one task at a time." }),
       );
       registerTool(
         "list_tasks",

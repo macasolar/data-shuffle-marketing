@@ -268,7 +268,7 @@ const ITEM_RULES: Record<string, Rule> = {
   // Facebook, Instagram and WhatsApp live in one Meta section; each part follows its own network.
   'meta-portfolio': unlessAny('facebook', 'instagram', 'whatsapp'),
   'meta-business-verification': unlessAny('facebook', 'instagram', 'whatsapp'),
-  'meta-agency-partners': unlessAny('facebook', 'instagram', 'whatsapp'),
+  'meta-agency-partners': all(unlessAny('facebook', 'instagram', 'whatsapp'), (a) => (a.team === 'solo' ? { lower: 'solo' } : null)),
   'meta-domain': unlessAny('facebook', 'instagram'),
   'meta-one-verified': unlessAny('facebook', 'instagram'),
   'meta-instagram-link': unless('instagram'),

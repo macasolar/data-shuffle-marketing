@@ -168,8 +168,11 @@ export function profileQuestions(lang: "en" | "es") {
       options: q.options.map((o) => ({ value: o.value, label: o.label[lang], example: o.example?.[lang] ?? null })),
     })),
     freeAnswers: [
-      { key: "site", title: "Website address of the business (optional), for example https://example.com" },
-      { key: "networks", title: `Social networks the business uses or wants (optional): a comma list of ${NETWORKS.join(", ")}` },
+      { key: "site", title: lang === "es" ? "Dirección del sitio web del negocio (opcional), por ejemplo https://ejemplo.com" : "Website address of the business (optional), for example https://example.com" },
+      {
+        key: "networks",
+        title: `${lang === "es" ? "Redes sociales que el negocio usa o quiere usar (opcional): lista separada por comas de" : "Social networks the business uses or wants (optional): a comma list of"} ${NETWORKS.join(", ")}`,
+      },
     ],
   };
 }
