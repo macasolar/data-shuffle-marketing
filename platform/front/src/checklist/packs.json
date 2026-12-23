@@ -1,5 +1,6 @@
 {
   "food": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
@@ -36,6 +37,7 @@
     "other-reserve-handle"
   ],
   "health": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
@@ -65,7 +67,6 @@
     "bookings-reminders",
     "privacy-policy",
     "form-consent",
-    "sector-directories",
     "apple-business",
     "waze",
     "meta-whatsapp-messages",
@@ -73,6 +74,7 @@
     "other-reserve-handle"
   ],
   "beauty": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
@@ -109,6 +111,7 @@
     "other-reserve-handle"
   ],
   "retail": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
@@ -139,13 +142,13 @@
     "meta-instagram-highlights",
     "waze",
     "apple-business",
-    "merchant-center",
     "meta-pixel-capi",
     "transactional-inventory",
     "privacy-policy",
     "other-reserve-handle"
   ],
   "tourism": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
@@ -182,6 +185,7 @@
     "other-reserve-handle"
   ],
   "services": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
@@ -214,11 +218,11 @@
     "business-structured-data",
     "search-console",
     "ga4-property",
-    "crm-tool",
     "crm-capture",
     "other-reserve-handle"
   ],
   "education": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
@@ -255,6 +259,7 @@
     "other-reserve-handle"
   ],
   "other": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
@@ -288,9 +293,11 @@
     "other-reserve-handle"
   ],
   "software": [
+    "choose-name",
     "legal-identity",
     "business-nap",
     "base-description",
+    "logo-brief",
     "logo-variants",
     "two-admins",
     "two-step-verification",

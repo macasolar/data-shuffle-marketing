@@ -287,7 +287,7 @@ const ALWAYS = new Set(['two-admins', 'two-step-verification', 'password-manager
 
 /** Stage 1: the minimum to exist online. */
 const STAGE_1 = new Set([
-  'legal-identity', 'business-nap', 'base-description', 'categories-services-hours', 'logo-variants',
+  'choose-name', 'legal-identity', 'business-nap', 'base-description', 'categories-services-hours', 'logo-brief', 'logo-variants',
   'accounts-strategy', 'two-admins', 'two-step-verification', 'password-manager',
   'own-domain', 'domain-email', 'spf', 'dkim', 'dmarc', 'privacy-policy',
   'hosting-https', 'mobile-design', 'contact-channels', 'search-console',

@@ -236,7 +236,7 @@ describe("portal versions", () => {
     expect(body.sections.slice(-2).map((s: { sectionId: string }) => s.sectionId)).toEqual(["brand", "context"]);
     const by = Object.fromEntries(body.sections.map((s: { sectionId: string; items: unknown[] }) => [s.sectionId, s]));
     expect(by.business.sectionName).toBe("Negocio y marca");
-    expect(by.business.items).toContainEqual({ taskId: NAP, taskName: "Datos de contacto oficiales: nombre, dirección (si aplica) y teléfono", fieldId: null, fieldName: null, kind: "status", before: "pending", after: "done" });
+    expect(by.business.items).toContainEqual({ taskId: NAP, taskName: "Datos de contacto oficiales: nombre, dirección (si aplica), teléfono, correo y sitio web", fieldId: null, fieldName: null, kind: "status", before: "pending", after: "done" });
     expect(by.business.items).toContainEqual(expect.objectContaining({ kind: "value", fieldId: `${NAP}/${NAME}`, fieldName: "Nombre público exacto", before: "Viejo", after: "Nuevo" }));
     expect(by.brand.sectionName).toBe("Kit de marca");
     expect(by.brand.items).toEqual([expect.objectContaining({ taskId: "media-kit", kind: "kit", fieldId: "media-kit/logo-usage", before: "Reglas viejas", after: null })]);
@@ -340,7 +340,7 @@ describe("public API and MCP", () => {
   test("diff answers in English", async () => {
     const res = await api("GET", `${url}/${V1}/diff?to=current`, [...authed(), [company()], ...cutoffQueue(), [version({ snapshot: snap({ progress: [{ itemId: NAP, status: "pending", note: null, values: {} }] }) })], ...snapQueue(snap({ progress: [{ itemId: NAP, status: "done", note: null, values: {} }] }))]);
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json().sections[0]).toMatchObject({ sectionName: "Business and brand", items: [expect.objectContaining({ taskName: "Official contact details: name, address (if it applies) and phone", kind: "status" })] });
+    expect(res.json().sections[0]).toMatchObject({ sectionName: "Business and brand", items: [expect.objectContaining({ taskName: "Official contact details: name, address (if it applies), phone, email and website", kind: "status" })] });
   });
 
   test("restore needs write scope and an owner: an editor gets 403 owner_required in English", async () => {

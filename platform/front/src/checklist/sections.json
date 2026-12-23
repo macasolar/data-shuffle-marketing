@@ -12,6 +12,151 @@
     },
     "items": [
       {
+        "id": "choose-name",
+        "title": {
+          "es": "Elegir el nombre del negocio (y comprobar dominio y usuarios antes de comprar)",
+          "en": "Choose the business name (and check the domain and handles before buying)"
+        },
+        "why": {
+          "es": "Todo lo demás copia el nombre: el dominio, los usuarios, el logo y los documentos. Si compras el dominio y después descubres que el usuario está tomado en las redes, el nombre ya costó dinero. Puedes empezar con un nombre de trabajo y cambiarlo después, pero comprueba todo junto antes de pagar nada.",
+          "en": "Everything else copies the name: the domain, the handles, the logo and the documents. If you buy the domain and then find the handle is taken on the networks, the name has already cost money. You can start with a working name and change it later, but check everything together before paying for anything."
+        },
+        "steps": {
+          "es": [
+            "Escribe de 3 a 5 nombres posibles. Un nombre de trabajo vale desde el primer día: puedes empezar con él y cambiarlo después.",
+            "Di cada nombre en voz alta, pídele a alguien que lo escuche y lo deletree, y descarta los que se confundan o suenen a otra cosa en español o en inglés.",
+            "Busca cada nombre en Google y en el registro de marcas de tu país para ver si ya hay un negocio parecido en tu rubro.",
+            "Antes de comprar nada, comprueba el dominio de cada nombre (.com y la extensión de tu país).",
+            "Antes de comprar nada, abre a mano el enlace de cada red que elegiste y mira si el usuario está libre. La herramienta no lo comprueba sola.",
+            "Decide el nombre final (o el de trabajo), anota el usuario que usarás en todas las redes y sigue con \"Reservar el mismo usuario en las redes elegidas y en las principales\". El nombre de la empresa en la herramienta se puede cambiar después en Empresa y equipo."
+          ],
+          "en": [
+            "Write 3 to 5 possible names. A working name is fine from day one: you can start with it and change it later.",
+            "Say each name aloud, ask someone to listen and spell it back, and drop the ones that get confused or sound like something else in Spanish or in English.",
+            "Search each name on Google and in your country's trademark registry to see whether a similar business already exists in your field.",
+            "Before buying anything, check the domain for each name (.com and your country's extension).",
+            "Before buying anything, open the link for each network you chose by hand and see whether the handle is free. The tool does not check it for you.",
+            "Decide the final name (or the working one), write down the handle you will use on every network and go on to \"Reserve the same handle on the chosen networks and the main ones\". The company name in the tool can be changed later in Company and team."
+          ]
+        },
+        "fields": [
+          {
+            "id": "working-name",
+            "label": {
+              "es": "Nombre de trabajo",
+              "en": "Working name"
+            },
+            "hint": {
+              "es": "Puedes usarlo desde el primer día y cambiarlo después.",
+              "en": "You can use it from day one and change it later."
+            },
+            "name": "business.choose_name.working_name",
+            "aliases": []
+          },
+          {
+            "id": "final-name",
+            "label": {
+              "es": "Nombre final",
+              "en": "Final name"
+            },
+            "name": "business.choose_name.final_name",
+            "aliases": []
+          },
+          {
+            "id": "domain-options",
+            "label": {
+              "es": "Opciones de dominio revisadas",
+              "en": "Domain options checked"
+            },
+            "hint": {
+              "es": "Un dominio por línea, con \"parece libre\" o \"ocupado\". El registrador decide al comprar.",
+              "en": "One domain per line, with \"looks free\" or \"taken\". The registrar decides when you buy."
+            },
+            "name": "business.choose_name.domain_options",
+            "aliases": []
+          },
+          {
+            "id": "handle-notes",
+            "label": {
+              "es": "Notas de usuarios por red",
+              "en": "Handle notes per network"
+            },
+            "hint": {
+              "es": "Red, usuario y resultado (libre, ocupado, no se pudo comprobar).",
+              "en": "Network, handle and result (free, taken, could not check)."
+            },
+            "name": "business.choose_name.handle_notes",
+            "aliases": []
+          }
+        ],
+        "links": [
+          {
+            "label": "Verificar dominio: ICANN Lookup",
+            "url": "https://lookup.icann.org/"
+          },
+          {
+            "label": "Instagram: abre instagram.com/tunombre",
+            "url": "https://www.instagram.com/"
+          },
+          {
+            "label": "Facebook: abre facebook.com/tunombre",
+            "url": "https://www.facebook.com/"
+          },
+          {
+            "label": "TikTok: abre tiktok.com/@tunombre",
+            "url": "https://www.tiktok.com/"
+          },
+          {
+            "label": "LinkedIn: abre linkedin.com/company/tunombre",
+            "url": "https://www.linkedin.com/company/"
+          },
+          {
+            "label": "YouTube: abre youtube.com/@tunombre",
+            "url": "https://www.youtube.com/"
+          },
+          {
+            "label": "X: abre x.com/tunombre",
+            "url": "https://x.com/"
+          },
+          {
+            "label": "Threads: abre threads.com/@tunombre",
+            "url": "https://www.threads.com/"
+          },
+          {
+            "label": "Pinterest: abre pinterest.com/tunombre",
+            "url": "https://www.pinterest.com/"
+          }
+        ],
+        "priority": "essential",
+        "stepDetails": {
+          "es": [
+            "Prefiere nombres cortos, fáciles de dictar y de escribir sin errores. Evita guiones y números. Anota todos los candidatos en el campo de notas, con el motivo por el que te gusta cada uno, para no repetir la decisión más tarde.",
+            "Si hay que deletrearlo, es mal candidato. Revisa que no se lea o suene como otra palabra que te perjudique, en español de Panamá o en inglés.",
+            "No es asesoría legal: si el negocio va a crecer, consulta con un abogado de marcas antes de invertir en logo e impresos.",
+            "Busca el nombre con cada extensión que te interese en el buscador de un registrador o en la consulta de ICANN. Di \"parece libre\", no \"disponible\": el registrador decide al comprar. Compara también el precio de renovación (ver \"Registro del dominio a nombre de la empresa\").",
+            "Abre cada enlace de la lista con tu nombre al final. Si abre un perfil, está ocupado. Si dice que no existe, puede estar libre o escondido. Threads y Pinterest suelen pedir iniciar sesión: anótalo como \"no se pudo comprobar\". Haz todas las comprobaciones el mismo día.",
+            "Si más adelante cambias el nombre, la empresa se renombra en Empresa y equipo; los textos ya guardados no cambian solos."
+          ],
+          "en": [
+            "Prefer short names that are easy to dictate and to type without mistakes. Avoid dashes and numbers. Write every candidate in the notes field, with the reason you like it, so you do not repeat the decision later.",
+            "If it needs spelling out, it is a weak candidate. Check it does not read or sound like another word that hurts you, in Panamanian Spanish or in English.",
+            "This is not legal advice: if the business will grow, talk to a trademark lawyer before investing in a logo and printed material.",
+            "Search the name with each extension you care about in a registrar search or in the ICANN lookup. Say \"looks free\", not \"available\": the registrar decides when you buy. Also compare the renewal price (see \"Domain registered to the company\").",
+            "Open each link in the list with your name at the end. If it opens a profile, it is taken. If it says it does not exist, it may be free or hidden. Threads and Pinterest often ask you to sign in: note it as \"could not check\". Do all the checks on the same day.",
+            "If you change the name later, the company is renamed in Company and team; the texts already saved do not change by themselves."
+          ]
+        },
+        "related": [
+          "legal-identity",
+          "own-domain",
+          "other-reserve-handle",
+          "domain-renewal-lock",
+          "logo-brief"
+        ],
+        "name": "business.choose_name",
+        "aliases": []
+      },
+      {
         "id": "legal-identity",
         "title": {
           "es": "Datos legales del negocio",
@@ -23,7 +168,7 @@
         },
         "steps": {
           "es": [
-            "Reúne copia de los documentos de registro de la empresa y del certificado de identificación fiscal (RUC, RFC, NIT, CIF, EIN u otro, según el país).",
+            "Reúne copia de los documentos de registro de la empresa y del certificado de identificación fiscal (RUC, RFC, NIT, CIF, EIN u otro, según el país). Los números de identificación y fiscales los escribes tú mismo en la herramienta.",
             "Confirma la razón social exacta tal como aparece en el registro mercantil o de empresas y el nombre comercial que usa con el público.",
             "Anota la actividad comercial declarada y compárala con los servicios que se van a promocionar.",
             "Identifica al representante legal y a la persona autorizada para firmar contratos con proveedores digitales.",
@@ -31,7 +176,7 @@
             "Registra en la ficha del negocio si el nombre comercial difiere de la razón social, para decidir cuál se usa en cada canal."
           ],
           "en": [
-            "Get a copy of the company registration documents and the tax ID certificate (RUC, RFC, NIT, CIF, EIN or other, depending on the country).",
+            "Get a copy of the company registration documents and the tax ID certificate (RUC, RFC, NIT, CIF, EIN or other, depending on the country). You type the ID and tax numbers yourself in the tool.",
             "Confirm the exact legal name as it appears in the company or commercial registry and the trade name used with the public.",
             "Write down the declared business activity and compare it with the services to be promoted.",
             "Identify the legal representative and the person authorised to sign contracts with digital vendors.",
@@ -65,7 +210,11 @@
               "en": "Tax ID"
             },
             "name": "business.legal_identity.tax_id",
-            "aliases": []
+            "aliases": [],
+            "hint": {
+              "es": "Lo escribe la propia persona dueña, no un asistente de IA: un asistente debe dejar este campo en blanco.",
+              "en": "The owner fills this in personally, not an AI assistant: an assistant should leave this field blank."
+            }
           },
           {
             "id": "operating-notice-number",
@@ -74,7 +223,11 @@
               "en": "Business registration or licence number"
             },
             "name": "business.legal_identity.operating_notice_number",
-            "aliases": []
+            "aliases": [],
+            "hint": {
+              "es": "Lo escribe la propia persona dueña, no un asistente de IA: un asistente debe dejar este campo en blanco.",
+              "en": "The owner fills this in personally, not an AI assistant: an assistant should leave this field blank."
+            }
           },
           {
             "id": "declared-business-activity",
@@ -128,7 +281,7 @@
         },
         "stepDetails": {
           "es": [
-            "Reúne el documento de constitución o inscripción en el registro de empresas y el certificado de identificación fiscal vigente. Si el negocio es de una persona física, reúne su registro como contribuyente. Acepta copias en PDF legibles, no fotos borrosas, porque plataformas como Meta o Google pueden pedirlas para verificar el negocio. Comprueba que el certificado no esté vencido y que el número fiscal coincida en ambos documentos. Si el negocio aún no tiene entidad legal propia (es un proyecto de un fundador o de una empresa matriz), usa los datos del fundador o de la empresa matriz, anótalo en el inventario de accesos y cámbialo cuando exista la entidad.",
+            "Los números de identificación y fiscales los escribe en la herramienta la propia persona dueña: un asistente de IA debe saltarse esos campos. Reúne el documento de constitución o inscripción en el registro de empresas y el certificado de identificación fiscal vigente. Si el negocio es de una persona física, reúne su registro como contribuyente. Acepta copias en PDF legibles, no fotos borrosas, porque plataformas como Meta o Google pueden pedirlas para verificar el negocio. Comprueba que el certificado no esté vencido y que el número fiscal coincida en ambos documentos. Si el negocio aún no tiene entidad legal propia (es un proyecto de un fundador o de una empresa matriz), usa los datos del fundador o de la empresa matriz, anótalo en el inventario de accesos y cámbialo cuando exista la entidad.",
             "Copia la razón social letra por letra, incluida la forma jurídica (S.A., S.L., LLC, S.A.S. u otra) y la puntuación. Pregunta luego cómo se presenta el negocio al público: letrero, facturas, redes. Es común que difieran. Un error frecuente es usar una versión abreviada de la razón social en contratos o en la verificación de plataformas, lo que provoca rechazos porque no coincide con el registro.",
             "Busca en el registro la actividad o código de actividad declarado y compáralo con la lista de servicios que quieres promocionar. Si vas a promocionar algo que no figura, aclara la diferencia: algunas plataformas de anuncios y de pagos piden coherencia, y ciertos sectores (salud, finanzas, alcohol) tienen reglas extra. No es asesoría legal: anota la diferencia y consúltala con tu asesor.",
             "Anota nombre, cargo y correo del representante legal según el registro. Pregunta también quién firmará en la práctica los contratos con el registrador, el hosting o las plataformas de anuncios y si tiene poder para hacerlo. Esto importa cuando una plataforma pide una carta firmada o una verificación de identidad. Si son personas distintas, deja por escrito la autorización.",
@@ -136,7 +289,7 @@
             "En la ficha del negocio, escribe ambos nombres y una regla clara: por ejemplo, razón social en la política de privacidad, términos y facturas; nombre comercial en Google, redes y la web. Así nadie decide caso por caso. Si el nombre comercial no está registrado, anótalo, porque algunas verificaciones de negocio piden documentos que lo muestren."
           ],
           "en": [
-            "Gather the incorporation or registration document from the company registry and the current tax ID certificate. If the business belongs to an individual, gather their taxpayer registration. Accept legible PDF copies, not blurry photos, because platforms such as Meta or Google may request them to verify the business. Check that the certificate is not expired and that the tax number matches in both documents. If the business has no legal entity of its own yet (a project of a founder or of a parent company), use the founder's or the parent company's details, write it down in the access inventory and move it when the entity exists.",
+            "The ID and tax numbers are typed into the tool by the owner personally: an AI assistant should skip those fields. Gather the incorporation or registration document from the company registry and the current tax ID certificate. If the business belongs to an individual, gather their taxpayer registration. Accept legible PDF copies, not blurry photos, because platforms such as Meta or Google may request them to verify the business. Check that the certificate is not expired and that the tax number matches in both documents. If the business has no legal entity of its own yet (a project of a founder or of a parent company), use the founder's or the parent company's details, write it down in the access inventory and move it when the entity exists.",
             "Copy the legal name character by character, including the legal form (Inc., LLC, Ltd., S.A. or other) and punctuation. Then ask how the business presents itself to the public: signage, invoices, social media. They often differ. A common mistake is using a shortened legal name in contracts or platform verification, which leads to rejections because it does not match the registry.",
             "Look up the declared activity or activity code in the registry and compare it with the list of services you want to promote. If something you will promote is not listed, clarify the gap: some ad and payment platforms expect consistency, and certain sectors (health, finance, alcohol) have extra rules. This is not legal advice: note the gap and check it with your adviser.",
             "Write down the name, title and email of the legal representative as shown in the registry. Also ask who will actually sign contracts with the registrar, hosting or ad platforms and whether they have the authority to do so. This matters when a platform asks for a signed letter or identity verification. If they are different people, keep the authorisation in writing.",
@@ -158,8 +311,8 @@
       {
         "id": "business-nap",
         "title": {
-          "es": "Datos de contacto oficiales: nombre, dirección (si aplica) y teléfono",
-          "en": "Official contact details: name, address (if it applies) and phone"
+          "es": "Datos de contacto oficiales: nombre, dirección (si aplica), teléfono, correo y sitio web",
+          "en": "Official contact details: name, address (if it applies), phone, email and website"
         },
         "why": {
           "es": "Google y los directorios comparan el nombre, la dirección y el teléfono entre fuentes; las variaciones restan confianza y pueden duplicar fichas. Definir una sola forma escrita y copiarla tal cual evita el problema.",
@@ -171,6 +324,7 @@
             "Si aplica (negocio con local u oficina), redacta la dirección en el formato que se usa localmente y que Google Maps reconoce: edificio, piso u oficina, calle, barrio, ciudad, región y código postal.",
             "Si hay dirección, verifica que el pin de la dirección en Google Maps caiga en el lugar correcto.",
             "Si tienes, fija un teléfono principal de contacto en formato internacional con el código del país (+...) y decide si es fijo o celular; usa el mismo en todas partes.",
+            "Fija el correo de contacto y el sitio web: en un negocio solo en línea son los canales principales de contacto.",
             "Si el negocio atiende a domicilio y no recibe clientes, anota que la dirección no se mostrará y se usará área de servicio.",
             "Guarda el NAP en un bloque de texto único en la ficha del negocio para copiar y pegar, nunca reescribirlo a mano.",
             "Busca el nombre del negocio en Google, Maps y directorios locales y anota las versiones viejas que haya que corregir."
@@ -180,6 +334,7 @@
             "If it applies (a business with a shop or office), write the address in the format used locally and recognised by Google Maps: building, floor or office, street, neighbourhood, city, region and postal code.",
             "If there is an address, check that the address pin in Google Maps lands in the right place.",
             "If you have one, set a main contact phone in international format with the country code (+...), decide whether it is landline or mobile, and use the same one everywhere.",
+            "Set the contact email and the website: for an online-only business they are the main contact channels.",
             "If the business serves customers at their location and does not receive visitors, note that the address will be hidden and a service area used.",
             "Keep the NAP as a single text block in the business file to copy and paste, never retyped by hand.",
             "Search the business name in Google, Maps and local directories and list the old versions that need fixing."
@@ -220,6 +375,32 @@
               "en": "Main phone (+country code)"
             },
             "name": "business.nap.main_phone",
+            "aliases": []
+          },
+          {
+            "id": "contact-email",
+            "label": {
+              "es": "Correo de contacto",
+              "en": "Contact email"
+            },
+            "hint": {
+              "es": "Un correo con tu dominio; en un negocio solo en línea es el canal principal.",
+              "en": "An email on your domain; for an online-only business it is the main channel."
+            },
+            "name": "business.nap.contact_email",
+            "aliases": []
+          },
+          {
+            "id": "website",
+            "label": {
+              "es": "Sitio web",
+              "en": "Website"
+            },
+            "hint": {
+              "es": "La dirección exacta, con https.",
+              "en": "The exact address, with https."
+            },
+            "name": "business.nap.website",
             "aliases": []
           },
           {
@@ -284,8 +465,9 @@
             "Escribe la dirección en el orden que usa el correo postal del país y en el idioma local. Incluye piso, oficina o local si quien te visita debe encontrarlos. Si la zona no usa número de calle o código postal, usa referencias estables (edificio, plaza) en vez de inventar datos. Prueba buscar la dirección en Google Maps: si no la encuentra, ajusta el formato hasta que la reconozca.",
             "Abre Google Maps, busca la dirección y mira dónde cae el marcador. Cambia a vista satélite para confirmar que apunta a la entrada correcta, no al centro de la manzana. Si está mal, anota las coordenadas correctas (clic derecho sobre el punto exacto) para usarlas al crear la ficha de Google Business Profile, donde podrás mover el pin manualmente.",
             "Si tienes teléfono principal, escríbelo con + y el código del país, sin cero inicial de larga distancia si el país lo omite en formato internacional, y con espacios consistentes. Elige una línea que atienda alguien en horario laboral; si es un celular con WhatsApp, decide si será el mismo número. Evita números de seguimiento distintos por canal, porque generan inconsistencias en los directorios.",
+            "Usa un correo con tu propio dominio (por ejemplo hola@tudominio.com) y no uno personal. Escribe el sitio web exactamente como lo abre el navegador, con https y sin variantes. Si todavía no existen, anota \"pendiente\" y vuelve cuando el dominio esté listo.",
             "Si el negocio va a casa del cliente (fontanería, limpieza, servicios a domicilio) y no recibe visitas en su local, Google pide ocultar la dirección y mostrar un área de servicio. Anótalo en la ficha del negocio para que nadie publique la dirección en directorios o en la web como dirección de atención. Las fichas híbridas (local con visitas y servicio a domicilio) sí muestran ambas.",
-            "Crea en la ficha del negocio un bloque con tres líneas exactas: nombre, dirección y teléfono, y opcionalmente el sitio web. Indica que siempre se copia y pega desde ahí. Escribir a mano introduce variaciones como 'Av.' frente a 'Avenida' o un dígito cambiado. Si el NAP cambia, actualiza primero este bloque y luego todos los lugares donde aparece.",
+            "Crea en la ficha del negocio un bloque con líneas exactas: nombre, correo y sitio web y, si aplican, dirección y teléfono. Indica que siempre se copia y pega desde ahí. Escribir a mano introduce variaciones como 'Av.' frente a 'Avenida' o un dígito cambiado. Si el NAP cambia, actualiza primero este bloque y luego todos los lugares donde aparece.",
             "Busca en Google el nombre actual, nombres antiguos y el teléfono entre comillas. Revisa Google Maps, Bing, Apple Maps, redes sociales y directorios locales o del sector. Anota en una tabla la URL, el dato que difiere y la versión correcta. Presta atención a fichas duplicadas o de direcciones anteriores, que se resuelven en la auditoría de NAP."
           ],
           "en": [
@@ -293,8 +475,9 @@
             "Write the address in the order the country's postal service uses and in the local language. Include floor, office or unit if customers need it to find the place. If the area has no street numbers or postal codes, use stable landmarks (building, plaza) instead of inventing data. Try searching the address in Google Maps: if it cannot find it, adjust the format until it does.",
             "Open Google Maps, search the address and see where the marker lands. Switch to satellite view to confirm it points at the right entrance, not the middle of the block. If it is wrong, note the correct coordinates (right-click the exact spot) to use when creating the Google Business Profile listing, where you can move the pin manually.",
             "If you have a main phone, write it with + and the country code, dropping the leading trunk zero if the country omits it in international format, and with consistent spacing. Pick a line someone answers during business hours; if it is a mobile with WhatsApp, decide whether it will be the same number. Avoid different tracking numbers per channel, because they create inconsistencies across directories.",
+            "Use an email on your own domain (for example hello@yourdomain.com) and not a personal one. Write the website exactly as the browser opens it, with https and no variants. If they do not exist yet, write \"pending\" and come back when the domain is ready.",
             "If the business goes to the customer (plumbing, cleaning, home services) and does not receive visitors at its premises, Google asks you to hide the address and show a service area. Note this in the business file so nobody publishes the address on directories or the website as a place to visit. Hybrid businesses (premises with visitors plus on-site service) show both.",
-            "Create a block in the business file with three exact lines: name, address and phone, and optionally the website. State that it is always copied and pasted from there. Typing it by hand introduces variations like 'Ave.' versus 'Avenue' or a swapped digit. If the NAP changes, update this block first and then every place where it appears.",
+            "Create a block in the business file with exact lines: name, email and website and, if they apply, address and phone. State that it is always copied and pasted from there. Typing it by hand introduces variations like 'Ave.' versus 'Avenue' or a swapped digit. If the NAP changes, update this block first and then every place where it appears.",
             "Search Google for the current name, former names and the phone number in quotes. Check Google Maps, Bing, Apple Maps, social media and local or industry directories. Record in a table the URL, the detail that differs and the correct version. Watch for duplicate listings or listings at old addresses, which are handled in the NAP audit."
           ]
         },
@@ -459,7 +642,7 @@
         },
         "steps": {
           "es": [
-            "Elige la categoría principal de Google más específica que describa el negocio y hasta 9 secundarias que de verdad apliquen.",
+            "Si tienes perfil de Google, elige la categoría principal de Google más específica que describa el negocio y hasta 9 secundarias que de verdad apliquen. Si el negocio es solo en línea, elige la categoría de cada plataforma que uses (sector en LinkedIn, categoría de la página de Facebook, categorías de los directorios de software).",
             "Lista los servicios o productos con nombre, descripción corta y, si quieres mostrarlo, precio o rango.",
             "Si aplica, define el horario regular por día, incluyendo las pausas de almuerzo.",
             "Prepara horarios especiales para los feriados del año en el país.",
@@ -468,7 +651,7 @@
             "Revisa todo y guárdalo junto al NAP."
           ],
           "en": [
-            "Pick the most specific Google primary category that describes the business and up to 9 secondary ones that truly apply.",
+            "If you have a Google profile, pick the most specific Google primary category that describes the business and up to 9 secondary ones that truly apply. If the business is online-only, pick the category of each platform you use (LinkedIn industry, Facebook page category, software directory categories).",
             "List services or products with name, short description and, if you want to show it, price or range.",
             "If it applies, define regular hours per day, including lunch breaks if any.",
             "Prepare special hours for the year's public holidays in the country.",
@@ -485,7 +668,11 @@
               "en": "Primary category"
             },
             "name": "business.categories_services_hours.primary_category",
-            "aliases": []
+            "aliases": [],
+            "hint": {
+              "es": "Categoría de Google, si tienes perfil de Google.",
+              "en": "Google category, if you have a Google profile."
+            }
           },
           {
             "id": "secondary-categories",
@@ -494,6 +681,23 @@
               "en": "Secondary categories"
             },
             "name": "business.categories_services_hours.secondary_categories",
+            "aliases": [],
+            "hint": {
+              "es": "Categoría de Google, si tienes perfil de Google.",
+              "en": "Google category, if you have a Google profile."
+            }
+          },
+          {
+            "id": "platform-categories",
+            "label": {
+              "es": "Categoría por plataforma (negocio en línea)",
+              "en": "Category per platform (online business)"
+            },
+            "hint": {
+              "es": "Una línea por plataforma: LinkedIn (sector), Facebook (categoría de la página), directorios de software.",
+              "en": "One line per platform: LinkedIn (industry), Facebook (page category), software directories."
+            },
+            "name": "business.categories_services_hours.platform_categories",
             "aliases": []
           },
           {
@@ -572,7 +776,7 @@
         ],
         "stepDetails": {
           "es": [
-            "Busca a competidores directos en Google Maps y mira qué categoría muestran bajo su nombre; es una buena pista. La categoría principal pesa mucho en las búsquedas locales, así que elige la más específica (por ejemplo, 'Dentista pediátrico' en vez de 'Dentista') solo si es cierta. Añade secundarias solo para servicios reales; categorías de relleno pueden causar suspensiones o atraer búsquedas equivocadas.",
+            "Busca a competidores directos en Google Maps y mira qué categoría muestran bajo su nombre; es una buena pista. La categoría principal pesa mucho en las búsquedas locales, así que elige la más específica (por ejemplo, 'Dentista pediátrico' en vez de 'Dentista') solo si es cierta. Añade secundarias solo para servicios reales; categorías de relleno pueden causar suspensiones o atraer búsquedas equivocadas. Un negocio solo en línea no tiene perfil de Google: busca en cada plataforma que elegiste su propia lista (el sector de la página en LinkedIn, la categoría de la página en Facebook, la categoría de producto en los directorios de software), toma la más específica que sea cierta y anótala en el campo de categoría por plataforma.",
             "Haz una tabla con nombre del servicio o producto, descripción de una o dos frases y precio o rango si quieres mostrarlo. Usa los nombres que la gente busca, no términos internos. Agrupa por categoría para cargarlo luego en Google Business Profile, la web y redes. Si los precios cambian con frecuencia, es mejor omitirlos que mostrar cifras viejas.",
             "Anota hora de apertura y cierre por cada día de la semana, en formato de 24 horas para evitar confusiones. Si cierra al mediodía, divide el día en dos tramos. Marca los días cerrados. Confirma que el horario publicado coincide con cuándo realmente se atiende el teléfono, porque las quejas por 'llamé y no contestaron' acaban en reseñas negativas.",
             "Lista los feriados nacionales y locales del país y decide si abres, cierras o cambias horario en cada uno. Incluye cierres por vacaciones o inventario. En Google Business Profile se cargan como horario especial con antelación. Un error común es olvidarlos: Google muestra 'abierto' y el cliente llega a un local cerrado.",
@@ -581,7 +785,7 @@
             "Revisa el documento y confirma cada sección. Guárdalo en la ficha del negocio al lado del bloque NAP, con fecha de última revisión. Cuando cambie un horario o un servicio, actualiza aquí primero y luego en Google, redes y web. Programa una revisión antes de cada temporada de feriados."
           ],
           "en": [
-            "Look up direct competitors on Google Maps and see which category appears under their name; it is a good hint. The primary category weighs heavily in local search, so choose the most specific one (for example, 'Pediatric dentist' instead of 'Dentist') only if it is true. Add secondary ones only for real services; filler categories can cause suspensions or attract the wrong searches.",
+            "Look up direct competitors on Google Maps and see which category appears under their name; it is a good hint. The primary category weighs heavily in local search, so choose the most specific one (for example, 'Pediatric dentist' instead of 'Dentist') only if it is true. Add secondary ones only for real services; filler categories can cause suspensions or attract the wrong searches. An online-only business has no Google profile: look up the list of each platform you chose (the page industry on LinkedIn, the page category on Facebook, the product category in software directories), take the most specific one that is true and write it in the category per platform field.",
             "Build a table with the service or product name, a one or two sentence description and price or range if you want to show it. Use the names people search for, not internal terms. Group by category so you can load it later into Google Business Profile, the website and social media. If prices change often, leaving them out is better than showing old figures.",
             "Write down opening and closing times for each day of the week, in 24-hour format to avoid confusion. If the business closes at midday, split the day into two periods. Mark closed days. Confirm the published hours match when the phone is actually answered, because 'I called and nobody answered' complaints end up as bad reviews.",
             "List the country's national and local public holidays and decide whether you open, close or change hours on each. Include closures for holidays or stocktaking. In Google Business Profile these are loaded as special hours in advance. A common mistake is forgetting them: Google shows 'open' and the customer arrives at a closed door.",
@@ -604,6 +808,139 @@
         "aliases": []
       },
       {
+        "id": "logo-brief",
+        "title": {
+          "es": "Crear tu logo: resumen y tres conceptos",
+          "en": "Make your logo: a brief and three concepts"
+        },
+        "why": {
+          "es": "Sin logo no se puede abrir ningún perfil, y un negocio que empieza de cero no tiene que pagar por generar imágenes: basta un resumen corto y pedirle a tu asistente de IA tres conceptos de logo en SVG, o tres briefs para que un diseñador los dibuje.",
+          "en": "Without a logo no profile can be opened, and a business starting from zero does not have to pay for image generation: a short brief and your AI assistant asked for three logo concepts as SVG, or as three briefs for a designer to draw, are enough."
+        },
+        "steps": {
+          "es": [
+            "Si ya tienes tu logo en vectorial, marca esta tarea como no aplica y pasa a \"Logo y sus variantes\".",
+            "Rellena el resumen en los campos: tipo de negocio, la idea detrás del nombre, cómo quieres que se sienta, colores (o \"no sé\") y dónde se va a usar.",
+            "Pulsa \"copiar prompt\" en esta tarea, pégalo en tu IA (ChatGPT, Claude o Gemini) y pídele 3 conceptos de logo distintos: cada uno en SVG simple (formas básicas, 2 o 3 colores, sin texto pequeño) o, si no puede dibujar, como brief escrito para que un diseñador lo dibuje.",
+            "Pega los 3 conceptos en el campo de conceptos y compáralos: ¿se leen dentro de un círculo pequeño, en blanco y negro y a 32 píxeles?",
+            "Elige uno, o pide otra ronda diciendo qué te gustó y qué no. Anota cuál elegiste y por qué.",
+            "Abre el SVG elegido en el navegador para comprobar que se ve bien, guárdalo como logo principal en el kit de marca y pasa a \"Logo y sus variantes\" para crear las demás versiones."
+          ],
+          "en": [
+            "If you already have your logo as a vector, mark this task as not applicable and go to \"Logo and its variants\".",
+            "Fill in the brief in the fields: type of business, the idea behind the name, how you want it to feel, colours (or \"not sure\") and where it will be used.",
+            "Press \"copy prompt\" on this task, paste it into your AI (ChatGPT, Claude or Gemini) and ask for 3 different logo concepts: each one as simple SVG (basic shapes, 2 or 3 colours, no small text) or, if it cannot draw, as a written brief for a designer to draw.",
+            "Paste the 3 concepts in the concepts field and compare them: do they read inside a small circle, in black and white and at 32 pixels?",
+            "Choose one, or ask for another round saying what you liked and what you did not. Write down which one you chose and why.",
+            "Open the chosen SVG in a browser to check it looks right, save it as the main logo in the brand kit and go to \"Logo and its variants\" to make the other versions."
+          ]
+        },
+        "fields": [
+          {
+            "id": "business-type",
+            "label": {
+              "es": "Tipo de negocio",
+              "en": "Type of business"
+            },
+            "name": "business.logo_brief.business_type",
+            "aliases": []
+          },
+          {
+            "id": "idea",
+            "label": {
+              "es": "La idea detrás del nombre",
+              "en": "The idea behind the name"
+            },
+            "name": "business.logo_brief.idea",
+            "aliases": []
+          },
+          {
+            "id": "feel",
+            "label": {
+              "es": "Cómo quieres que se sienta",
+              "en": "How you want it to feel"
+            },
+            "hint": {
+              "es": "Por ejemplo: serio, cercano, moderno, juguetón.",
+              "en": "For example: serious, friendly, modern, playful."
+            },
+            "name": "business.logo_brief.feel",
+            "aliases": []
+          },
+          {
+            "id": "colours",
+            "label": {
+              "es": "Colores",
+              "en": "Colours"
+            },
+            "hint": {
+              "es": "O escribe \"no sé\" y que la IA proponga.",
+              "en": "Or write \"not sure\" and let the AI propose."
+            },
+            "name": "business.logo_brief.colours",
+            "aliases": []
+          },
+          {
+            "id": "where-used",
+            "label": {
+              "es": "Dónde se va a usar",
+              "en": "Where it will be used"
+            },
+            "hint": {
+              "es": "Foto de perfil circular, web, facturas, impresos.",
+              "en": "Round profile picture, website, invoices, print."
+            },
+            "name": "business.logo_brief.where_used",
+            "aliases": []
+          },
+          {
+            "id": "concepts",
+            "label": {
+              "es": "Los 3 conceptos (SVG o briefs)",
+              "en": "The 3 concepts (SVG or briefs)"
+            },
+            "name": "business.logo_brief.concepts",
+            "aliases": []
+          },
+          {
+            "id": "chosen-concept",
+            "label": {
+              "es": "Concepto elegido y por qué",
+              "en": "Chosen concept and why"
+            },
+            "name": "business.logo_brief.chosen_concept",
+            "aliases": []
+          }
+        ],
+        "links": [],
+        "priority": "recommended",
+        "stepDetails": {
+          "es": [
+            "Un logo vectorial es un archivo SVG, AI o PDF vectorial que se puede ampliar sin pixelarse. Si solo tienes un PNG pequeño, esta tarea también te sirve.",
+            "Escribe frases cortas, sin jerga de diseño. Cuanto más concreto sea el resumen, mejores serán los conceptos. Si no sabes los colores, dilo: es mejor que adivinar.",
+            "Al pegar el prompt en tu IA, añade esta petición: \"dame 3 conceptos de logo distintos, cada uno como código SVG simple, o si no puedes dibujar, como brief para un diseñador\". Pega después el código SVG en un archivo de texto con extensión .svg y ábrelo en el navegador para verlo.",
+            "Prueba cada concepto pequeño, en blanco y negro y sobre fondo oscuro. Un logo que solo se ve bien grande y en color no sirve para una foto de perfil.",
+            "No elijas por gusto solo: elige el que mejor represente la idea del nombre y se lea más claro. Pide una segunda ronda si ninguno convence.",
+            "Si el SVG de la IA tiene texto, conviértelo a curvas con un editor (Inkscape o Figma) para que no dependa de fuentes instaladas. Si necesitas un diseñador, entrégale el brief elegido y este resumen."
+          ],
+          "en": [
+            "A vector logo is an SVG, AI or vector PDF file that can be enlarged without pixelating. If you only have a small PNG, this task is for you too.",
+            "Write short phrases, without design jargon. The more concrete the brief, the better the concepts. If you do not know the colours, say so: it is better than guessing.",
+            "When you paste the prompt into your AI, add this request: \"give me 3 different logo concepts, each as simple SVG code, or if you cannot draw, as a brief for a designer\". Then paste the SVG code into a text file with the .svg extension and open it in a browser to see it.",
+            "Try each concept small, in black and white and on a dark background. A logo that only looks good big and in colour does not work as a profile picture.",
+            "Do not choose by taste alone: choose the one that best represents the idea behind the name and reads clearest. Ask for a second round if none convinces you.",
+            "If the AI's SVG has text, convert it to outlines in an editor (Inkscape or Figma) so it does not depend on installed fonts. If you need a designer, hand over the chosen brief and this summary."
+          ]
+        },
+        "related": [
+          "logo-variants",
+          "choose-name",
+          "profile-cover-images"
+        ],
+        "name": "business.logo_brief",
+        "aliases": []
+      },
+      {
         "id": "logo-variants",
         "title": {
           "es": "Logo y sus variantes",
@@ -615,7 +952,7 @@
         },
         "steps": {
           "es": [
-            "Consigue el logo original en vectorial (SVG, AI o PDF vectorial); si no existe, prepáralo antes de seguir.",
+            "Consigue el logo original en vectorial (SVG, AI o PDF vectorial); si no existe, haz primero la tarea \"Crear tu logo: resumen y tres conceptos\".",
             "Prepara variantes: horizontal, vertical o apilada, isotipo (símbolo solo) y versión monocromática.",
             "Prepara versiones para fondo claro y fondo oscuro.",
             "Exporta PNG con fondo transparente en alta resolución y un SVG para la web.",
@@ -624,7 +961,7 @@
             "Guarda todo en tu carpeta de marca con nombres de archivo claros."
           ],
           "en": [
-            "Get the original logo as a vector (SVG, AI or vector PDF); if none exists, create it before going on.",
+            "Get the original logo as a vector (SVG, AI or vector PDF); if none exists, do the \"Make your logo: a brief and three concepts\" task first.",
             "Prepare variants: horizontal, vertical or stacked, symbol only, and monochrome.",
             "Prepare versions for light and dark backgrounds.",
             "Export high resolution transparent PNG and an SVG for the web.",
@@ -705,7 +1042,7 @@
         },
         "stepDetails": {
           "es": [
-            "Pide el archivo al diseñador original o búscalo en tus archivos. Un vector se puede ampliar sin perder calidad; un JPG o PNG pequeño no. Para comprobarlo, abre el archivo y haz zoom al máximo: si se ven píxeles, no es vector. Un PDF puede contener solo una imagen incrustada, así que revísalo igual. Si no hay vector, encarga redibujarlo antes de seguir, porque todo lo demás depende de él.",
+            "Pide el archivo al diseñador original o búscalo en tus archivos. Un vector se puede ampliar sin perder calidad; un JPG o PNG pequeño no. Para comprobarlo, abre el archivo y haz zoom al máximo: si se ven píxeles, no es vector. Un PDF puede contener solo una imagen incrustada, así que revísalo igual. Si no hay vector, haz primero la tarea de crear tu logo o encarga redibujarlo antes de seguir, porque todo lo demás depende de él.",
             "Crea cada variante en el mismo archivo de trabajo para mantener proporciones. La horizontal sirve para cabeceras de web y firmas; la vertical, para espacios cuadrados; el símbolo solo, para avatares e iconos; la monocroma, para sellos, grabados o fondos con imagen. No deformes ni reacomodes elementos al azar: cada variante debe verse como parte de la misma marca.",
             "Prueba cada variante sobre blanco, sobre negro y sobre el color de marca. Si se pierde contraste, crea una versión invertida (por ejemplo, texto blanco). Evita sombras o contornos añadidos para 'salvar' el contraste. Revisa también cómo se ve sobre una foto, ya que las portadas de redes suelen usar imágenes de fondo.",
             "Exporta PNG con fondo transparente a un tamaño grande (por ejemplo, 2000 px en el lado mayor) para que sirva en cualquier uso. Exporta SVG limpio para la web: convierte textos a trazos para no depender de fuentes instaladas, y elimina capas ocultas y metadatos del editor. Abre el SVG en un navegador para comprobar que se ve bien.",
@@ -714,7 +1051,7 @@
             "Organiza la carpeta por formato y variante y usa nombres descriptivos, por ejemplo 'logo-horizontal-color-fondo-claro.svg'. Evita nombres como 'final2-bueno.png'. Incluye el archivo fuente editable en una subcarpeta aparte. Comparte la carpeta con quien te ayude y comprueba que pueda abrirla; la marca debe quedar en manos de la empresa, no solo del diseñador."
           ],
           "en": [
-            "Ask the original designer for the file or look in your own files. A vector scales without losing quality; a small JPG or PNG does not. To check, open the file and zoom in all the way: if you see pixels, it is not a vector. A PDF may contain only an embedded image, so check it too. If no vector exists, have it redrawn before going further, because everything else depends on it.",
+            "Ask the original designer for the file or look in your own files. A vector scales without losing quality; a small JPG or PNG does not. To check, open the file and zoom in all the way: if you see pixels, it is not a vector. A PDF may contain only an embedded image, so check it too. If no vector exists, do the make-your-logo task first, or have it redrawn before going further, because everything else depends on it.",
             "Build every variant in the same working file to keep proportions. The horizontal one suits website headers and signatures; the vertical one, square spaces; the symbol alone, avatars and icons; the monochrome one, stamps, engraving or busy image backgrounds. Do not distort or rearrange elements at random: each variant must look like part of the same brand.",
             "Test each variant on white, black and the brand colour. If contrast is lost, create an inverted version (for example, white text). Avoid adding shadows or outlines to 'rescue' contrast. Also check how it looks over a photo, since social media covers often use image backgrounds.",
             "Export transparent-background PNGs at a large size (for example, 2000 px on the long side) so they work for any use. Export a clean SVG for the web: convert text to outlines so it does not depend on installed fonts, and remove hidden layers and editor metadata. Open the SVG in a browser to check it renders correctly.",
@@ -728,7 +1065,8 @@
           "favicon-icons",
           "gbp-photos-video",
           "profile-cover-images",
-          "open-graph"
+          "open-graph",
+          "logo-brief"
         ],
         "name": "business.logo_variants",
         "aliases": []
@@ -1725,6 +2063,7 @@
         "steps": {
           "es": [
             "Decide el dominio: corto, fácil de dictar, sin guiones si es posible; evalúa .com y el dominio del país donde opera (por ejemplo .mx, .co o .es).",
+            "Antes de pagar, compara el precio del primer año con el de renovación y con el plazo mínimo: un precio inicial muy bajo puede exigir varios años pagados y renovar mucho más caro.",
             "Si ya existe, consulta el WHOIS/RDAP para ver registrador, fecha de vencimiento y estado.",
             "Registra (o actualiza) el dominio con la empresa como registrante y el correo de rol como contacto.",
             "Crea la cuenta del registrador con el correo propietario de la empresa, 2FA y un segundo usuario si el registrador lo permite.",
@@ -1734,6 +2073,7 @@
           ],
           "en": [
             "Choose the domain: short, easy to dictate, ideally without hyphens; consider .com and the country domain where it operates (for example .mx, .co or .es).",
+            "Before paying, compare the first-year price with the renewal price and the minimum term: a very low starting price can require several years paid up front and renew at a much higher price.",
             "If it already exists, check WHOIS/RDAP for registrar, expiry date and status.",
             "Register (or update) the domain with the company as registrant and the role email as contact.",
             "Create the registrar account with the company owner email, 2FA and a second user if the registrar allows it.",
@@ -1796,6 +2136,15 @@
             },
             "name": "domain.own_domain.expiry_date",
             "aliases": []
+          },
+          {
+            "id": "price-and-minimum-term",
+            "label": {
+              "es": "Precio del primer año, de renovación y plazo mínimo",
+              "en": "First-year price, renewal price and minimum term"
+            },
+            "name": "domain.own_domain.price_and_minimum_term",
+            "aliases": []
           }
         ],
         "links": [
@@ -1828,6 +2177,7 @@
         "stepDetails": {
           "es": [
             "Prueba el nombre en voz alta: si hay que deletrearlo, es mal candidato. Evita guiones y números que se confunden al dictar. Revisa disponibilidad en el buscador de un registrador. Considera la extensión .com y la del país donde opera; algunas extensiones de país piden requisitos locales para registrarse. Busca también que el nombre no choque con una marca registrada de otro.",
+            "Mira en el carrito el total a pagar hoy, el precio de renovación por año y si hay un plazo mínimo. Por ejemplo, un .com a USD 0.01 puede exigir pagar 3 años de una vez y luego renovar a un precio mucho mayor por año. Compara el costo total a 3 años entre registradores y rechaza los extras del carrito (correo, privacidad, hosting) que no necesitas.",
             "Usa la herramienta de consulta RDAP de ICANN (o la del registro del país, para extensiones nacionales) con el dominio. Anota el registrador, la fecha de vencimiento, los estados (por ejemplo, bloqueos) y los servidores de nombres. Muchos datos del titular aparecen ocultos por privacidad; en ese caso, entra en tu cuenta del registrador para confirmarlos.",
             "En el registrador, el campo de titular u organización debe ser la razón social de la empresa, y el correo de contacto, el correo de rol (no el de una persona ni el de la agencia). Si el dominio ya existe, edita los datos de contacto desde el panel. Algunos registradores piden confirmar el cambio por correo y pueden aplicar un bloqueo temporal de transferencia tras cambiar el titular. Si el negocio aún no tiene entidad legal propia (es un proyecto de un fundador o de una empresa matriz), registra el dominio a nombre del fundador o de la empresa matriz, anótalo en el inventario de accesos y cámbialo cuando exista la entidad.",
             "Abre la cuenta del registrador con el correo de rol y activa la verificación en dos pasos. Si el registrador permite usuarios adicionales o acceso delegado, añade a un segundo responsable de la empresa y, si hace falta, a la agencia con permisos limitados. Si no lo permite, guarda las credenciales en el gestor y anota quién las conoce.",
@@ -1837,6 +2187,7 @@
           ],
           "en": [
             "Say the name aloud: if it needs spelling out, it is a weak candidate. Avoid hyphens and numbers that get confused when dictated. Check availability with a registrar's search. Consider .com and the extension of the country where it operates; some country extensions have local registration requirements. Also check the name does not clash with someone else's registered trademark.",
+            "Look in the cart at the total to pay today, the yearly renewal price and whether there is a minimum term. For example, a .com at USD 0.01 can require paying 3 years at once and then renew at a much higher yearly price. Compare the total cost over 3 years across registrars and refuse the cart extras (email, privacy, hosting) you do not need.",
             "Use ICANN's RDAP lookup tool (or the national registry's, for country extensions) on the domain. Note the registrar, expiry date, statuses (for example, locks) and name servers. Many registrant details are hidden for privacy; in that case, sign in to your registrar account to confirm them.",
             "At the registrar, the registrant or organisation field must be the company's legal name, and the contact email the role email (not a person's or the agency's). If the domain already exists, edit the contact details in the dashboard. Some registrars require confirming the change by email and may apply a temporary transfer lock after a registrant change. If the business has no legal entity of its own yet (a project of a founder or of a parent company), register the domain in the founder's or the parent company's name, write it down in the access inventory and move it when the entity exists.",
             "Open the registrar account with the role email and turn on two-step verification. If the registrar allows additional users or delegated access, add a second company person and, if needed, the agency with limited permissions. If it does not, store the credentials in the manager and note who knows them.",
@@ -1849,7 +2200,8 @@
           "dns-management",
           "domain-renewal-lock",
           "access-inventory",
-          "digital-asset-ownership"
+          "digital-asset-ownership",
+          "choose-name"
         ],
         "name": "domain.own_domain",
         "aliases": []
@@ -11287,8 +11639,8 @@
       {
         "id": "master-nap-sheet",
         "title": {
-          "es": "Ficha maestra NAP (nombre, dirección, teléfono)",
-          "en": "NAP master sheet (name, address, phone)"
+          "es": "Ficha maestra NAP (nombre, contacto y, si aplica, dirección y teléfono)",
+          "en": "NAP master sheet (name, contact and, if they apply, address and phone)"
         },
         "why": {
           "es": "Todos los directorios deben copiar los mismos datos de una sola fuente. Las variaciones (abreviaturas, teléfonos distintos, direcciones viejas) confunden a los buscadores y a los clientes.",
@@ -11296,16 +11648,16 @@
         },
         "steps": {
           "es": [
-            "Fijar la forma exacta del nombre, la dirección y el teléfono.",
+            "Fijar la forma exacta del nombre, el correo y el sitio web y, si aplican, la dirección y el teléfono.",
             "Si el negocio tiene local, escribir la dirección en un formato fijo, el que se usa localmente: edificio, piso y local, calle, barrio, ciudad, región y código postal.",
-            "Agregar coordenadas del pin, horario, sitio web, correo, WhatsApp, categorías y descripción corta y larga.",
+            "Agregar, si aplican, coordenadas del pin, horario y WhatsApp; agregar sitio web, correo, categorías y descripción corta y larga.",
             "Guardar la ficha en el portal como fuente única y fecharla.",
             "Usar siempre esta ficha al crear o corregir cualquier perfil."
           ],
           "en": [
-            "Fix the exact form of name, address and phone.",
+            "Fix the exact form of name, email and website and, if they apply, address and phone.",
             "If the business has a shop or office, write the address in one fixed format, the one used locally: building, floor and unit, street, neighbourhood, city, region and postal code.",
-            "Add pin coordinates, hours, website, email, WhatsApp, categories and a short and long description.",
+            "Add, if they apply, pin coordinates, hours and WhatsApp; add website, email, categories and a short and long description.",
             "Store the sheet in the portal as the single source and date it.",
             "Always use this sheet when creating or fixing any profile."
           ]
@@ -11323,8 +11675,8 @@
           {
             "id": "address-in-the-fixed-format",
             "label": {
-              "es": "Dirección en formato fijo y coordenadas.",
-              "en": "Address in the fixed format and coordinates."
+              "es": "Dirección en formato fijo y coordenadas (si el negocio tiene local).",
+              "en": "Address in the fixed format and coordinates (if the business has premises)."
             },
             "name": "directories.master_nap_sheet.address_in_the_fixed_format",
             "aliases": []
@@ -11332,8 +11684,8 @@
           {
             "id": "primary-phone-in-international-format",
             "label": {
-              "es": "Teléfono principal en formato internacional con el código del país (+...) y WhatsApp.",
-              "en": "Primary phone in international format with the country code (+...) and WhatsApp."
+              "es": "Teléfono principal en formato internacional con el código del país (+...) y WhatsApp, si los tienes.",
+              "en": "Primary phone in international format with the country code (+...) and WhatsApp, if you have them."
             },
             "name": "directories.master_nap_sheet.primary_phone_in_international_format",
             "aliases": []
@@ -11341,8 +11693,8 @@
           {
             "id": "website-email-hours",
             "label": {
-              "es": "Sitio web, correo, horario.",
-              "en": "Website, email, hours."
+              "es": "Sitio web, correo y, si aplica, horario.",
+              "en": "Website, email and, if it applies, hours."
             },
             "name": "directories.master_nap_sheet.website_email_hours",
             "aliases": []
@@ -11390,16 +11742,16 @@
         },
         "stepDetails": {
           "es": [
-            "Reúne el nombre comercial exacto (sin eslóganes ni palabras clave), la dirección completa y el teléfono principal. Decide detalles que generan inconsistencias: abreviaturas, mayúsculas, uso de tildes, si el teléfono lleva código de país. Pide confirmación por escrito. Si el nombre legal difiere del comercial, anota ambos y aclara cuál se usa en perfiles.",
-            "Escribe la dirección siguiendo el formato postal habitual en el país del negocio, en un solo orden fijo: edificio, piso y local, calle, barrio, ciudad, región y código postal si existe. Si en la zona no hay números de calle, usa referencias estables. Esta será la única forma permitida; cualquier variante en un perfil se considera error.",
-            "Agrega latitud y longitud de la entrada (puedes obtenerlas en un mapa con clic derecho sobre el punto), horario normal, sitio web con https, correo del dominio, número de WhatsApp, categoría principal y secundarias, y dos descripciones: una corta para campos limitados y una larga. Verifica que coincidan con el sitio web.",
+            "Reúne el nombre comercial exacto (sin eslóganes ni palabras clave), el correo y el sitio web y, si aplican, la dirección completa y el teléfono principal. Decide detalles que generan inconsistencias: abreviaturas, mayúsculas, uso de tildes, si el teléfono lleva código de país. Pide confirmación por escrito. Si el nombre legal difiere del comercial, anota ambos y aclara cuál se usa en perfiles.",
+            "Si el negocio no tiene local, omite este paso. Escribe la dirección siguiendo el formato postal habitual en el país del negocio, en un solo orden fijo: edificio, piso y local, calle, barrio, ciudad, región y código postal si existe. Si en la zona no hay números de calle, usa referencias estables. Esta será la única forma permitida; cualquier variante en un perfil se considera error.",
+            "Si hay local, agrega latitud y longitud de la entrada (puedes obtenerlas en un mapa con clic derecho sobre el punto). Agrega también el horario normal, si aplica, sitio web con https, correo del dominio, número de WhatsApp (si lo usas), categoría principal y secundarias, y dos descripciones: una corta para campos limitados y una larga. Verifica que coincidan con el sitio web.",
             "Guarda la hoja en tu portal como fuente única, con la fecha de la última revisión y quién la aprobó. Evita copias sueltas en correos o carpetas personales. Si se cambia un dato, actualiza la hoja primero y luego los perfiles, nunca al revés.",
             "Cada vez que crees o corrijas un perfil (Google, Bing, Apple, redes, directorios), copia los datos directamente desde la hoja en vez de escribirlos de memoria. Esto evita pequeñas diferencias que confunden a los buscadores. Registra en la hoja dónde se usó, para facilitar la auditoría NAP."
           ],
           "en": [
-            "Gather the exact trade name (no slogans or keywords), the full address and the main phone. Settle details that cause inconsistencies: abbreviations, capitalization, accents, whether the phone includes the country code. Get written confirmation. If the legal name differs from the trade name, record both and state which one profiles use.",
-            "Write the address following the usual postal format in the business's country, in one fixed order: building, floor and unit, street, neighbourhood, city, region and postal code if there is one. If the area has no street numbers, use stable landmarks. This is the only allowed form; any variant in a profile counts as an error.",
-            "Add latitude and longitude of the entrance (you can get them on a map by right-clicking the spot), regular hours, website with https, domain email, WhatsApp number, primary and secondary categories, and two descriptions: a short one for limited fields and a long one. Check they match the website.",
+            "Gather the exact trade name (no slogans or keywords), the email and website and, if they apply, the full address and the main phone. Settle details that cause inconsistencies: abbreviations, capitalization, accents, whether the phone includes the country code. Get written confirmation. If the legal name differs from the trade name, record both and state which one profiles use.",
+            "If the business has no premises, skip this step. Write the address following the usual postal format in the business's country, in one fixed order: building, floor and unit, street, neighbourhood, city, region and postal code if there is one. If the area has no street numbers, use stable landmarks. This is the only allowed form; any variant in a profile counts as an error.",
+            "If there is a shop or office, add latitude and longitude of the entrance (you can get them on a map by right-clicking the spot). Also add regular hours, if they apply, website with https, domain email, WhatsApp number (if you use it), primary and secondary categories, and two descriptions: a short one for limited fields and a long one. Check they match the website.",
             "Store the sheet in your portal as the single source, with the date of the last review and who approved it. Avoid loose copies in emails or personal folders. When a detail changes, update the sheet first and then the profiles, never the other way round.",
             "Whenever you create or fix a profile (Google, Bing, Apple, social, directories), copy the data straight from the sheet instead of typing from memory. This avoids small differences that confuse search engines. Note in the sheet where it was used, to make the NAP audit easier."
           ]
@@ -16071,8 +16423,8 @@
           "en": "Reserve the same handle on the chosen networks and the main ones"
         },
         "why": {
-          "es": "Evita que un tercero ocupe el nombre de la marca y facilita que la encuentren. Reservar no obliga a publicar.",
-          "en": "It stops a third party taking the brand name and makes the brand easy to find. Reserving does not mean having to post."
+          "es": "Evita que un tercero ocupe el nombre de la marca y facilita que la encuentren. Reservar no obliga a publicar. Las tareas de las redes que no elegiste aparecen ocultas, pero reservar el usuario aplica igual a todas las redes principales.",
+          "en": "It stops a third party taking the brand name and makes the brand easy to find. Reserving does not mean having to post. The tasks of networks you did not choose appear hidden, but reserving the handle applies to all the main networks anyway."
         },
         "steps": {
           "es": [
@@ -16147,7 +16499,8 @@
           "access-inventory",
           "linkedin-page",
           "meta-facebook-page",
-          "meta-instagram-profile"
+          "meta-instagram-profile",
+          "choose-name"
         ],
         "name": "other_networks.other_reserve_handle",
         "aliases": []
@@ -16159,8 +16512,8 @@
           "en": "Company YouTube channel"
         },
         "why": {
-          "es": "YouTube es el segundo buscador más usado y sus videos aparecen en Google. Aunque no se publique seguido, reservar el identificador y dejar el canal completo protege la marca y da un lugar para los videos del Perfil de Empresa y del sitio.",
-          "en": "YouTube is a major search engine and its videos show in Google. Even without frequent uploads, reserving the handle and completing the channel protects the brand and gives a home for Business Profile and website videos."
+          "es": "YouTube es el segundo buscador más usado y sus videos aparecen en Google. Aunque no se publique seguido, reservar el identificador y dejar el canal completo protege la marca y da un lugar para los videos del Perfil de Empresa y del sitio. Aunque no uses esta red, reserva el usuario igual (ver \"Reservar el mismo usuario...\").",
+          "en": "YouTube is a major search engine and its videos show in Google. Even without frequent uploads, reserving the handle and completing the channel protects the brand and gives a home for Business Profile and website videos. Even if you do not use this network, reserve the handle anyway (see \"Reserve the same handle...\")."
         },
         "steps": {
           "es": [
@@ -16326,8 +16679,8 @@
           "en": "Threads"
         },
         "why": {
-          "es": "Threads se crea a partir de Instagram, hereda el usuario y cuesta poco mantenerlo con textos cortos. Conviene al menos reservarlo; activarlo si la marca tiene voz para conversar.",
-          "en": "Threads is created from Instagram, inherits the handle and is cheap to keep with short text posts. Reserve it at least; activate it if the brand has a voice for conversation."
+          "es": "Threads se crea a partir de Instagram, hereda el usuario y cuesta poco mantenerlo con textos cortos. Conviene al menos reservarlo; activarlo si la marca tiene voz para conversar. Aunque no uses esta red, reserva el usuario igual (ver \"Reservar el mismo usuario...\").",
+          "en": "Threads is created from Instagram, inherits the handle and is cheap to keep with short text posts. Reserve it at least; activate it if the brand has a voice for conversation. Even if you do not use this network, reserve the handle anyway (see \"Reserve the same handle...\")."
         },
         "steps": {
           "es": [
@@ -16552,8 +16905,8 @@
           "en": "Pinterest business (only for visual products)"
         },
         "why": {
-          "es": "Pinterest funciona como buscador visual y trae tráfico al sitio durante meses. Solo tiene sentido para productos o servicios muy visuales (decoración, moda, eventos, gastronomía, diseño); para servicios B2B normalmente no.",
-          "en": "Pinterest works as a visual search engine and drives site traffic for months. It only makes sense for very visual products or services (decor, fashion, events, food, design); for B2B services usually not."
+          "es": "Pinterest funciona como buscador visual y trae tráfico al sitio durante meses. Solo tiene sentido para productos o servicios muy visuales (decoración, moda, eventos, gastronomía, diseño); para servicios B2B normalmente no. Aunque no uses esta red, reserva el usuario igual (ver \"Reservar el mismo usuario...\").",
+          "en": "Pinterest works as a visual search engine and drives site traffic for months. It only makes sense for very visual products or services (decor, fashion, events, food, design); for B2B services usually not. Even if you do not use this network, reserve the handle anyway (see \"Reserve the same handle...\")."
         },
         "steps": {
           "es": [

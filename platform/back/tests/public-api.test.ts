@@ -127,6 +127,7 @@ describe("GET /api/v1", () => {
     expect(res.json()).toEqual({ today: 5, month: 5, dailyLimit: 100 });
     const doc = await app.inject({ method: "GET", url: "/api/v1/openapi.json" });
     expect(Object.keys(doc.json().paths)).toContain("/api/v1/companies");
+    expect(doc.json().info.title).toBe("Iapuru API");
     expect(Object.keys(doc.json().paths).some((p) => p.includes("/api/mcp") || p.includes("/auth"))).toBe(false);
   });
 
@@ -162,7 +163,8 @@ describe("discovery: /v1/catalogue", () => {
     expect(groups.map((g: { id: string }) => g.id)).toEqual(["base", "web", "local", "social", "growth", "automation"]);
     const business = groups[0].sections[0];
     expect(business).toMatchObject({ id: "business", name: "business" });
-    expect(business.tasks[0]).toEqual({ id: "legal-identity", name: "business.legal_identity", title: "Legal business details", priority: "essential" });
+    expect(business.tasks[0]).toMatchObject({ id: "choose-name", name: "business.choose_name", priority: "essential" });
+    expect(business.tasks[1]).toEqual({ id: "legal-identity", name: "business.legal_identity", title: "Legal business details", priority: "essential" });
   });
 
   test("a section has its tasks with fields, in English or Spanish, by id or name", async () => {
