@@ -1,0 +1,2 @@
+ALTER TABLE "dsm_tenants" ADD COLUMN "public_id" text DEFAULT substr(replace(gen_random_uuid()::text, '-', ''), 1, 16) NOT NULL;--> statement-breakpoint
+ALTER TABLE "dsm_tenants" ADD CONSTRAINT "dsm_tenants_public_id_unique" UNIQUE("public_id");

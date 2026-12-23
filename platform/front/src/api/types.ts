@@ -486,7 +486,8 @@ export type ChecklistProgress = {
 }
 /** chars: characters of text the API read from a document (null: not read; 0: no text, e.g. a scanned PDF). */
 export type ChecklistFile = { id: Id; itemId: string; fieldId: string; name: string; mime: string; size: number; createdAt: string; chars?: number | null }
-export type ChecklistResponse = { context: string; progress: ChecklistProgress[]; files: ChecklistFile[] }
+/** publicBase: origin + /f/<company>; with /<task>/<field>/<name> it is the public link of a file in a public target. */
+export type ChecklistResponse = { context: string; progress: ChecklistProgress[]; files: ChecklistFile[]; publicBase?: string }
 export type SetChecklistBody = { tenantId: Id; status?: ChecklistStatus; note?: string | null; values?: Record<string, string>; ai?: boolean }
 
 /** POST /checklist/scan: what a quick look at the website says about some tasks. */

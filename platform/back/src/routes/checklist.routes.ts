@@ -74,12 +74,13 @@ export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
 
   app.get("/checklist", { schema: { querystring: tenantQuery } }, async (req) => {
     assertTenant(req.auth, req.query.tenantId);
-    const [t] = await getDb().select({ settings: tenants.settings }).from(tenants).where(eq(tenants.id, req.query.tenantId));
+    const [t] = await getDb().select({ settings: tenants.settings, publicId: tenants.publicId }).from(tenants).where(eq(tenants.id, req.query.tenantId));
     if (!t) throw notFound("Cliente");
     const context = t.settings[CONTEXT_KEY];
     const progress = await select().where(eq(checklistProgress.tenantId, req.query.tenantId));
     const files = await getDb().select(fileColumns).from(checklistFiles).where(and(eq(checklistFiles.tenantId, req.query.tenantId), isNull(checklistFiles.deletedAt))).orderBy(asc(checklistFiles.createdAt));
-    return { context: typeof context === "string" ? context : "", progress, files };
+    // publicBase + /<item>/<field>/<name> (or /<item>/<field>/<fileId>/<name>) is the public link of a file in a public target.
+    return { context: typeof context === "string" ? context : "", progress, files, publicBase: `${(config.PUBLIC_URL ?? "").replace(/\/+$/, "")}/f/${t.publicId}` };
   });
 
   app.put(

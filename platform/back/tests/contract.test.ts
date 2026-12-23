@@ -201,7 +201,7 @@ const at = new Date("2026-12-06T15:00:00Z");
 const U = "00000000-0000-4000-8000-000000000001";
 const JOB = "00000000-0000-4000-8000-000000000101";
 type Row<T extends { $inferSelect: unknown }> = T["$inferSelect"];
-const tenantRow: Row<typeof schema.tenants> = { id: TENANT_A, slug: "data-shuffle", name: "Data-Shuffle", settings: { whatsapp: "+507 6000-0000" }, monthlyLimitUsd: null, paused: false, createdAt: at };
+const tenantRow: Row<typeof schema.tenants> = { id: TENANT_A, slug: "data-shuffle", publicId: "abcdef0123456789", name: "Data-Shuffle", settings: { whatsapp: "+507 6000-0000" }, monthlyLimitUsd: null, paused: false, createdAt: at };
 const userRow = async (): Promise<Row<typeof schema.users>> => ({ id: U, tenantId: TENANT_A, email: "jose@example.com", passwordHash: await hashPassword("una-clave-larga"), role: "tenant_admin", createdAt: at });
 const connRow = { tenantId: TENANT_A, provider: "metricool", scope: "read", expiresAt: null };
 const jobRow: Row<typeof schema.jobs> = {

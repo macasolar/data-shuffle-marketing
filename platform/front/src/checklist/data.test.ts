@@ -69,6 +69,7 @@ describe('checklist content', () => {
       for (const f of i.fields) {
         expect(f.id, i.id).toMatch(/^[a-z0-9-]{1,60}$/)
         expect([undefined, 'text', 'file'], `${i.id}.${f.id}`).toContain(f.type)
+        if (f.public) expect(isFile(f) && f.accept?.startsWith('image/'), `${i.id}.${f.id} public must be an image file field`).toBe(true)
         if (isFile(f)) expect(f.accept, `${i.id}.${f.id}`).toBeTruthy()
         expect(f.label.es && f.label.en, `${i.id}.${f.id}`).toBeTruthy()
         if (f.hint) expect(f.hint.es && f.hint.en, `${i.id}.${f.id}`).toBeTruthy()

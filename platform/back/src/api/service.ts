@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Entitlements } from "../billing/plans.js";
 import { loadCatalogue, type RawTask, resolve, text } from "./catalogue.js";
 import { getDb } from "../db/client.js";
+import { withUrls } from "../media/public-files.js";
 import { apiUsage, checklistFiles, checklistProgress, jobs, jobSteps, tenants, memberships } from "../db/schema.js";
 import { notFound } from "../errors.js";
 import { whyNot } from "./profile-rules.js";
@@ -26,7 +27,7 @@ const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string(
 /** A task's progress: values keyed by the field id inside the task, `fields` with the global id and name of each. */
 export const TaskState = z.object({ id: z.string(), name: z.string(), status: Status, ...Fit, note: z.string().nullable(), values: z.record(z.string(), z.string()), fields: z.array(FieldValue) });
 export const SectionState = z.object({ id: z.string(), name: z.string(), tasks: z.array(TaskState) });
-export const FileView = z.object({ id: z.uuid(), field: z.string(), name: z.string(), mime: z.string(), size: z.number(), createdAt: z.date() });
+export const FileView = z.object({ id: z.uuid(), field: z.string(), name: z.string(), mime: z.string(), size: z.number(), createdAt: z.date(), publicUrl: z.string().nullable().describe("Versioned public link (never changes) when the target is a public image, else null"), latestUrl: z.string().nullable().describe("Stable link that always serves the newest file of a single-file public target, else null") });
 export const TaskDetail = TaskSummary.extend({
   files: z.array(FileView),
   description: z.string(),
@@ -85,7 +86,7 @@ export async function filesOf(tenantId: string, itemId: string) {
     .from(checklistFiles)
     .where(and(eq(checklistFiles.tenantId, tenantId), eq(checklistFiles.itemId, itemId), isNull(checklistFiles.deletedAt)))
     .orderBy(asc(checklistFiles.createdAt));
-  return rows.map(({ fieldId, ...f }) => ({ ...f, field: `${itemId}/${fieldId}` }));
+  return (await withUrls(tenantId, rows.map((f) => ({ ...f, itemId })))).map(({ id, fieldId, name, mime, size, createdAt, publicUrl, latestUrl }) => ({ id, name, mime, size, createdAt, field: `${itemId}/${fieldId}`, publicUrl, latestUrl }));
 }
 
 export async function getProfile(k: KeyCtx, id: string) {

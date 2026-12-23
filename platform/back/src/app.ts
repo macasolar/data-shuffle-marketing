@@ -17,6 +17,7 @@ import { billingRoutes } from "./routes/billing.routes.js";
 import { companyRoutes } from "./routes/companies.routes.js";
 import { companyApiRoutes } from "./routes/company-api.routes.js";
 import { leadRoutes } from "./routes/leads.routes.js";
+import { publicFileRoutes } from "./routes/public-files.routes.js";
 import { oauthRoutes, wellKnownRoutes } from "./routes/oauth.routes.js";
 import { publicApiRoutes } from "./routes/public-api.routes.js";
 import { opsRoutes } from "./routes/ops.routes.js";
@@ -81,6 +82,7 @@ export async function buildApp(opts: AppOptions) {
   );
   // nginx forwards /.well-known/oauth-* here too; clients look for the discovery documents at the origin root.
   await app.register(wellKnownRoutes);
+  await app.register(publicFileRoutes);
   return app;
 }
 

@@ -11,6 +11,7 @@ import { actorOf, announce, assertWrite, fail, fieldsOf, findField, globalId, ty
 import { getDb } from "../db/client.js";
 import { changes, checklistFiles, checklistProgress, tenants } from "../db/schema.js";
 import { allowedMime, assertContent, matchesAccept, MAX_FILE_BYTES, removeChecklistFile, saveChecklistFile } from "../media/checklist-files.js";
+import { withUrls } from "../media/public-files.js";
 import { CONTEXT_KEY, MAX_CONTEXT } from "../routes/checklist.routes.js";
 import { createCompany } from "../routes/companies.routes.js";
 
@@ -62,7 +63,8 @@ async function putFile(k: KeyCtx, companyId: string, at: Place, up: Upload) {
   if (have && !at.multiple) throw fail("file_exists", `${at.global} holds one file and already has it. Delete it first.`, 409);
   const row = await saveChecklistFile({ tenantId: companyId, itemId: at.itemId, fieldId: at.fieldId, name, mime, body: up.body, userId: k.userId });
   await announce(companyId, at.task, "api", await logFile(k, companyId, at.itemId, at.global, null, name));
-  return { id: row.id, field: at.global, name: row.name, mime: row.mime, size: row.size, createdAt: row.createdAt };
+  const [urls] = await withUrls(companyId, [{ id: row.id, name: row.name, itemId: at.itemId, fieldId: at.fieldId }]);
+  return { id: row.id, field: at.global, name: row.name, mime: row.mime, size: row.size, createdAt: row.createdAt, publicUrl: urls!.publicUrl, latestUrl: urls!.latestUrl };
 }
 
 /** Adds a file to a file field of a task. */
@@ -91,7 +93,7 @@ export async function uploadTo(k: KeyCtx, companyId: string, target: string, up:
   assertWrite(k);
   const at = await placeOf(k, companyId, target);
   const out = await putFile(k, companyId, at, up);
-  return { id: out.id, target: targetOf(at.itemId, at.fieldId), name: out.name, mime: out.mime, size: out.size, createdAt: out.createdAt };
+  return { id: out.id, target: targetOf(at.itemId, at.fieldId), name: out.name, mime: out.mime, size: out.size, createdAt: out.createdAt, publicUrl: out.publicUrl, latestUrl: out.latestUrl };
 }
 
 /** The company's files, newest last, of one target or all of them. */
@@ -103,7 +105,7 @@ export async function listFiles(k: KeyCtx, companyId: string, target?: string) {
     .from(checklistFiles)
     .where(and(eq(checklistFiles.tenantId, companyId), isNull(checklistFiles.deletedAt), ...(at ? [eq(checklistFiles.itemId, at.itemId), eq(checklistFiles.fieldId, at.fieldId)] : [])))
     .orderBy(asc(checklistFiles.createdAt));
-  return rows.map(({ itemId, fieldId, ...f }) => ({ ...f, target: targetOf(itemId, fieldId) }));
+  return (await withUrls(companyId, rows)).map(({ itemId, fieldId, ...f }) => ({ ...f, target: targetOf(itemId, fieldId) }));
 }
 
 /** Soft delete (history, webhook). `where` limits the row to a task field or the kit; without it any file of the company. */

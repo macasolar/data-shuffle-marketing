@@ -6,7 +6,7 @@ import { KIT_SLOTS } from "../src/api/kit-slots.js";
 describe("kit slots", () => {
   test("same ids, kinds, multiple and accept as the front kit", async () => {
     const frontFile = fileURLToPath(new URL("../../front/src/checklist/kit.ts", import.meta.url));
-    const { KIT_SECTIONS } = (await import(/* @vite-ignore */ frontFile)) as { KIT_SECTIONS: { slots: { id: string; kind: string; multiple?: boolean; accept?: string; label: { es: string } }[] }[] };
+    const { KIT_SECTIONS } = (await import(/* @vite-ignore */ frontFile)) as { KIT_SECTIONS: { slots: { id: string; kind: string; multiple?: boolean; accept?: string; public?: boolean; label: { es: string } }[] }[] };
     const front = KIT_SECTIONS.flatMap((s) => s.slots);
     expect(Object.keys(KIT_SLOTS).sort()).toEqual(front.map((s) => s.id).sort());
     for (const s of front) {
@@ -16,6 +16,7 @@ describe("kit slots", () => {
       if (s.kind === "file") {
         expect(b.accept, s.id).toBe(s.accept);
         expect(Boolean(b.multiple), s.id).toBe(Boolean(s.multiple));
+        expect(Boolean(b.public), s.id).toBe(Boolean(s.public));
       }
     }
   });

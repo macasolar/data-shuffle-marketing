@@ -10,7 +10,7 @@ import { Button, Card, ErrorText, Loading, Page, Status, Table } from '../ui.tsx
 
 const usePlan = () => useQuery({ queryKey: ['my-plan'], queryFn: api.myPlan })
 
-export function Copy({ text }: { text: string }) {
+export function Copy({ text, label, onCopy }: { text: string; label?: string; onCopy?: () => void }) {
   const { t } = useT()
   const [done, setDone] = useState(false)
   return (
@@ -19,9 +19,10 @@ export function Copy({ text }: { text: string }) {
       onClick={() => {
         void navigator.clipboard?.writeText(text)
         setDone(true)
+        onCopy?.()
       }}
     >
-      {done ? t.keys.copied : t.keys.copy}
+      {done ? t.keys.copied : (label ?? t.keys.copy)}
     </Button>
   )
 }

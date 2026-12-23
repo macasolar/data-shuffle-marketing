@@ -24,6 +24,8 @@ export type Field = {
   /** The file input's accept list, e.g. "image/*". */
   accept?: string
   multiple?: boolean
+  /** A public image: its files can be shared as a login-free link. Never for documents. */
+  public?: boolean
   /** Brand kit slots this field lives in: shown and edited there, so it is stored once. */
   kit?: string[]
 }

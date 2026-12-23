@@ -13,7 +13,7 @@ export default defineConfig({
   server: {
     port: 5173,
     // The app calls /api/*; in dev it goes to the backend on :3001 with the prefix kept (the API serves under /api).
-    proxy: { '/api': 'http://localhost:3001' },
+    proxy: { '/api': 'http://localhost:3001', '/f': 'http://localhost:3001' },
   },
   test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'] },
 })

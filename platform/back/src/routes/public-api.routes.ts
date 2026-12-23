@@ -424,7 +424,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       );
       registerTool(
         "list_files",
-        { description: "Files the company uploaded: id, target (\"kit:<slot>\" or \"task/field\"), name, mime, size, createdAt. Optionally only one target.", inputSchema: { ...company, target: z.string().max(200).optional().describe('"kit:<slot>" or "task/field"') } },
+        { description: "Files the company uploaded: id, target (\"kit:<slot>\" or \"task/field\"), name, mime, size, createdAt, publicUrl (versioned, permanent) and latestUrl (always the newest file; single-file targets only), both null unless the target is a public image (logos, covers, photos...; anyone with the link can see it). Optionally only one target.", inputSchema: { ...company, target: z.string().max(200).optional().describe('"kit:<slot>" or "task/field"') } },
         ({ company_id, target }) => tool(() => content.listFiles(k, company_id, target)),
       );
       registerTool(

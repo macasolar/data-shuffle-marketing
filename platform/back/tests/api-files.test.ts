@@ -101,13 +101,13 @@ const out = (res: { json(): { result?: { isError?: boolean; content: { text: str
 
 describe("brand kit files over REST", () => {
   test("png and a safe svg go into a slot: 201, stored under media-kit, history and webhook", async () => {
-    const png = await kitUpload("logo-primary", [...authed(), [company()], [], []]);
+    const png = await kitUpload("logo-primary", [...authed(), [company()], [], [], [{ publicId: "abcdef0123456789" }]]);
     expect(png.statusCode, png.body).toBe(201);
     expect(png.json()).toMatchObject({ id: FILE_ID, field: "media-kit/logo-primary", name: "logo.png", mime: "image/png", size: 12 });
     expect(saveChecklistFile).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT_A, itemId: "media-kit", fieldId: "logo-primary" }));
     expect(changeRows()).toEqual([expect.objectContaining({ kind: "file", taskId: "media-kit", fieldId: "media-kit/logo-primary", newValue: "logo.png" })]);
     expect(emit).toHaveBeenCalledWith(TENANT_A, "task.updated", expect.objectContaining({ source: "api" }));
-    const svg = await kitUpload("logo-dark", [...authed(), [company()], [], []], "dark.svg", "image/svg+xml", SVG_OK);
+    const svg = await kitUpload("logo-dark", [...authed(), [company()], [], [], [{ publicId: "abcdef0123456789" }]], "dark.svg", "image/svg+xml", SVG_OK);
     expect(svg.statusCode, svg.body).toBe(201);
   });
 
@@ -178,7 +178,7 @@ describe("brand kit files over REST", () => {
 
   test("GET brand-kit lists the files per file slot with the accepted types", async () => {
     const file = { id: FILE_ID, fieldId: "logo-primary", name: "logo.png", mime: "image/png", size: 12, createdAt: new Date("2026-12-12T10:00:00Z") };
-    const res = await api("GET", `/companies/${TENANT_A}/brand-kit`, [...authed(), [company()], [{ values: {} }], [file]]);
+    const res = await api("GET", `/companies/${TENANT_A}/brand-kit`, [...authed(), [company()], [{ values: {} }], [file], [{ publicId: "abcdef0123456789" }]]);
     const slots = res.json().slots as { id: string; accept?: string; files?: { id: string }[] }[];
     expect(slots.find((s) => s.id === "logo-primary")).toMatchObject({ accept: expect.stringContaining("image/svg+xml"), files: [{ id: FILE_ID }] });
     expect(slots.find((s) => s.id === "logo-dark")?.files).toEqual([]);
@@ -198,7 +198,7 @@ describe("MCP files", () => {
   });
 
   test("upload_file into a kit slot; a declared type that the bytes contradict is refused", async () => {
-    const ok = await rpc([...authed(), [company()], [], []], "upload_file", { company_id: TENANT_A, target: "kit:logo-primary", filename: "logo.png", content_base64: b64(PNG), mime: "image/png" });
+    const ok = await rpc([...authed(), [company()], [], [], [{ publicId: "abcdef0123456789" }]], "upload_file", { company_id: TENANT_A, target: "kit:logo-primary", filename: "logo.png", content_base64: b64(PNG), mime: "image/png" });
     expect(JSON.parse(out(ok))).toMatchObject({ id: FILE_ID, target: "kit:logo-primary", name: "logo.png", mime: "image/png", size: 12 });
     const bad = await rpc([...authed(), [company()]], "upload_file", { company_id: TENANT_A, target: "kit:logo-primary", filename: "logo.png", content_base64: b64(PNG), mime: "image/jpeg" });
     expect(bad.json().result.isError).toBe(true);
@@ -228,9 +228,9 @@ describe("MCP files", () => {
       { id: FILE_ID, itemId: "media-kit", fieldId: "logo-primary", name: "logo.png", mime: "image/png", size: 12, createdAt: at },
       { id: "00000000-0000-4000-8000-0000000000f2", itemId: "legal-identity", fieldId: "registration-documents", name: "acta.pdf", mime: "application/pdf", size: 8, createdAt: at },
     ];
-    const all = await rpc([...authed(), [company()], rows], "list_files", { company_id: TENANT_A });
+    const all = await rpc([...authed(), [company()], rows, [{ publicId: "abcdef0123456789" }]], "list_files", { company_id: TENANT_A });
     expect(JSON.parse(out(all)).map((f: { target: string }) => f.target)).toEqual(["kit:logo-primary", REGISTRATION]);
-    const one = await rpc([...authed(), [company()], [company()], [rows[0]]], "list_files", { company_id: TENANT_A, target: "kit:logo-primary" });
+    const one = await rpc([...authed(), [company()], [company()], [rows[0]], [{ publicId: "abcdef0123456789" }]], "list_files", { company_id: TENANT_A, target: "kit:logo-primary" });
     expect(JSON.parse(out(one))).toEqual([expect.objectContaining({ id: FILE_ID, target: "kit:logo-primary" })]);
     const del = await rpc([...authed(), [company()], [{ ...rows[1], tenantId: TENANT_A, path: "x" }], []], "delete_file", { company_id: TENANT_A, file_id: "00000000-0000-4000-8000-0000000000f2" });
     expect(JSON.parse(out(del))).toEqual({ deleted: "00000000-0000-4000-8000-0000000000f2" });

@@ -89,6 +89,8 @@ export type TenantSettings = {
 export const tenants = pgTable("dsm_tenants", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
+  // Unguessable, stable path segment of the public file links (/f/<publicId>/...), so they never show the internal id.
+  publicId: text("public_id").notNull().unique().default(sql`substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)`),
   name: text("name").notNull(),
   settings: jsonb("settings").$type<TenantSettings>().notNull().default({}),
   // null = no limit. POST /tenants requires a value, so only a deliberate edit makes it unlimited.

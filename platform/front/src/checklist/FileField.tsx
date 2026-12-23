@@ -1,14 +1,16 @@
 // A checklist field that holds files: drop or pick to upload at once, see thumbnails, download or delete.
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client.ts'
-import type { ChecklistFile } from '../api/types.ts'
+import type { ChecklistFile, ChecklistResponse } from '../api/types.ts'
 import { useAction } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
+import { Copy } from '../pages/AccountPlan.tsx'
 import { ErrorText } from '../ui.tsx'
 import type { Field } from './data.ts'
 import { Glyph } from './icons.tsx'
 
+const HINT_KEY = 'iapuru-link-hint'
 const MAX_BYTES = 25 * 1024 * 1024 // same limit as the API
 
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
@@ -31,7 +33,7 @@ export function FileThumb({ file, className = 'h-16 w-16' }: { file: ChecklistFi
   )
 }
 
-function FileCard({ file }: { file: ChecklistFile }) {
+function FileCard({ file, link, onCopy }: { file: ChecklistFile; link?: string; onCopy: () => void }) {
   const { t } = useT()
   const image = file.mime.startsWith('image/')
   const url = useFileUrl(file, image)
@@ -71,6 +73,11 @@ function FileCard({ file }: { file: ChecklistFile }) {
           ×
         </button>
       </div>
+      {link && (
+        <div className="px-2 pb-1.5 text-xs">
+          <Copy text={link} label={t.presence.copyLink} onCopy={onCopy} />
+        </div>
+      )}
       <ErrorText error={remove.error} />
     </li>
   )
@@ -91,9 +98,18 @@ export function FileField({ field, files, tenantId, itemId, label }: { field: Fi
     upload.mutate(picked.filter((f) => f.size <= MAX_BYTES))
   }
   const full = !field.multiple && files.length > 0
+  // A public image can be shared as a login-free link: the newest-file link for a single file, the permanent one per file otherwise.
+  const publicBase = useQueryClient().getQueryData<ChecklistResponse>(['checklist', tenantId])?.publicBase
+  const linkOf = (f: ChecklistFile) => (field.public && publicBase && f.mime.startsWith('image/') ? `${publicBase}/${itemId}/${field.id}/${field.multiple ? `${f.id}/` : ''}${encodeURIComponent(f.name)}` : undefined)
+  const [hinted, setHinted] = useState(() => localStorage.getItem(HINT_KEY) === '1')
+  const copied = () => {
+    localStorage.setItem(HINT_KEY, '1')
+    setHinted(true)
+  }
   return (
     <div className="space-y-2">
-      {files.length > 0 && <ul className="flex flex-wrap gap-2">{files.map((f) => <FileCard key={f.id} file={f} />)}</ul>}
+      {files.length > 0 && <ul className="flex flex-wrap gap-2">{files.map((f) => <FileCard key={f.id} file={f} link={linkOf(f)} onCopy={copied} />)}</ul>}
+      {!hinted && files.some(linkOf) && <p className="text-xs text-muted">{t.presence.linkHint}</p>}
       {!full && (
         <label
           onDragOver={(e) => {

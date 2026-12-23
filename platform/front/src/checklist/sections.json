@@ -11370,6 +11370,7 @@
             },
             "type": "file",
             "accept": "image/*",
+            "public": true,
             "name": "apple_maps.apple_images.cover_photo",
             "aliases": []
           },

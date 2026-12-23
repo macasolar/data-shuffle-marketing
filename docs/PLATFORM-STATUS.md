@@ -92,6 +92,14 @@ Every change is recorded (portal saves, context, files, restore as actor `user`)
 Verified on the dev database with an in-process smoke; the worker's two pg-boss jobs (purge 03:30, monthly
 04:00 on the 1st) are written and typed but have not run in a real worker yet. The portal screens are pending.
 
+## Public image links (2026-12-22, migration 0017)
+
+- Images marked `public: true` (brand kit slots in `front/src/checklist/kit.ts` and `back/src/api/kit-slots.ts`, parity tested; catalogue file fields in `sections.json`) get login-free links, served by `back/src/routes/public-files.routes.ts` at the origin root (`/f/`, proxied by `front/nginx.conf` and the Vite dev proxy).
+- Latest (newest file, single-file targets only, cache 5 min): `/f/<publicId>/<task>/<field>/<name>`; versioned (immutable): `/f/<publicId>/<task>/<field>/<fileId>/<name>`. Kit slots use task `media-kit`. `publicId` is `dsm_tenants.public_id` (random, not the internal id). The file name is not matched.
+- 404 for private targets, deleted files and paused companies. SVG gets the sandbox CSP; CORS `*`; nosniff.
+- REST and MCP return `publicUrl` and `latestUrl` (null when private); absolute when `PUBLIC_URL` is set, otherwise relative. The portal shows "Copy link" on public images.
+- Public today: logos (primary, dark, symbol), favicon, app icon, profile picture, social image, all covers, highlight covers, photos (business, storefront, team), QR images, and the Apple Maps `cover-photo` field. Never: vector originals, videos, any document field.
+
 ## Built
 
 | Area | Where | State |
