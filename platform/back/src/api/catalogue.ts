@@ -8,7 +8,7 @@ import { notFound } from "../errors.js";
 type T<V = string> = { es?: V; en?: V };
 export type Lang = "en" | "es";
 export type RawField = { id: string; name: string; aliases?: string[]; retired?: boolean; label: T; hint?: T; type?: "text" | "file"; accept?: string; multiple?: boolean; kit?: string[]; maxLength?: number };
-export type RawTask = { id: string; name: string; aliases?: string[]; retired?: boolean; title: T; why?: T; description?: T; steps?: T<string[]>; priority: string; fields?: RawField[] };
+export type RawTask = { id: string; name: string; aliases?: string[]; retired?: boolean; title: T; why?: T; description?: T; steps?: T<string[]>; stepDetails?: T<string[]>; priority: string; fields?: RawField[] };
 export type RawSection = { id: string; name: string; aliases?: string[]; retired?: boolean; group: string; title: T; summary?: T; items: RawTask[] };
 
 /** The groups of the guide, in order; the catalogue tags each section with one id. */

@@ -1,8 +1,8 @@
 // More writes of the public API: files of a field, the brand kit, the business profile and the business context.
 // Each change is a dsm_changes row (the portal lists it; undo works for values, not for files or the context).
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { DEFAULT_MAX_LENGTH, resolve } from "./catalogue.js";
+import { DEFAULT_MAX_LENGTH, loadCatalogue, resolve } from "./catalogue.js";
 import { KIT_ITEM, KIT_SLOTS } from "./kit-slots.js";
 import { companyOfKey, filesOf, getProfile, type KeyCtx } from "./service.js";
 import { writeContext } from "./history.js";
@@ -10,7 +10,7 @@ import { PROFILE_KEYS } from "./profile-rules.js";
 import { actorOf, announce, assertWrite, fail, fieldsOf, findField, globalId, type Log } from "./write.js";
 import { getDb } from "../db/client.js";
 import { changes, checklistFiles, checklistProgress, tenants } from "../db/schema.js";
-import { allowedMime, MAX_FILE_BYTES, removeChecklistFile, saveChecklistFile } from "../media/checklist-files.js";
+import { allowedMime, assertContent, matchesAccept, MAX_FILE_BYTES, removeChecklistFile, saveChecklistFile } from "../media/checklist-files.js";
 import { CONTEXT_KEY, MAX_CONTEXT } from "../routes/checklist.routes.js";
 import { createCompany } from "../routes/companies.routes.js";
 
@@ -20,16 +20,26 @@ const SHORT = 500;
 
 // ---------- files ----------
 export type Upload = { name: string; mime: string; body: Buffer };
+type Place = { itemId: string; fieldId: string; global: string; multiple: boolean; accept?: string; task: { id: string; name: string } };
 
-async function fileField(k: KeyCtx, companyId: string, taskRef: string, fieldRef: string) {
-  assertWrite(k);
+async function fileField(k: KeyCtx, companyId: string, taskRef: string, fieldRef: string): Promise<Place> {
   await companyOfKey(k, companyId);
   const task = resolve("task", taskRef).node;
   const hit = findField(task, fieldRef);
   if (!hit) throw fail("unknown_field", `Unknown field "${fieldRef}" in task ${task.id}. Valid fields: ${fieldsOf(task).map((f) => `${globalId(task, f)} (${f.name})`).join(", ") || "none"}.`);
+  if (hit.node.kit?.length) throw fail("kit_field", `Field ${globalId(task, hit.node)} is part of the brand kit. Upload to one of its kit slots (${hit.node.kit.join(", ")}): POST /v1/companies/{id}/brand-kit/files/{slot}, or upload_file with target "kit:<slot>".`);
   if (hit.node.type !== "file") throw fail("not_a_file_field", `Field ${globalId(task, hit.node)} holds text, not files. Set it with PUT /v1/companies/{id}/fields/{field}.`);
-  return { task, field: hit.node };
+  return { itemId: task.id, fieldId: hit.node.id, global: globalId(task, hit.node), multiple: Boolean(hit.node.multiple), task };
 }
+
+async function kitSlot(k: KeyCtx, companyId: string, slot: string): Promise<Place> {
+  await companyOfKey(k, companyId);
+  const s = KIT_SLOTS[slot];
+  if (!s) throw fail("unknown_slot", `Unknown brand kit slot "${slot}". File slots: ${KIT_FILE_SLOTS.join(", ")}.`);
+  if (s.kind !== "file") throw fail("not_a_file_slot", `Slot "${slot}" holds text. Set it with PATCH /v1/companies/{id}/brand-kit or set_brand_kit. File slots: ${KIT_FILE_SLOTS.join(", ")}.`);
+  return { itemId: KIT_ITEM, fieldId: slot, global: `${KIT_ITEM}/${slot}`, multiple: Boolean(s.multiple), accept: s.accept, task: { id: KIT_ITEM, name: KIT_ITEM } };
+}
+const KIT_FILE_SLOTS = Object.entries(KIT_SLOTS).filter(([, s]) => s.kind === "file").map(([id]) => id);
 
 const logFile = async (k: KeyCtx, tenantId: string, taskId: string, fieldId: string, oldValue: string | null, newValue: string | null) => {
   const actor = await actorOf(k);
@@ -38,31 +48,87 @@ const logFile = async (k: KeyCtx, tenantId: string, taskId: string, fieldId: str
   return [row];
 };
 
-/** Adds a file to a file field. A single-file field that already has one answers 409: delete it first. */
-export async function uploadFile(k: KeyCtx, companyId: string, taskRef: string, fieldRef: string, up: Upload) {
-  const { task, field } = await fileField(k, companyId, taskRef, fieldRef);
+/** The one upload path (task fields and kit slots, REST and MCP): type, content, size, slot rules, store, history, webhook. A single-file place that already has its file answers 409 (as the portal hides the drop zone): delete it first. */
+async function putFile(k: KeyCtx, companyId: string, at: Place, up: Upload) {
   const mime = up.mime.split(";")[0]!.trim().toLowerCase();
   if (!allowedMime(mime)) throw fail("unsupported_type", `File type ${mime || "unknown"} is not allowed. Use images, short videos, PDFs or readable documents.`, 415);
   if (!up.body.length) throw fail("empty_file", "The file is empty.");
   if (up.body.length > MAX_FILE_BYTES) throw fail("too_large", `The file is too large (maximum ${MAX_FILE_BYTES / 1024 / 1024} MB).`, 413);
   const name = up.name.trim().slice(0, 200);
   if (!name) throw fail("bad_request", "The file needs a name.");
-  const [have] = await getDb().select({ id: checklistFiles.id }).from(checklistFiles).where(and(eq(checklistFiles.tenantId, companyId), eq(checklistFiles.itemId, task.id), eq(checklistFiles.fieldId, field.id), isNull(checklistFiles.deletedAt))).limit(1);
-  if (have && !field.multiple) throw fail("file_exists", `Field ${globalId(task, field)} holds one file and already has it. Delete it first.`, 409);
-  const row = await saveChecklistFile({ tenantId: companyId, itemId: task.id, fieldId: field.id, name, mime, body: up.body, userId: k.userId });
-  await announce(companyId, task, "api", await logFile(k, companyId, task.id, globalId(task, field), null, name));
-  return { id: row.id, field: globalId(task, field), name: row.name, mime: row.mime, size: row.size, createdAt: row.createdAt };
+  if (at.accept && !matchesAccept(at.accept, mime, name)) throw fail("wrong_type_for_slot", `Slot ${at.fieldId} accepts only ${at.accept}; this file is ${mime}.`, 415);
+  assertContent(mime, up.body);
+  const [have] = await getDb().select({ id: checklistFiles.id }).from(checklistFiles).where(and(eq(checklistFiles.tenantId, companyId), eq(checklistFiles.itemId, at.itemId), eq(checklistFiles.fieldId, at.fieldId), isNull(checklistFiles.deletedAt))).limit(1);
+  if (have && !at.multiple) throw fail("file_exists", `${at.global} holds one file and already has it. Delete it first.`, 409);
+  const row = await saveChecklistFile({ tenantId: companyId, itemId: at.itemId, fieldId: at.fieldId, name, mime, body: up.body, userId: k.userId });
+  await announce(companyId, at.task, "api", await logFile(k, companyId, at.itemId, at.global, null, name));
+  return { id: row.id, field: at.global, name: row.name, mime: row.mime, size: row.size, createdAt: row.createdAt };
 }
 
-export async function deleteFile(k: KeyCtx, companyId: string, taskRef: string, fieldRef: string, fileId: string) {
-  const { task, field } = await fileField(k, companyId, taskRef, fieldRef);
+/** Adds a file to a file field of a task. */
+export async function uploadFile(k: KeyCtx, companyId: string, taskRef: string, fieldRef: string, up: Upload) {
+  assertWrite(k);
+  return putFile(k, companyId, await fileField(k, companyId, taskRef, fieldRef), up);
+}
+
+/** Adds a file to a file slot of the brand kit. */
+export async function uploadKitFile(k: KeyCtx, companyId: string, slot: string, up: Upload) {
+  assertWrite(k);
+  return putFile(k, companyId, await kitSlot(k, companyId, slot), up);
+}
+
+/** The target as MCP names it: `kit:<slot>`, or a task field by `task/field` id, name or alias. */
+export async function placeOf(k: KeyCtx, companyId: string, target: string): Promise<Place> {
+  const t = target.trim();
+  if (t.startsWith("kit:")) return kitSlot(k, companyId, t.slice(4).trim());
+  const f = resolve("field", t).node;
+  return fileField(k, companyId, f.taskId, f.fieldId);
+}
+export const targetOf = (itemId: string, fieldId: string) => (itemId === KIT_ITEM ? `kit:${fieldId}` : `${itemId}/${fieldId}`);
+
+/** Upload by target (MCP). The answer names the target the canonical way. */
+export async function uploadTo(k: KeyCtx, companyId: string, target: string, up: Upload) {
+  assertWrite(k);
+  const at = await placeOf(k, companyId, target);
+  const out = await putFile(k, companyId, at, up);
+  return { id: out.id, target: targetOf(at.itemId, at.fieldId), name: out.name, mime: out.mime, size: out.size, createdAt: out.createdAt };
+}
+
+/** The company's files, newest last, of one target or all of them. */
+export async function listFiles(k: KeyCtx, companyId: string, target?: string) {
+  await companyOfKey(k, companyId);
+  const at = target ? await placeOf(k, companyId, target) : undefined;
+  const rows = await getDb()
+    .select({ id: checklistFiles.id, itemId: checklistFiles.itemId, fieldId: checklistFiles.fieldId, name: checklistFiles.name, mime: checklistFiles.mime, size: checklistFiles.size, createdAt: checklistFiles.createdAt })
+    .from(checklistFiles)
+    .where(and(eq(checklistFiles.tenantId, companyId), isNull(checklistFiles.deletedAt), ...(at ? [eq(checklistFiles.itemId, at.itemId), eq(checklistFiles.fieldId, at.fieldId)] : [])))
+    .orderBy(asc(checklistFiles.createdAt));
+  return rows.map(({ itemId, fieldId, ...f }) => ({ ...f, target: targetOf(itemId, fieldId) }));
+}
+
+/** Soft delete (history, webhook). `where` limits the row to a task field or the kit; without it any file of the company. */
+export async function deleteFile(k: KeyCtx, companyId: string, fileId: string, where?: { itemId: string; fieldId?: string }) {
+  assertWrite(k);
+  await companyOfKey(k, companyId);
+  return removeFile(k, companyId, fileId, where);
+}
+
+async function removeFile(k: KeyCtx, companyId: string, fileId: string, where?: { itemId: string; fieldId?: string }) {
   const [row] = await getDb()
     .select()
     .from(checklistFiles)
-    .where(and(eq(checklistFiles.id, fileId), eq(checklistFiles.tenantId, companyId), eq(checklistFiles.itemId, task.id), eq(checklistFiles.fieldId, field.id), isNull(checklistFiles.deletedAt)));
-  if (!row) throw fail("not_found", "File not found in this field.", 404);
+    .where(and(eq(checklistFiles.id, fileId), eq(checklistFiles.tenantId, companyId), isNull(checklistFiles.deletedAt), ...(where ? [eq(checklistFiles.itemId, where.itemId)] : []), ...(where?.fieldId ? [eq(checklistFiles.fieldId, where.fieldId)] : [])));
+  if (!row) throw fail("not_found", "File not found.", 404);
   await removeChecklistFile(row);
-  await announce(companyId, task, "api", await logFile(k, companyId, task.id, globalId(task, field), row.name, null));
+  const task = row.itemId === KIT_ITEM ? { id: KIT_ITEM, name: KIT_ITEM } : (loadCatalogue().flatMap((s) => s.items).find((t) => t.id === row.itemId) ?? { id: row.itemId, name: row.itemId });
+  await announce(companyId, task, "api", await logFile(k, companyId, row.itemId, `${row.itemId}/${row.fieldId}`, row.name, null));
+}
+
+/** REST delete inside a task field: the file must belong to that field. */
+export async function deleteFieldFile(k: KeyCtx, companyId: string, taskRef: string, fieldRef: string, fileId: string) {
+  assertWrite(k);
+  const at = await fileField(k, companyId, taskRef, fieldRef);
+  return removeFile(k, companyId, fileId, { itemId: at.itemId, fieldId: at.fieldId });
 }
 
 // ---------- values of a reserved task (brand kit, profile) ----------
@@ -109,7 +175,8 @@ export async function getBrandKit(k: KeyCtx, companyId: string) {
   await companyOfKey(k, companyId);
   const [row] = await getDb().select({ values: checklistProgress.values }).from(checklistProgress).where(and(eq(checklistProgress.tenantId, companyId), eq(checklistProgress.itemId, KIT_ITEM)));
   const files = await filesOf(companyId, KIT_ITEM);
-  return { values: row?.values ?? {}, files, slots: Object.entries(KIT_SLOTS).map(([id, s]) => ({ id, kind: s.kind, label: s.es, multiple: s.multiple ?? false })) };
+  const slots = Object.entries(KIT_SLOTS).map(([id, s]) => ({ id, kind: s.kind, label: s.es, multiple: s.multiple ?? false, ...(s.accept && { accept: s.accept }), ...(s.kind === "file" && { files: files.filter((f) => f.field === `${KIT_ITEM}/${id}`) }) }));
+  return { values: row?.values ?? {}, files, slots };
 }
 
 /** Text slots only (voice, rules, colours as JSON `[{"name","hex","role"}]`, fonts); the logos and images are files. */

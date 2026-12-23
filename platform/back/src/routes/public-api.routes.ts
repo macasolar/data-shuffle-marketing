@@ -17,12 +17,16 @@ import * as svc from "../api/service.js";
 import * as ver from "../api/versions.js";
 import * as w from "../api/write.js";
 import { profileQuestions } from "../api/profile-rules.js";
-import { MAX_FILE_BYTES } from "../media/checklist-files.js";
+import { KIT_ITEM } from "../api/kit-slots.js";
+import { MAX_FILE_BYTES, mimeFromName } from "../media/checklist-files.js";
 import { AppError } from "../errors.js";
 import { englishError, englishErrors } from "../api/english.js";
 import { mcpMetadataUrl } from "./oauth.routes.js";
 import { idParams } from "./shared.js";
 
+// MCP files travel as base64 inside the JSON body: 16 MB of body holds about 12 MB of file.
+const MCP_BODY_LIMIT = 16 * 1024 * 1024;
+const MCP_MAX_FILE_BYTES = Math.min(MAX_FILE_BYTES, 11 * 1024 * 1024);
 const rateLimit = { rateLimit: { max: Number(process.env.API_RATE_LIMIT ?? 60), timeWindow: "1 minute", keyGenerator: rateKey } };
 const security = [{ bearer: [] }];
 const companyParams = idParams;
@@ -50,7 +54,9 @@ const DOCS = {
   patchSection: { en: "Update several tasks of a section, all or nothing. Supports Idempotency-Key", es: "Actualiza varias tareas de una sección, todas o ninguna. Admite Idempotency-Key" },
   uploadFile: { en: "Upload a file (multipart, field \"file\") to a file field. Needs write access", es: "Sube un archivo (multipart, campo \"file\") a un campo de archivos. Requiere permiso de escritura" },
   deleteFile: { en: "Delete a file of a field. Needs write access", es: "Borra un archivo de un campo. Requiere permiso de escritura" },
-  getKit: { en: "The brand kit: text values, files and the list of slots", es: "El kit de marca: valores de texto, archivos y la lista de espacios" },
+  uploadKitFile: { en: "Upload a file (multipart, field \"file\") to a brand kit file slot (logo-primary, logo-dark, logo-symbol, logo-vector, favicon, app-icon, profile-picture...). A single slot that has its file answers 409: delete it first. Needs write access", es: "Sube un archivo (multipart, campo \"file\") a un espacio de archivos del kit de marca (logo-primary, logo-dark, logo-symbol, logo-vector, favicon, app-icon, profile-picture...). Un espacio de un solo archivo que ya lo tiene responde 409: bórralo antes. Requiere permiso de escritura" },
+  deleteKitFile: { en: "Delete a brand kit file. Needs write access", es: "Borra un archivo del kit de marca. Requiere permiso de escritura" },
+  getKit: { en: "The brand kit: text values, the list of slots and, per file slot, its accepted types and files", es: "El kit de marca: valores de texto, la lista de espacios y, en cada espacio de archivos, los tipos aceptados y sus archivos" },
   patchKit: { en: "Update the brand kit's text slots (voice, rules, colours as JSON, fonts); null clears", es: "Actualiza los espacios de texto del kit de marca (voz, reglas, colores en JSON, fuentes); null borra" },
   patchProfile: { en: "Update the business profile answers (type, goal, networks...); null clears", es: "Actualiza las respuestas del perfil del negocio (tipo, objetivo, redes...); null borra" },
   getContext: { en: "The free-text business context the AI reads", es: "El contexto del negocio en texto libre que lee la IA" },
@@ -187,7 +193,24 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       "/v1/companies/:id/tasks/:taskId/fields/:field/files/:fileId",
       { ...base, schema: { ...tag(DOCS.deleteFile.en), params: field.extend({ fileId: z.uuid() }) } },
       async (req, reply) => {
-        await content.deleteFile(req.key, req.params.id, req.params.taskId, req.params.field, req.params.fileId);
+        await content.deleteFieldFile(req.key, req.params.id, req.params.taskId, req.params.field, req.params.fileId);
+        return reply.code(204).send();
+      },
+    );
+    v1.post(
+      "/v1/companies/:id/brand-kit/files/:slot",
+      { ...base, schema: { ...tag(DOCS.uploadKitFile.en), consumes: ["multipart/form-data"], params: companyParams.extend({ slot: z.string().min(1).max(60) }) } },
+      async (req, reply) => {
+        const part = await req.file();
+        if (!part) throw new AppError(400, "bad_request", "Send the file as multipart/form-data.");
+        return reply.code(201).send(await content.uploadKitFile(req.key, req.params.id, req.params.slot, { name: part.filename, mime: part.mimetype, body: await part.toBuffer() }));
+      },
+    );
+    v1.delete(
+      "/v1/companies/:id/brand-kit/files/:fileId",
+      { ...base, schema: { ...tag(DOCS.deleteKitFile.en), params: companyParams.extend({ fileId: z.uuid() }) } },
+      async (req, reply) => {
+        await content.deleteFile(req.key, req.params.id, req.params.fileId, { itemId: KIT_ITEM });
         return reply.code(204).send();
       },
     );
@@ -288,7 +311,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
     };
     const tool = <T>(run: () => Promise<T>) => run().then(reply, failed);
 
-    mcp.post("/mcp", { config: rateLimit, schema: { hide: true } }, async (req, res) => {
+    mcp.post("/mcp", { config: rateLimit, bodyLimit: MCP_BODY_LIMIT, schema: { hide: true } }, async (req, res) => {
       const k = req.key;
       const server = new McpServer(
         { name: "data-shuffle", version: "1.0.0" },
@@ -318,7 +341,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       );
       registerTool(
         "get_task",
-        { description: "One task with its steps and what the company saved in it.", inputSchema: { ...company, task_id: z.string().describe("Task id or name (see list_tasks)") } },
+        { description: "One task with its steps, the longer detail of each step (stepDetails: conditions and options that the step line leaves out, read them), its fields (type text, file or kit; kit fields name their brand kit slots in kit/kitSlot and take upload_file \"kit:<slot>\" or set_brand_kit) and what the company saved in it.", inputSchema: { ...company, task_id: z.string().describe("Task id or name (see list_tasks)") } },
         ({ company_id, task_id }) => tool(() => svc.getTask(k, company_id, task_id)),
       );
       registerTool(
@@ -372,6 +395,42 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         "set_brand_kit",
         { description: "Updates text slots of the brand kit: voice (tagline, personality, tone, address, emoji, words-use, words-avoid, sample-phrases, hashtags), rules (dos, donts, legal-mentions), usage notes, fonts (font-heading, font-body) and colors (a JSON list of {name, hex, role}). Logos and images are files and cannot be set here. null clears. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Slot id -> text, or null to clear") } },
         ({ company_id, values }) => tool(() => content.patchBrandKit(k, company_id, { values })),
+      );
+      registerTool(
+        "get_brand_kit",
+        { description: "The brand kit: text values, and every slot with its kind, accepted file types and, for file slots, the files it holds. File slots take upload_file with target \"kit:<slot>\".", inputSchema: company },
+        ({ company_id }) => tool(() => content.getBrandKit(k, company_id)),
+      );
+      registerTool(
+        "upload_file",
+        {
+          description: `Uploads a file (base64) to a brand kit file slot or to a file field of a task. target is "kit:<slot>" (logo-primary, logo-dark, logo-symbol, logo-vector (several), favicon, app-icon, profile-picture, covers, photos... see get_brand_kit) or a task file field as "task/field" id or name (see describe_section; fields of type kit use their kit slots). Allowed: images (PNG, JPEG, WebP, GIF, SVG without scripts), short videos, PDFs and documents; the content must match the type and a slot's accepted types. A single-file slot that already has its file answers file_exists: delete_file first. Maximum ${MCP_MAX_FILE_BYTES / 1024 / 1024} MB decoded. Needs write access.`,
+          inputSchema: {
+            ...company,
+            target: z.string().min(1).max(200).describe('"kit:<slot>" or a task field "task/field" (or its name)'),
+            filename: z.string().min(1).max(200),
+            content_base64: z.string().min(1).max(Math.ceil((MCP_MAX_FILE_BYTES * 4) / 3) + 8).describe("The file bytes, base64 encoded"),
+            mime: z.string().max(100).optional().describe("Content type; inferred from the file name when omitted"),
+          },
+        },
+        ({ company_id, target, filename, content_base64, mime }) =>
+          tool(async () => {
+            const b64 = content_base64.replace(/^data:[^,]*;base64,/, "").replace(/\s+/g, "");
+            if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64) || b64.length % 4 === 1) throw new AppError(400, "invalid_base64", "content_base64 is not valid base64.");
+            const body = Buffer.from(b64, "base64");
+            if (body.length > MCP_MAX_FILE_BYTES) throw new AppError(413, "too_large", `The file is too large for MCP (maximum ${MCP_MAX_FILE_BYTES / 1024 / 1024} MB decoded).`);
+            return content.uploadTo(k, company_id, target, { name: filename, mime: mime?.trim() || mimeFromName(filename), body });
+          }),
+      );
+      registerTool(
+        "list_files",
+        { description: "Files the company uploaded: id, target (\"kit:<slot>\" or \"task/field\"), name, mime, size, createdAt. Optionally only one target.", inputSchema: { ...company, target: z.string().max(200).optional().describe('"kit:<slot>" or "task/field"') } },
+        ({ company_id, target }) => tool(() => content.listFiles(k, company_id, target)),
+      );
+      registerTool(
+        "delete_file",
+        { description: "Deletes a file of the company (kit or task field) by id (see list_files). History and webhook included. Needs write access.", inputSchema: { ...company, file_id: z.uuid() } },
+        ({ company_id, file_id }) => tool(async () => (await content.deleteFile(k, company_id, file_id), { deleted: file_id })),
       );
       registerTool(
         "run_task_ai",

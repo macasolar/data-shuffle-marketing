@@ -77,9 +77,10 @@ const api = (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, q
 const changeRows = () => inserts.flat().filter((r) => "kind" in r);
 const multipartBody = (name: string, type: string, data: string) => {
   const b = "XBOUNDARYX";
-  return { payload: `--${b}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n${data}\r\n--${b}--\r\n`, headers: { "content-type": `multipart/form-data; boundary=${b}` } };
+  return { payload: Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n${data}\r\n--${b}--\r\n`, "latin1"), headers: { "content-type": `multipart/form-data; boundary=${b}` } };
 };
-const upload = (task: string, field: string, queued: unknown[][], name = "logo.png", type = "image/png", data = "PNGDATA") => {
+const PNG = "\x89PNG\r\n\x1a\nDATA"; // 12 bytes
+const upload = (task: string, field: string, queued: unknown[][], name = "logo.png", type = "image/png", data = PNG) => {
   results.push(...queued);
   const m = multipartBody(name, type, data);
   return app.inject({ method: "POST", url: `/api/v1/companies/${TENANT_A}/tasks/${task}/fields/${field}/files`, payload: m.payload, headers: { ...bearer, ...m.headers } });
@@ -87,9 +88,9 @@ const upload = (task: string, field: string, queued: unknown[][], name = "logo.p
 
 describe("files per field", () => {
   test("upload stores the file, answers 201 and logs a file change; the webhook event is queued", async () => {
-    const res = await upload("legal-identity", "registration-documents", [...authed(), [company()], [], []], "acta.pdf", "application/pdf");
+    const res = await upload("legal-identity", "registration-documents", [...authed(), [company()], [], []], "acta.pdf", "application/pdf", "%PDF-1.4");
     expect(res.statusCode, res.body).toBe(201);
-    expect(res.json()).toMatchObject({ id: FILE_ID, field: REGISTRATION, name: "acta.pdf", mime: "application/pdf", size: 7 });
+    expect(res.json()).toMatchObject({ id: FILE_ID, field: REGISTRATION, name: "acta.pdf", mime: "application/pdf", size: 8 });
     expect(saveChecklistFile).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT_A, itemId: "legal-identity", fieldId: "registration-documents", userId: U }));
     expect(changeRows()).toEqual([expect.objectContaining({ kind: "file", taskId: "legal-identity", fieldId: REGISTRATION, oldValue: null, newValue: "acta.pdf", actorType: "key" })]);
     expect(emit).toHaveBeenCalledWith(TENANT_A, "task.updated", expect.objectContaining({ task: "legal-identity", source: "api" }));
@@ -111,7 +112,7 @@ describe("files per field", () => {
   });
 
   test("delete removes the file and logs the old name", async () => {
-    const res = await api("DELETE", `/companies/${TENANT_A}/tasks/legal-identity/fields/registration-documents/files/${FILE_ID}`, [...authed(), [company()], [{ id: FILE_ID, tenantId: TENANT_A, path: "x", name: "acta.pdf" }], []]);
+    const res = await api("DELETE", `/companies/${TENANT_A}/tasks/legal-identity/fields/registration-documents/files/${FILE_ID}`, [...authed(), [company()], [{ id: FILE_ID, tenantId: TENANT_A, itemId: "legal-identity", fieldId: "registration-documents", path: "x", name: "acta.pdf" }], []]);
     expect(res.statusCode, res.body).toBe(204);
     expect(changeRows()).toEqual([expect.objectContaining({ kind: "file", fieldId: REGISTRATION, oldValue: "acta.pdf", newValue: null })]);
     const none = await api("DELETE", `/companies/${TENANT_A}/tasks/legal-identity/fields/registration-documents/files/${FILE_ID}`, [...authed(), [company()], []]);

@@ -21,7 +21,8 @@ export const Company = z.object({ id: z.uuid(), name: z.string(), role: z.enum([
 export const Status = z.enum(["pending", "done", "na"]);
 const Fit = { applies: z.boolean().describe("False when the business profile rules the task out (then status is na unless done)"), whyNot: z.string().nullable() };
 export const TaskSummary = z.object({ id: z.string(), name: z.string(), section: z.string(), title: z.string(), priority: z.string(), status: Status, ...Fit });
-const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string().nullable() });
+/** `type` text, file (upload_file with the field) or kit (lives in the brand kit: `kit` lists its slots, `kitSlot` is the first; files go with upload_file "kit:<slot>", text with set_brand_kit). */
+const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string().nullable(), type: z.enum(["text", "file", "kit"]), kit: z.array(z.string()).optional(), kitSlot: z.string().optional() });
 /** A task's progress: values keyed by the field id inside the task, `fields` with the global id and name of each. */
 export const TaskState = z.object({ id: z.string(), name: z.string(), status: Status, ...Fit, note: z.string().nullable(), values: z.record(z.string(), z.string()), fields: z.array(FieldValue) });
 export const SectionState = z.object({ id: z.string(), name: z.string(), tasks: z.array(TaskState) });
@@ -31,6 +32,7 @@ export const TaskDetail = TaskSummary.extend({
   description: z.string(),
   why: z.string(),
   steps: z.array(z.string()),
+  stepDetails: z.array(z.string()).describe("The longer text of each step, same order as steps; may hold conditions the step line leaves out"),
   note: z.string().nullable(),
   values: z.record(z.string(), z.string()),
   fields: z.array(FieldValue),
@@ -147,7 +149,7 @@ const stateOf = (t: RawTask, sectionId: string, profile: Record<string, string> 
   ...fitOf(profile, sectionId, t.id, p?.status),
   note: p?.note ?? null,
   values: p?.values ?? {},
-  fields: (t.fields ?? []).filter((f) => !f.retired).map((f) => ({ id: `${t.id}/${f.id}`, name: f.name, value: p?.values[f.id] ?? null })),
+  fields: (t.fields ?? []).filter((f) => !f.retired).map((f) => ({ id: `${t.id}/${f.id}`, name: f.name, value: p?.values[f.id] ?? null, type: f.kit?.length ? ("kit" as const) : f.type === "file" ? ("file" as const) : ("text" as const), ...(f.kit?.length && { kit: f.kit, kitSlot: f.kit[0] }) })),
 });
 
 export async function getSection(k: KeyCtx, id: string, sectionRef: string) {
@@ -173,6 +175,7 @@ export async function getTask(k: KeyCtx, id: string, taskId: string) {
     description: en(i.description) ?? "",
     why: en(i.why) ?? "",
     steps: en(i.steps) ?? [],
+    stepDetails: en(i.stepDetails) ?? [],
     note: p?.note ?? null,
     values: p?.values ?? {},
     fields: stateOf(i, i.sectionId, undefined, p).fields,

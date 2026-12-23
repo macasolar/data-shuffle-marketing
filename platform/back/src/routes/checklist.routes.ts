@@ -19,7 +19,7 @@ import { parseTargetUrl, UnsafeUrlError } from "../connectors/safe-fetch.js";
 import { CHECKLIST_STATUSES, checklistFiles, checklistProgress, helpRequests, sitePages, tenants, users } from "../db/schema.js";
 import { AppError, notFound } from "../errors.js";
 import { createJob } from "../engine/engine.js";
-import { allowedMime, fileColumns, MAX_FILE_BYTES, removeChecklistFile, saveChecklistFile } from "../media/checklist-files.js";
+import { allowedMime, assertSafeSvg, fileColumns, MAX_FILE_BYTES, removeChecklistFile, saveChecklistFile } from "../media/checklist-files.js";
 
 const tenantQuery = z.object({ tenantId: z.uuid() });
 // The business context lives in tenant settings, so every workflow prompt gets it in {{tenant}}.
@@ -157,6 +157,11 @@ export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       if (!allowed(mime)) throw new AppError(415, "bad_request", "Tipo de archivo no permitido");
       const body = req.body as Buffer;
       if (!Buffer.isBuffer(body) || body.length === 0) throw new AppError(400, "bad_request", "Archivo vacío");
+      try {
+        assertSafeSvg(mime, body);
+      } catch {
+        throw new AppError(400, "unsafe_svg", "El SVG no es seguro: no puede tener scripts, eventos, foreignObject ni referencias externas.");
+      }
       const row = await saveChecklistFile({ tenantId, itemId: req.params.itemId, fieldId: req.params.fieldId, name, mime, body, userId: req.auth.id }, (err, n) => req.log.warn({ err, name: n }, "text extraction failed"));
       await record(getDb(), tenantId, req.params.itemId, userActor(req.auth), [{ kind: "file", fieldId: `${req.params.itemId}/${req.params.fieldId}`, oldValue: null, newValue: name }]);
       return reply.code(201).send(row);
