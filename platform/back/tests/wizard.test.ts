@@ -62,7 +62,7 @@ describe("wizard-only MCP on a plan without MCP", () => {
   test("an OAuth token sees only the wizard tools", async () => {
     const res = await rpc(authed(), "tools/list");
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json().result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["create_company", "get_profile", "get_profile_questions", "get_usage", "list_companies", "set_profile"]);
+    expect(res.json().result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["check_domain", "create_company", "get_profile", "get_profile_questions", "get_usage", "list_companies", "set_profile"]);
   });
 
   test("the daily quota is 200, not the plan's 0", async () => {

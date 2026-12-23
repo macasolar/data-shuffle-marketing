@@ -6,7 +6,7 @@ import { z } from "zod";
 import { type RawField, type RawTask, type Resolved, DEFAULT_MAX_LENGTH, resolve } from "./catalogue.js";
 import { companyOfKey, getSection, getTask, type KeyCtx, Status } from "./service.js";
 import { getDb } from "../db/client.js";
-import { changes, checklistProgress, idempotency, oauthClients, oauthConnections } from "../db/schema.js";
+import { CHANGE_KINDS, changes, checklistProgress, idempotency, oauthClients, oauthConnections } from "../db/schema.js";
 import { AppError } from "../errors.js";
 import { emit } from "../webhooks/webhooks.js";
 
@@ -61,7 +61,7 @@ export function findField(t: RawTask, ref: string): Resolved<RawField> | undefin
   return hit("id", fs.find((f) => f.id === r || globalId(t, f) === r)) ?? hit("name", fs.find((f) => f.name === r)) ?? hit("alias", fs.find((f) => f.aliases?.includes(r)));
 }
 
-export type Log = { kind: "value" | "status" | "note" | "file" | "context"; fieldId: string | null; oldValue: string | null; newValue: string | null };
+export type Log = { kind: (typeof CHANGE_KINDS)[number]; fieldId: string | null; oldValue: string | null; newValue: string | null };
 
 /** Validates one task's patch against the stored row and writes it (all inside the caller's transaction). */
 async function applyPatch(tx: Tx, tenantId: string, task: RawTask, p: Patch, who: { actor: Actor; userId: string; ifMatch?: string }, used: Used[]): Promise<Log[]> {

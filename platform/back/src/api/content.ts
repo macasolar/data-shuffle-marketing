@@ -3,7 +3,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { DEFAULT_MAX_LENGTH, loadCatalogue, resolve } from "./catalogue.js";
-import { KIT_ITEM, KIT_SLOTS } from "./kit-slots.js";
+import { KIT_ITEM, KIT_SLOTS, targetOf } from "./kit-slots.js";
 import { companyOfKey, filesOf, getProfile, type KeyCtx } from "./service.js";
 import { writeContext } from "./history.js";
 import { PROFILE_KEYS } from "./profile-rules.js";
@@ -64,7 +64,7 @@ export async function putFile(k: KeyCtx, companyId: string, at: Place, up: Uploa
   const row = await saveChecklistFile({ tenantId: companyId, itemId: at.itemId, fieldId: at.fieldId, name, mime, body: up.body, userId: k.userId });
   await announce(companyId, at.task, "api", await logFile(k, companyId, at.itemId, at.global, null, name));
   const [urls] = await withUrls(companyId, [{ id: row.id, name: row.name, itemId: at.itemId, fieldId: at.fieldId }]);
-  return { id: row.id, field: at.global, name: row.name, mime: row.mime, size: row.size, createdAt: row.createdAt, publicUrl: urls!.publicUrl, latestUrl: urls!.latestUrl };
+  return { id: row.id, target: targetOf(at.itemId, at.fieldId), name: row.name, mime: row.mime, size: row.size, createdAt: row.createdAt, publicUrl: urls!.publicUrl, latestUrl: urls!.latestUrl };
 }
 
 /** Adds a file to a file field of a task. */
@@ -86,7 +86,7 @@ export async function placeOf(k: KeyCtx, companyId: string, target: string): Pro
   const f = resolve("field", t).node;
   return fileField(k, companyId, f.taskId, f.fieldId);
 }
-export const targetOf = (itemId: string, fieldId: string) => (itemId === KIT_ITEM ? `kit:${fieldId}` : `${itemId}/${fieldId}`);
+export { targetOf };
 
 /** Upload by target (MCP). The answer names the target the canonical way. */
 export async function uploadTo(k: KeyCtx, companyId: string, target: string, up: Upload) {
@@ -177,7 +177,7 @@ export async function getBrandKit(k: KeyCtx, companyId: string) {
   await companyOfKey(k, companyId);
   const [row] = await getDb().select({ values: checklistProgress.values }).from(checklistProgress).where(and(eq(checklistProgress.tenantId, companyId), eq(checklistProgress.itemId, KIT_ITEM)));
   const files = await filesOf(companyId, KIT_ITEM);
-  const slots = Object.entries(KIT_SLOTS).map(([id, s]) => ({ id, kind: s.kind, label: s.es, multiple: s.multiple ?? false, ...(s.accept && { accept: s.accept }), ...(s.kind === "file" && { files: files.filter((f) => f.field === `${KIT_ITEM}/${id}`) }) }));
+  const slots = Object.entries(KIT_SLOTS).map(([id, s]) => ({ id, kind: s.kind, label: s.es, multiple: s.multiple ?? false, ...(s.accept && { accept: s.accept }), ...(s.kind === "file" && { files: files.filter((f) => f.target === `kit:${id}`) }) }));
   return { values: row?.values ?? {}, files, slots };
 }
 

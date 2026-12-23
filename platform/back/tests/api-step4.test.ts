@@ -90,7 +90,7 @@ describe("files per field", () => {
   test("upload stores the file, answers 201 and logs a file change; the webhook event is queued", async () => {
     const res = await upload("legal-identity", "registration-documents", [...authed(), [company()], [], []], "acta.pdf", "application/pdf", "%PDF-1.4");
     expect(res.statusCode, res.body).toBe(201);
-    expect(res.json()).toMatchObject({ id: FILE_ID, field: REGISTRATION, name: "acta.pdf", mime: "application/pdf", size: 8 });
+    expect(res.json()).toMatchObject({ id: FILE_ID, target: REGISTRATION, name: "acta.pdf", mime: "application/pdf", size: 8 });
     expect(saveChecklistFile).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT_A, itemId: "legal-identity", fieldId: "registration-documents", userId: U }));
     expect(changeRows()).toEqual([expect.objectContaining({ kind: "file", taskId: "legal-identity", fieldId: REGISTRATION, oldValue: null, newValue: "acta.pdf", actorType: "key" })]);
     expect(emit).toHaveBeenCalledWith(TENANT_A, "task.updated", expect.objectContaining({ task: "legal-identity", source: "api" }));
@@ -122,7 +122,7 @@ describe("files per field", () => {
   test("GET a task lists its files with the global field id", async () => {
     const file = { id: FILE_ID, fieldId: "registration-documents", name: "acta.pdf", mime: "application/pdf", size: 7, createdAt: new Date("2026-12-12T10:00:00Z") };
     const res = await api("GET", `/companies/${TENANT_A}/tasks/legal-identity`, [...authed(), [company()], [], [file]]);
-    expect(res.json().files).toEqual([expect.objectContaining({ id: FILE_ID, field: REGISTRATION, name: "acta.pdf" })]);
+    expect(res.json().files).toEqual([expect.objectContaining({ id: FILE_ID, target: REGISTRATION, name: "acta.pdf" })]);
   });
 });
 
@@ -183,7 +183,7 @@ describe("AI: start, job, apply, prompt", () => {
   });
 
   test("the plan starts presence-plan", async () => {
-    const res = await api("POST", `/companies/${TENANT_A}/plan`, [...authed(), [company()], [{ id: U, role: "member" }], [pro], [], [], [{ settings: {} }], [{ id: "v1", name: "x", kind: "before_plan", createdAt: new Date() }], [], [], [], []]);
+    const res = await api("POST", `/companies/${TENANT_A}/plan`, [...authed(), [company()], [{ id: U, role: "member" }], [pro], [], [], [{ settings: {} }], [], [{ id: "v1", name: "x", kind: "before_plan", createdAt: new Date() }], [], [], [], []]);
     expect(res.statusCode, res.body).toBe(202);
     expect(createJob).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ workflowId: "presence-plan", input: expect.objectContaining({ tareas: expect.stringContaining("business-nap |") }) }));
   });

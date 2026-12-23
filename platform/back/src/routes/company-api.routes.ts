@@ -6,6 +6,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { type AuthUser, isPlatformAdmin, requireRole } from "../auth/guards.js";
+import { createDecision, DecisionBody, DecisionPatch, deleteDecision, listDecisions, updateDecision } from "../api/decisions.js";
 import { createManualVersion, diffVersions, listChanges, listVersions, restoreVersion, userActor } from "../api/history.js";
 import { newApiKey } from "../billing/api-keys.js";
 import { entitlementsOf, ownerOf } from "../billing/plans.js";
@@ -148,6 +149,26 @@ export const companyApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app)
     },
   );
 
+  // ---------- decisions log: owners and editors read and write ----------
+  const decisionParams = idParams.extend({ decisionId: z.uuid() });
+  app.get("/companies/:id/decisions", { ...people, schema: { params: idParams } }, async (req) => {
+    await assertPerson(req.auth, req.params.id);
+    return listDecisions(req.params.id);
+  });
+  app.post("/companies/:id/decisions", { ...people, schema: { params: idParams, body: DecisionBody } }, async (req, reply) => {
+    await assertPerson(req.auth, req.params.id);
+    return reply.code(201).send(await createDecision(req.params.id, userActor(req.auth), req.body));
+  });
+  app.patch("/companies/:id/decisions/:decisionId", { ...people, schema: { params: decisionParams, body: DecisionPatch } }, async (req) => {
+    await assertPerson(req.auth, req.params.id);
+    return updateDecision(req.params.id, userActor(req.auth), req.params.decisionId, req.body);
+  });
+  app.delete("/companies/:id/decisions/:decisionId", { ...people, schema: { params: decisionParams } }, async (req, reply) => {
+    await assertPerson(req.auth, req.params.id);
+    await deleteDecision(req.params.id, userActor(req.auth), req.params.decisionId);
+    return reply.code(204).send();
+  });
+
   // ---------- versions: saved copies of the guide to compare and restore ----------
   const versionParams = idParams.extend({ versionId: z.uuid() });
   app.get("/companies/:id/versions", { ...people, schema: { params: idParams } }, async (req) => {
@@ -180,7 +201,7 @@ export const companyApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app)
       const [c] = await tx.select().from(changes).where(and(eq(changes.id, req.params.changeId), eq(changes.tenantId, tenantId))).for("update");
       if (!c) throw notFound("Cambio");
       if (c.undoneAt) throw new AppError(409, "already_undone", "Este cambio ya se deshizo");
-      if (c.kind === "file" || c.kind === "context") throw new AppError(409, "not_undoable", c.kind === "file" ? "Los archivos no se deshacen: sube o borra el archivo desde la tarea" : "El contexto del negocio no se deshace: edita el texto");
+      if (c.kind === "file" || c.kind === "context" || c.kind === "decision") throw new AppError(409, "not_undoable", c.kind === "file" ? "Los archivos no se deshacen: sube o borra el archivo desde la tarea" : c.kind === "decision" ? "Las decisiones no se deshacen: edita la decisión" : "El contexto del negocio no se deshace: edita el texto");
       const [row] = await tx
         .select()
         .from(checklistProgress)

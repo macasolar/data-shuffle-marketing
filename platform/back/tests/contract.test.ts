@@ -456,7 +456,7 @@ describe("contract: back responses match the portal's types", () => {
     results.push(
       [{ id: U, role: "member" }],
       [proPlan],
-      [], [], [{ settings: {} }], [{ id: "v1", name: "Antes del plan con IA", kind: "before_plan", createdAt: at }], [],
+      [], [], [{ settings: {} }], [], [{ id: "v1", name: "Antes del plan con IA", kind: "before_plan", createdAt: at }], [],
       [{ tenantId: TENANT_A, url: "https://laespiga.example/", kind: "home", title: "La Espiga", description: "Pan de masa madre", headings: ["Horario"], text: "Abrimos a las 6." }],
       [{ name: "menu.pdf", text: "Pan integral 2.50" }],
     );

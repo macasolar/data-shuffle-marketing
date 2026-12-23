@@ -103,7 +103,7 @@ describe("brand kit files over REST", () => {
   test("png and a safe svg go into a slot: 201, stored under media-kit, history and webhook", async () => {
     const png = await kitUpload("logo-primary", [...authed(), [company()], [], [], [{ publicId: "abcdef0123456789" }]]);
     expect(png.statusCode, png.body).toBe(201);
-    expect(png.json()).toMatchObject({ id: FILE_ID, field: "media-kit/logo-primary", name: "logo.png", mime: "image/png", size: 12 });
+    expect(png.json()).toMatchObject({ id: FILE_ID, target: "kit:logo-primary", name: "logo.png", mime: "image/png", size: 12 });
     expect(saveChecklistFile).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT_A, itemId: "media-kit", fieldId: "logo-primary" }));
     expect(changeRows()).toEqual([expect.objectContaining({ kind: "file", taskId: "media-kit", fieldId: "media-kit/logo-primary", newValue: "logo.png" })]);
     expect(emit).toHaveBeenCalledWith(TENANT_A, "task.updated", expect.objectContaining({ source: "api" }));

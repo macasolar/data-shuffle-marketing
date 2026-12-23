@@ -59,10 +59,10 @@ const authed = (key = keyRow()) => [[key], owner, [pro], [{ requests: 1 }], []];
 const bearer = { authorization: "Bearer dsk_live_test-secret" };
 
 type Snap = import("../src/db/schema.js").VersionSnapshot;
-const snap = (over: Partial<Snap> = {}): Snap => ({ progress: [], files: [], context: "", ...over });
+const snap = (over: Partial<Snap> = {}): Snap => ({ progress: [], files: [], context: "", decisions: [], ...over });
 const version = (over: Record<string, unknown> = {}) => ({ id: V1, tenantId: TENANT_A, name: "Antes de cambiar", kind: "manual", createdBy: U, createdAt: at, snapshot: snap(), ...over });
-/** snapshotOf: progress, files, tenant settings. */
-const snapQueue = (s: Snap = snap()) => [s.progress, s.files, [{ settings: s.context ? { businessContext: s.context } : {} }]];
+/** snapshotOf: progress, files, tenant settings, decisions. */
+const snapQueue = (s: Snap = snap()) => [s.progress, s.files, [{ settings: s.context ? { businessContext: s.context } : {} }], s.decisions ?? []];
 const cutoffQueue = (plan: object = pro) => [owner, [plan]];
 const versionInsert = (kind = "manual") => [{ id: V2, name: "x", kind, createdAt: at }];
 const changeRows = () => inserts.flat().filter((r) => "kind" in r && "actorType" in r);

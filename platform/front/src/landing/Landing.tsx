@@ -273,6 +273,7 @@ export default function Landing() {
                     </li>
                   ))}
                 </ol>
+                <p className="mt-4 text-sm text-muted">{c.connect.updateNote[lang]}</p>
                 <p className="mt-6 text-sm font-semibold">{c.connect.askTitle[lang]}</p>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {c.connect.asks[lang].map((q, i) => (

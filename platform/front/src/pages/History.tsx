@@ -2,11 +2,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
-import type { ApiChange, DiffItem } from '../api/types.ts'
+import type { ApiChange, DecisionStatus, DiffItem } from '../api/types.ts'
 import { fmtDate } from '../format.ts'
 import { isPlatformAdmin, useCurrent } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
-import { Button, Card, ErrorText, Field, Loading, Page, PickTenant, Status, Table } from '../ui.tsx'
+import { Button, Card, ErrorText, Field, Loading, Page, PickTenant, Select, Status, Table, TextArea } from '../ui.tsx'
 
 const LIMIT = 80
 
@@ -24,6 +24,11 @@ function Value({ v }: { v: string | null }) {
 }
 
 const PAGE = 20
+/** A decision change stores JSON of {title, body, status}; show it as text. */
+const decisionText = (v: string | null) => {
+  if (v === null) return null
+  try { const d = JSON.parse(v) as { title: string; body: string; status: string }; return `[${d.status}] ${d.title}${d.body ? `: ${d.body}` : ''}` } catch { return v }
+}
 
 function Changes({ companyId }: { companyId: string }) {
   const { t } = useT()
@@ -46,7 +51,7 @@ function Changes({ companyId }: { companyId: string }) {
     onSuccess: () => { setConfirm(null); setExtra([]); setMore(true); void qc.invalidateQueries({ queryKey: ['api-changes', companyId] }) },
     onError: () => setConfirm(null),
   })
-  const kind = { value: t.keys.kindValue, status: t.keys.kindStatus, note: t.keys.kindNote, file: t.keys.kindFile, context: t.keys.kindContext }
+  const kind = { value: t.keys.kindValue, status: t.keys.kindStatus, note: t.keys.kindNote, file: t.keys.kindFile, context: t.keys.kindContext, decision: t.keys.kindDecision }
   return (
     <Card className="space-y-3">
       <h2 className="font-semibold">{t.keys.historyTitle}</h2>
@@ -77,8 +82,8 @@ function Changes({ companyId }: { companyId: string }) {
                 <div className="text-xs text-muted">{t.history.actorType[c.actor.type]}</div>
               </td>
               <td>{c.taskName}{c.fieldName ? ` / ${c.fieldName}` : ` (${kind[c.kind]})`}</td>
-              <td><Value v={c.oldValue} /></td>
-              <td><Value v={c.newValue} /></td>
+              <td><Value v={c.kind === 'decision' ? decisionText(c.oldValue) : c.oldValue} /></td>
+              <td><Value v={c.kind === 'decision' ? decisionText(c.newValue) : c.newValue} /></td>
               <td className="whitespace-nowrap">
                 {c.undoneAt ? (
                   <Status value="rejected" label={t.keys.undone} />
@@ -220,10 +225,90 @@ function Versions({ companyId, owner }: { companyId: string; owner: boolean }) {
   )
 }
 
+type DecisionForm = { title: string; body: string; status: DecisionStatus }
+
+function DecisionEditor({ initial, busy, onSave, onCancel }: { initial: DecisionForm; busy: boolean; onSave: (f: DecisionForm) => void; onCancel?: () => void }) {
+  const { t } = useT()
+  const [f, setF] = useState(initial)
+  return (
+    <form className="space-y-2 rounded-lg border border-line bg-bg p-4" onSubmit={(e) => { e.preventDefault(); if (f.title.trim()) onSave({ ...f, title: f.title.trim() }) }}>
+      <Field label={t.decisions.titleLabel} required maxLength={200} autoComplete="off" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <TextArea label={t.decisions.bodyLabel} maxLength={5000} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+      <Select label={t.decisions.statusLabel} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as DecisionStatus })}>
+        {Object.entries(t.decisions.statuses).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </Select>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={busy}>{t.decisions.save}</Button>
+        {onCancel && <Button type="button" variant="secondary" onClick={onCancel}>{t.decisions.cancel}</Button>}
+      </div>
+    </form>
+  )
+}
+
+function Decisions({ companyId }: { companyId: string }) {
+  const { t } = useT()
+  const qc = useQueryClient()
+  const [editing, setEditing] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const list = useQuery({ queryKey: ['decisions', companyId], queryFn: () => api.decisions(companyId) })
+  const done = () => { setEditing(null); setConfirm(null); void qc.invalidateQueries({ queryKey: ['decisions', companyId] }); void qc.invalidateQueries({ queryKey: ['api-changes', companyId] }) }
+  const add = useMutation({ mutationFn: (f: DecisionForm) => api.addDecision(companyId, f), onSuccess: done })
+  const update = useMutation({ mutationFn: (v: { id: string; body: Partial<DecisionForm> }) => api.updateDecision(companyId, v.id, v.body), onSuccess: done })
+  const remove = useMutation({ mutationFn: (id: string) => api.deleteDecision(companyId, id), onSuccess: done })
+  return (
+    <Card className="space-y-3">
+      <h2 className="font-semibold">{t.decisions.title}</h2>
+      <p className="text-sm text-muted">{t.decisions.help}</p>
+      <details>
+        <summary className="cursor-pointer text-sm text-accent">{t.decisions.add}</summary>
+        <div className="mt-2"><DecisionEditor key={add.submittedAt} initial={{ title: '', body: '', status: 'decided' }} busy={add.isPending} onSave={(f) => add.mutate(f)} /></div>
+      </details>
+      <ErrorText error={list.error || add.error || update.error || remove.error} />
+      {list.isPending ? (
+        <Loading />
+      ) : (list.data ?? []).length === 0 ? (
+        <p className="text-sm text-muted">{t.decisions.empty}</p>
+      ) : (
+        <ul className="space-y-3">
+          {(list.data ?? []).map((d) => (
+            <li key={d.id} className="rounded-lg border border-line p-3">
+              {editing === d.id ? (
+                <DecisionEditor initial={d} busy={update.isPending} onSave={(f) => update.mutate({ id: d.id, body: f })} onCancel={() => setEditing(null)} />
+              ) : (
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`font-medium ${d.status === 'rejected' ? 'line-through text-muted' : ''}`}>{d.title}</span>
+                    <Status value={d.status === 'rejected' ? 'rejected' : d.status === 'decided' ? 'done' : 'pending'} label={t.decisions.statuses[d.status]} />
+                  </div>
+                  {d.body && <p className="whitespace-pre-wrap break-words text-sm">{d.body}</p>}
+                  <p className="text-xs text-muted">{fmtDate(d.at)} {t.decisions.by(d.createdBy)}</p>
+                  {confirm === d.id ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs">{t.decisions.deleteAsk}</span>
+                      <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(d.id)}>{t.decisions.deleteYes}</Button>
+                      <Button variant="secondary" onClick={() => setConfirm(null)}>{t.decisions.cancel}</Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="secondary" aria-label={`${t.decisions.edit} ${d.title}`} onClick={() => setEditing(d.id)}>{t.decisions.edit}</Button>
+                      {d.status !== 'rejected' && <Button variant="secondary" aria-label={`${t.decisions.reject} ${d.title}`} disabled={update.isPending} onClick={() => update.mutate({ id: d.id, body: { status: 'rejected' } })}>{t.decisions.reject}</Button>}
+                      <Button variant="danger" aria-label={`${t.decisions.delete} ${d.title}`} onClick={() => setConfirm(d.id)}>{t.decisions.delete}</Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
 export default function History() {
   const { t } = useT()
   const { me, tenantId } = useCurrent()
-  const [tab, setTab] = useState<'changes' | 'versions'>('changes')
+  const [tab, setTab] = useState<'changes' | 'versions' | 'decisions'>('changes')
   const team = useQuery({ queryKey: ['team', tenantId], queryFn: () => api.team(tenantId), enabled: !!tenantId })
   const owner = isPlatformAdmin(me.user.role) || team.data?.members.some((m) => m.userId === me.user.id && m.role === 'owner') === true
   if (!tenantId) return <Page title={t.history.title}><PickTenant /></Page>
@@ -231,7 +316,7 @@ export default function History() {
     <Page title={t.history.title}>
       <div className="space-y-4">
         <div role="tablist" aria-label={t.history.tabs} className="flex gap-2">
-          {(['changes', 'versions'] as const).map((k) => (
+          {(['changes', 'versions', 'decisions'] as const).map((k) => (
             <button
               key={k}
               role="tab"
@@ -239,11 +324,11 @@ export default function History() {
               className={`rounded-md border px-3 py-1.5 text-sm ${tab === k ? 'border-accent text-accent' : 'border-line hover:border-accent'}`}
               onClick={() => setTab(k)}
             >
-              {k === 'changes' ? t.history.tabChanges : t.history.tabVersions}
+              {k === 'changes' ? t.history.tabChanges : k === 'versions' ? t.history.tabVersions : t.history.tabDecisions}
             </button>
           ))}
         </div>
-        {tab === 'changes' ? <Changes companyId={tenantId} /> : <Versions companyId={tenantId} owner={owner} />}
+        {tab === 'changes' ? <Changes companyId={tenantId} /> : tab === 'versions' ? <Versions companyId={tenantId} owner={owner} /> : <Decisions companyId={tenantId} />}
       </div>
     </Page>
   )

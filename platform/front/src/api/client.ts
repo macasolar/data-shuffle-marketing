@@ -93,6 +93,11 @@ export const api = {
   testWebhook: (companyId: T.Id, id: T.Id) => post<void>(`/companies/${e(companyId)}/webhooks/${e(id)}/test`),
   apiChanges: (companyId: T.Id, before?: string, limit = 20, actor?: string) =>
     request<T.ApiChange[]>(`/companies/${e(companyId)}/changes?limit=${limit}${before ? `&before=${e(before)}` : ''}${actor ? `&actor=${e(actor)}` : ''}`),
+  decisions: (companyId: T.Id) => request<T.Decision[]>(`/companies/${e(companyId)}/decisions`),
+  addDecision: (companyId: T.Id, body: { title: string; body: string; status: T.DecisionStatus }) => post<T.Decision>(`/companies/${e(companyId)}/decisions`, body),
+  updateDecision: (companyId: T.Id, id: T.Id, body: Partial<{ title: string; body: string; status: T.DecisionStatus }>) => request<T.Decision>(`/companies/${e(companyId)}/decisions/${e(id)}`, { method: 'PATCH', body }),
+  deleteDecision: (companyId: T.Id, id: T.Id) => request<void>(`/companies/${e(companyId)}/decisions/${e(id)}`, { method: 'DELETE' }),
+  domainCheck: (name: string) => request<T.DomainCheck>(`/checklist/domain-check?name=${e(name)}`),
   versions: (companyId: T.Id) => request<T.Version[]>(`/companies/${e(companyId)}/versions`),
   createVersion: (companyId: T.Id, name: string) => post<T.Version>(`/companies/${e(companyId)}/versions`, { name }),
   versionDiff: (companyId: T.Id, id: T.Id, to: string) => request<T.VersionDiff>(`/companies/${e(companyId)}/versions/${e(id)}/diff?to=${e(to)}`),

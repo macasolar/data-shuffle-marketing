@@ -7,6 +7,7 @@ import type { ChecklistFile, ChecklistProgress, ChecklistStatus, Job, PresenceFi
 import { devBrief, type Effort, effectiveStatus, effortOf, fitGuide, NETWORK_LABEL, type Network, profileSeen, profileText, PROFILE_ITEM, QUESTIONS, scanOf, startHere, type Verdict, WHY } from '../checklist/profile.ts'
 import { byItem, draftInput, isFile, itemHref, ITEMS, type Item, type Priority, savedData, type Section, tally } from '../checklist/data.ts'
 import { FileField, FileThumb } from '../checklist/FileField.tsx'
+import { DomainCheck } from '../checklist/DomainCheck.tsx'
 import { SlotSpec } from '../checklist/SlotSpec.tsx'
 import { KIT_ITEM, KIT_SLOTS, kitProgress, parseColors } from '../checklist/kit.ts'
 import { Glyph, GroupIcon, Ring, SectionIcon } from '../checklist/icons.tsx'
@@ -590,7 +591,8 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
                     }
                     const long = (values[f.id] ?? '').length > 120
                     return (
-                      <label key={f.id} className={`block ${long ? 'lg:col-span-2' : ''}`}>
+                      <div key={f.id} className={long || f.id === 'domain-options' || f.id === 'main-domain' ? 'lg:col-span-2' : ''}>
+                      <label className="block">
                         <span className="flex items-center gap-2 font-medium">
                           {f.label[lang]}
                           {row?.values?.[f.id] && <Glyph name="check" className="h-3.5 w-3.5 text-[var(--g)]" />}
@@ -604,6 +606,8 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
                           onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
                         />
                       </label>
+                      {(f.id === 'domain-options' || f.id === 'main-domain') && <DomainCheck />}
+                      </div>
                     )
                   })}
                 </div>

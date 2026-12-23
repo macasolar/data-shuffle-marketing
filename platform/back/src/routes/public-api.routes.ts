@@ -12,6 +12,8 @@ import type { RouteOptions } from "../app.js";
 import { rateKey, requireApiKey } from "../api/auth.js";
 import * as ai from "../api/ai.js";
 import * as cat from "../api/catalogue.js";
+import * as dec from "../api/decisions.js";
+import { assertDomainRate, checkDomain, DomainCheck } from "../api/domain-check.js";
 import * as content from "../api/content.js";
 import * as up from "../api/uploads.js";
 import { config } from "../config.js";
@@ -74,6 +76,11 @@ const DOCS = {
   createVersion: { en: "Save a version of everything the company wrote in the guide. Needs write access", es: "Guarda una versión de todo lo que la empresa escribió en la guía. Requiere permiso de escritura" },
   diffVersion: { en: "What differs between a version and another one (or the current state): by section, task and field", es: "En qué se diferencia una versión de otra (o del estado actual): por sección, tarea y campo" },
   restoreVersion: { en: "Restore a version (all, or one section). Writes the differences as normal changes after saving a before_restore version. Needs write access and an owner of the company", es: "Restaura una versión (toda, o una sección). Escribe las diferencias como cambios normales tras guardar una versión before_restore. Requiere permiso de escritura y ser dueño de la empresa" },
+  domainCheck: { en: "Check with the public registry (RDAP) whether a domain looks free, is registered or could not be checked. Never confirms availability: only buying does", es: "Revisa en el registro público (RDAP) si un dominio parece libre, está registrado o no se pudo revisar. Nunca confirma la disponibilidad: solo comprarlo la confirma" },
+  listDecisions: { en: "The company's decisions log (what was decided and why), newest first", es: "El registro de decisiones de la empresa (qué se decidió y por qué), la más nueva primero" },
+  addDecision: { en: "Record a decision (title, body, status decided, proposed or rejected). Needs write access", es: "Registra una decisión (título, texto, estado decided, proposed o rejected). Requiere permiso de escritura" },
+  patchDecision: { en: "Edit a decision: title, body or status. Needs write access", es: "Edita una decisión: título, texto o estado. Requiere permiso de escritura" },
+  deleteDecision: { en: "Delete a decision (kept in the history). Needs write access", es: "Borra una decisión (queda en el historial). Requiere permiso de escritura" },
   usage: { en: "The key's requests today and this month", es: "Solicitudes de la clave hoy y este mes" },
 } as const;
 const ES_SUMMARY = new Map<string, string>(Object.values(DOCS).map((d) => [d.en, d.es]));
@@ -307,6 +314,32 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         return cat.taskDoc(r.node, req.query.lang);
       },
     );
+    v1.get(
+      "/v1/domain-check",
+      { ...base, schema: { ...tag(DOCS.domainCheck.en), querystring: z.object({ name: z.string().max(253).describe("Lowercase domain: one name plus extension, like mybusiness.com") }), response: { 200: DomainCheck } } },
+      (req) => {
+        assertDomainRate(req.key.id);
+        return checkDomain(req.query.name);
+      },
+    );
+
+    // ---------- decisions log ----------
+    const decisionParams = companyParams.extend({ decisionId: z.uuid() });
+    v1.get("/v1/companies/:id/decisions", { ...base, schema: { ...tag(DOCS.listDecisions.en), params: companyParams, response: { 200: svc.DecisionsList } } }, (req) => dec.listFor(req.key, req.params.id));
+    v1.post(
+      "/v1/companies/:id/decisions",
+      { ...base, schema: { ...tag(DOCS.addDecision.en), headers, params: companyParams, body: dec.DecisionBody, response: { 201: svc.DecisionView } } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await dec.addFor(req.key, req.params.id, req.body), status: 201 })),
+    );
+    v1.patch(
+      "/v1/companies/:id/decisions/:decisionId",
+      { ...base, schema: { ...tag(DOCS.patchDecision.en), headers, params: decisionParams, body: dec.DecisionPatch, response: { 200: svc.DecisionView } } },
+      (req, reply) => write(req, reply, async () => ({ used: [], body: await dec.updateFor(req.key, req.params.id, req.params.decisionId, req.body) })),
+    );
+    v1.delete("/v1/companies/:id/decisions/:decisionId", { ...base, schema: { ...tag(DOCS.deleteDecision.en), params: decisionParams } }, async (req, reply) => {
+      await dec.removeFor(req.key, req.params.id, req.params.decisionId);
+      return reply.code(204).send();
+    });
     v1.get("/v1/usage", { ...base, schema: { ...tag(DOCS.usage.en), response: { 200: svc.Usage } } }, (req) => svc.getUsage(req.key));
   };
   await app.register(v1Routes);
@@ -333,7 +366,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         { instructions: `${k.wizardOnly ? "The plan allows only the profile wizard: create the company (create_company) and fill in the business profile with the person (get_profile_questions, set_profile). The rest of the guide needs another plan. " : ""}Iapuru server version ${config.APP_VERSION}. If a tool mentioned in the docs is missing, ask the person to reconnect (in Claude Code: /mcp, then reconnect).` },
       );
       // An OAuth token on a plan without MCP gets the wizard tools only; the others are dropped after registering.
-      const WIZARD_TOOLS = new Set(["list_companies", "create_company", "get_profile_questions", "set_profile", "get_profile", "get_usage"]);
+      const WIZARD_TOOLS = new Set(["list_companies", "create_company", "get_profile_questions", "set_profile", "get_profile", "get_usage", "check_domain"]);
       const registerTool = ((name: string, ...rest: unknown[]) => {
         const t = (server.registerTool as (...a: unknown[]) => { remove(): void })(name, ...rest);
         if (k.wizardOnly && !WIZARD_TOOLS.has(name)) t.remove();
@@ -494,6 +527,26 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         "what_changed",
         { description: "The changes made to the company's guide since a date (who, what, old and new value), newest first.", inputSchema: { ...company, since: z.iso.datetime({ offset: true }).describe("ISO date and time"), limit: z.number().int().min(1).max(100).optional() } },
         ({ company_id, since, limit }) => tool(() => ver.changesSince(k, company_id, since, limit)),
+      );
+      registerTool(
+        "check_domain",
+        { description: "Checks with the public registry (RDAP) whether a domain looks free, is registered or could not be checked. Never says \"available\": only buying confirms it, so compare the renewal price and the minimum term. Name: lowercase, one name plus extension, like mybusiness.com.", inputSchema: { name: z.string().max(253) } },
+        ({ name }) =>
+          tool(async () => {
+            assertDomainRate(k.id);
+            return checkDomain(name);
+          }),
+      );
+      registerTool("list_decisions", { description: "The company's decisions log: what the business decided and why, newest first.", inputSchema: company }, ({ company_id }) => tool(() => dec.listFor(k, company_id)));
+      registerTool(
+        "add_decision",
+        { description: "Records a decision and why (domain chosen, name, networks...). status: decided (default), proposed or rejected. Needs write access.", inputSchema: { ...company, title: z.string().trim().min(1).max(200), body: z.string().max(5000).optional(), status: dec.Status.optional() } },
+        ({ company_id, title, body, status }) => tool(() => dec.addFor(k, company_id, dec.DecisionBody.parse({ title, body, status }))),
+      );
+      registerTool(
+        "update_decision",
+        { description: "Edits a decision: title, body and/or status (for example rejected). Needs write access.", inputSchema: { ...company, decision_id: z.uuid(), title: z.string().trim().min(1).max(200).optional(), body: z.string().max(5000).optional(), status: dec.Status.optional() } },
+        ({ company_id, decision_id, title, body, status }) => tool(() => dec.updateFor(k, company_id, decision_id, dec.DecisionPatch.parse({ title, body, status }))),
       );
       registerTool("get_usage", { description: "Requests made with this key today and this month, and the plan's daily limit." }, () => tool(() => svc.getUsage(k)));
 

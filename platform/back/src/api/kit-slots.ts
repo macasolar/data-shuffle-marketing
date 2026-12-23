@@ -5,6 +5,8 @@ const LOGO = "image/png,image/svg+xml,image/webp,image/jpeg";
 const VEC = "image/svg+xml,application/pdf,application/postscript,.ai,.eps";
 const VID = "video/mp4,video/quicktime,video/webm";
 export const KIT_ITEM = "media-kit";
+/** How a file target is named in the API and MCP: `kit:<slot>` or `task/field`. */
+export const targetOf = (itemId: string, fieldId: string) => (itemId === KIT_ITEM ? `kit:${fieldId}` : `${itemId}/${fieldId}`);
 export const KIT_SLOTS: Record<string, KitSlot> = {
   "logo-primary": { kind: "file", es: "Logo principal", accept: LOGO, public: true },
   "logo-dark": { kind: "file", es: "Logo para fondo oscuro", accept: LOGO, public: true },

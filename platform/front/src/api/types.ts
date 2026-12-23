@@ -84,11 +84,16 @@ export type ApiChange = {
   taskName: string
   fieldId: string | null
   fieldName: string | null
-  kind: 'value' | 'status' | 'note' | 'file' | 'context'
+  kind: 'value' | 'status' | 'note' | 'file' | 'context' | 'decision'
   oldValue: string | null
   newValue: string | null
   undoneAt: string | null
 }
+export type DecisionStatus = 'decided' | 'proposed' | 'rejected'
+/** GET /companies/:id/decisions item, newest first. */
+export type Decision = { id: Id; at: string; title: string; body: string; status: DecisionStatus; createdBy: string; updatedAt: string }
+/** GET /checklist/domain-check: never "available", only "looks free". */
+export type DomainCheck = { name: string; status: 'looks_free' | 'registered' | 'unknown'; label: string; registrar: string | null; expires: string | null; note: string }
 /** GET /companies: a member's companies with their task statuses and business profile. */
 export type CompanyProgress = Company & { progress: { itemId: string; status: ChecklistStatus }[]; profile: Record<string, string>; helpRequests?: number }
 /** GET /me/usage: this month's AI spend of the member across companies; limitUsd null = no cap. */

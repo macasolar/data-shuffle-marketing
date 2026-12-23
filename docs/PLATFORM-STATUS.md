@@ -108,6 +108,20 @@ Verified on the dev database with an in-process smoke; the worker's two pg-boss 
 - `create_upload_url` (MCP, `POST /v1/companies/{id}/upload-urls`): single-use 15 minute link, `PUT /api/uploads/:token` with the raw bytes (20 per minute per IP). Table `dsm_upload_tokens` keeps only the sha256 of the token. The PUT runs putFile as the key or connection that made the link; a refused file gives the link back. Not for wizard-only tokens.
 - `upload_from_url` (MCP, `POST /v1/companies/{id}/files/from-url`): https only (http://localhost outside production), webhook URL check plus `safeLookup` at connect time, 3 redirects each re-checked, 10 s in total, 25 MB cap.
 
+## Domain check, decisions log, file targets (2026-12-23, migration 0019)
+
+- **Domain check** (`platform/back/src/api/domain-check.ts`): public RDAP through the IANA bootstrap (cached a day), https
+  only, 8 s, `getOnce` with the address guard. 404 "Looks free", 200 "Registered" (registrar, expiry), else "Couldn't
+  check"; never "available". 30 a minute per person or key (in memory). Portal `GET /checklist/domain-check?name=`,
+  API `GET /v1/domain-check?name=`, MCP `check_domain` (also in the wizard-only set). UI: under `domain-options` (choose-name) and `main-domain` (own-domain).
+  Only one label plus the TLD is accepted, so `.com.pa` names are refused until the 2-level case is wanted.
+- **Decisions** (`dsm_decisions`, `src/api/decisions.ts`): portal `/companies/:id/decisions` (History page, tab
+  "Decisiones"), API `/v1/companies/{id}/decisions` (+ PATCH/DELETE), MCP `list_decisions`, `add_decision`,
+  `update_decision`; latest 20 in `get_business_facts` as `decisions`. Each write is a `dsm_changes` row of kind
+  `decision` (not undoable), snapshots carry them, diff and restore handle them (a version saved before this has no list and is skipped).
+- API and MCP file views now carry only `target` (`kit:<slot>` or `task/field`); the portal's own routes keep `fieldId`.
+- `x-content-type-options` sent twice: the API sets it once and this repo's front nginx adds none, so the second copy comes from the TLS proxy (stenmur) in front. Not fixable here.
+
 ## Built
 
 | Area | Where | State |

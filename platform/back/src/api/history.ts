@@ -2,11 +2,12 @@
 // window of the owner's plan, saved versions (dsm_versions) to compare and restore, and the daily purge.
 import { and, count, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { allFields, type Lang, loadCatalogue, resolve, text } from "./catalogue.js";
+import { DECISIONS_TASK, restoreDecision } from "./decisions.js";
 import { KIT_ITEM, KIT_SLOTS } from "./kit-slots.js";
 import type { Actor, Log, Tx } from "./write.js";
 import { entitlementsOf, ownerOf } from "../billing/plans.js";
 import { getDb } from "../db/client.js";
-import { changes, checklistFiles, checklistProgress, tenants, users, type VersionSnapshot, versions, VERSION_KINDS } from "../db/schema.js";
+import { changes, checklistFiles, decisions, checklistProgress, tenants, users, type VersionSnapshot, versions, VERSION_KINDS } from "../db/schema.js";
 import { AppError, notFound } from "../errors.js";
 import { eraseChecklistFile } from "../media/checklist-files.js";
 import { CONTEXT_KEY } from "../routes/checklist.routes.js";
@@ -94,7 +95,13 @@ export async function snapshotOf(tx: Tx, tenantId: string): Promise<VersionSnaps
     .where(and(eq(checklistFiles.tenantId, tenantId), isNull(checklistFiles.deletedAt)));
   const [t] = await tx.select({ settings: tenants.settings }).from(tenants).where(eq(tenants.id, tenantId));
   const context = t?.settings[CONTEXT_KEY];
-  return { progress: progress.sort((a, b) => (a.itemId < b.itemId ? -1 : 1)), files: files.sort((a, b) => (a.id < b.id ? -1 : 1)), context: typeof context === "string" ? context : "" };
+  const decided = await tx.select({ id: decisions.id, title: decisions.title, body: decisions.body, status: decisions.status }).from(decisions).where(and(eq(decisions.tenantId, tenantId), isNull(decisions.deletedAt)));
+  return {
+    progress: progress.sort((a, b) => (a.itemId < b.itemId ? -1 : 1)),
+    files: files.sort((a, b) => (a.id < b.id ? -1 : 1)),
+    context: typeof context === "string" ? context : "",
+    decisions: decided.sort((a, b) => (a.id < b.id ? -1 : 1)),
+  };
 }
 
 export type VersionRef = { id: string; name: string; kind: Kind; createdAt: Date };
@@ -150,7 +157,7 @@ async function versionRow(tenantId: string, id: string) {
 }
 
 // ---------- comparing ----------
-export type Entry = { itemId: string; kind: "value" | "status" | "note" | "file" | "context"; key: string | null; fileId?: string; before: string | null; after: string | null };
+export type Entry = { itemId: string; kind: "value" | "status" | "note" | "file" | "context" | "decision"; key: string | null; fileId?: string; before: string | null; after: string | null };
 const blank: State = { status: "pending", note: null, values: {} };
 
 /** What it takes to go from snapshot `a` to snapshot `b`. */
@@ -166,6 +173,15 @@ export function diffSnapshots(a: VersionSnapshot, b: VersionSnapshot): Entry[] {
   const [fa, fb] = [new Map(a.files.map((f) => [f.id, f])), new Map(b.files.map((f) => [f.id, f]))];
   for (const [id, f] of fa) if (!fb.has(id)) out.push({ itemId: f.itemId, kind: "file", key: f.fieldId, fileId: id, before: f.name, after: null });
   for (const [id, f] of fb) if (!fa.has(id)) out.push({ itemId: f.itemId, kind: "file", key: f.fieldId, fileId: id, before: null, after: f.name });
+  // A version saved before decisions existed has no list: skip them, so a restore never deletes what it never knew.
+  if (a.decisions && b.decisions) {
+    const [da, db] = [new Map(a.decisions.map((d) => [d.id, d])), new Map(b.decisions.map((d) => [d.id, d]))];
+    const text = (d?: { title: string; body: string; status: string }) => (d ? JSON.stringify({ title: d.title, body: d.body, status: d.status }) : null);
+    for (const id of [...new Set([...da.keys(), ...db.keys()])].sort()) {
+      const [x, y] = [text(da.get(id)), text(db.get(id))];
+      if (x !== y) out.push({ itemId: DECISIONS_TASK, kind: "decision", key: id, before: x, after: y });
+    }
+  }
   if (a.context !== b.context) out.push({ itemId: "context", kind: "context", key: null, before: a.context || null, after: b.context || null });
   return out;
 }
@@ -174,11 +190,13 @@ const PSEUDO = {
   brand: { es: "Kit de marca", en: "Brand kit", order: 1000 },
   profile: { es: "Perfil del negocio", en: "Business profile", order: 1001 },
   context: { es: "Contexto del negocio", en: "Business context", order: 1002 },
+  decisions: { es: "Decisiones", en: "Decisions", order: 1003 },
 };
 
 /** Where an entry shows: the catalogue's section and task, or a pseudo-section (brand kit, profile, context). */
 function place(e: Entry, lang: Lang) {
   const pseudo = (id: keyof typeof PSEUDO, taskName: string, fieldName: string | null) => ({ sectionId: id as string, sectionName: PSEUDO[id][lang], order: PSEUDO[id].order, taskName, fieldName });
+  if (e.itemId === DECISIONS_TASK) return pseudo("decisions", PSEUDO.decisions[lang], null);
   if (e.itemId === "context") return pseudo("context", PSEUDO.context[lang], null);
   if (e.itemId === KIT_ITEM) return pseudo("brand", PSEUDO.brand[lang], e.key ? (KIT_SLOTS[e.key]?.es ?? e.key) : null);
   const sections = loadCatalogue();
@@ -193,9 +211,14 @@ export function sectionsOf(entries: Entry[], lang: Lang) {
   const groups = new Map<string, { order: number; sectionId: string; sectionName: string; items: object[] }>();
   for (const e of entries) {
     const p = place(e, lang);
+    const show = (v: string | null) => {
+      if (e.kind !== "decision" || v === null) return v;
+      const d = JSON.parse(v) as { title: string; body: string; status: string };
+      return `[${d.status}] ${d.title}${d.body ? `\n${d.body}` : ""}`;
+    };
     const g = groups.get(p.sectionId) ?? { order: p.order, sectionId: p.sectionId, sectionName: p.sectionName, items: [] };
     groups.set(p.sectionId, g);
-    g.items.push({ taskId: e.itemId, taskName: p.taskName, fieldId: e.key ? `${e.itemId}/${e.key}` : null, fieldName: p.fieldName, kind: e.itemId === KIT_ITEM && e.kind === "value" ? "kit" : e.kind, before: e.before, after: e.after });
+    g.items.push({ taskId: e.itemId, taskName: p.taskName, fieldId: e.key ? `${e.itemId}/${e.key}` : null, fieldName: p.fieldName, kind: e.itemId === KIT_ITEM && e.kind === "value" ? "kit" : e.kind, before: show(e.before), after: show(e.after) });
   }
   return [...groups.values()].sort((a, b) => a.order - b.order).map((g) => ({ sectionId: g.sectionId, sectionName: g.sectionName, items: g.items }));
 }
@@ -227,10 +250,15 @@ export async function restoreVersion(tenantId: string, versionId: string, who: {
     const log: Map<string, Log[]> = new Map();
     const add = (itemId: string, l: Log) => log.set(itemId, [...(log.get(itemId) ?? []), l]);
     const state = new Map<string, State>(current.progress.map((r) => [r.itemId, { status: r.status, note: r.note, values: { ...r.values } }]));
+    let changed = 0;
     for (const e of entries) {
       const gid = e.key ? `${e.itemId}/${e.key}` : null;
       if (e.kind === "context") {
         await writeContext(tx, tenantId, e.after ?? "", who.actor);
+        continue;
+      }
+      if (e.kind === "decision") {
+        changed += await restoreDecision(tx, tenantId, who.actor, e.key!, e.before, e.after);
         continue;
       }
       if (e.kind === "file") {
@@ -247,7 +275,7 @@ export async function restoreVersion(tenantId: string, versionId: string, who: {
       else s.values[e.key!] = e.after;
       add(e.itemId, { kind: e.kind, fieldId: gid, oldValue: e.before, newValue: e.after });
     }
-    let changed = entries.filter((e) => e.kind === "context").length;
+    changed += entries.filter((e) => e.kind === "context").length;
     for (const [itemId, rows] of log) {
       const s = state.get(itemId);
       if (s && rows.some((r) => r.kind !== "file")) {

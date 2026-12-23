@@ -610,6 +610,7 @@ export const oauthConnections = pgTable("dsm_oauth_connections", {
 
 // Every change made through the public API (key or OAuth connection): one row per field, status or note, so owners
 // and editors can see it and undo it. `fieldId` is the global id `task/field`.
+export const CHANGE_KINDS = ["value", "status", "note", "file", "context", "decision"] as const;
 export const changes = pgTable(
   "dsm_changes",
   {
@@ -622,14 +623,14 @@ export const changes = pgTable(
     actorLabel: text("actor_label").notNull(),
     taskId: text("task_id").notNull(),
     fieldId: text("field_id"),
-    kind: text("kind").$type<"value" | "status" | "note" | "file" | "context">().notNull(),
+    kind: text("kind").$type<(typeof CHANGE_KINDS)[number]>().notNull(),
     oldValue: text("old_value"),
     newValue: text("new_value"),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
     undoneAt: timestamp("undone_at", { withTimezone: true }),
     undoneBy: uuid("undone_by").references(() => users.id, { onDelete: "set null" }),
   },
-  (t) => [index("dsm_changes_tenant_at").on(t.tenantId, t.at), check("dsm_changes_kind", inList(t.kind, ["value", "status", "note", "file", "context"]))],
+  (t) => [index("dsm_changes_tenant_at").on(t.tenantId, t.at), check("dsm_changes_kind", inList(t.kind, CHANGE_KINDS))],
 );
 
 // Responses kept 24 hours for the Idempotency-Key header of the API's writes (same user, key and request = same answer).
@@ -675,6 +676,8 @@ export type VersionSnapshot = {
   progress: { itemId: string; status: string; note: string | null; values: Record<string, string> }[];
   files: { id: string; itemId: string; fieldId: string; name: string }[];
   context: string;
+  /** Absent in versions saved before decisions existed. */
+  decisions?: { id: string; title: string; body: string; status: string }[];
 };
 export const versions = pgTable(
   "dsm_versions",
@@ -712,4 +715,31 @@ export const uploadTokens = pgTable(
     usedAt: timestamp("used_at", { withTimezone: true }),
   },
   (t) => [index("dsm_upload_tokens_expires").on(t.expiresAt)],
+);
+
+// What the business decided and why (domain, naming, networks...), so the person and their assistant remember. Soft-deleted.
+export const DECISION_STATUSES = ["decided", "proposed", "rejected"] as const;
+export const decisions = pgTable(
+  "dsm_decisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    status: text("status").$type<(typeof DECISION_STATUSES)[number]>().notNull().default("decided"),
+    createdByType: text("created_by_type").$type<"key" | "connection" | "user">().notNull(),
+    createdById: uuid("created_by_id").notNull(),
+    createdByLabel: text("created_by_label").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("dsm_decisions_tenant_at").on(t.tenantId, t.at),
+    check("dsm_decisions_status", inList(t.status, DECISION_STATUSES)),
+    check("dsm_decisions_title", sql`char_length(${t.title}) between 1 and 200`),
+    check("dsm_decisions_body", sql`char_length(${t.body}) <= 5000`),
+  ],
 );

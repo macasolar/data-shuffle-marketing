@@ -7,9 +7,10 @@ import { getDb } from "../db/client.js";
 import { withUrls } from "../media/public-files.js";
 import { apiUsage, checklistFiles, checklistProgress, jobs, jobSteps, tenants, memberships } from "../db/schema.js";
 import { config } from "../config.js";
-import { KIT_ITEM, KIT_SLOTS } from "./kit-slots.js";
+import { KIT_ITEM, KIT_SLOTS, targetOf } from "./kit-slots.js";
 import { notFound } from "../errors.js";
 import { whyNot } from "./profile-rules.js";
+import { listDecisions } from "./decisions.js";
 import { CONTEXT_KEY } from "../routes/checklist.routes.js";
 
 /** The authenticated key: who, what it may reach and what the plan allows. */
@@ -24,7 +25,7 @@ export const Company = z.object({ id: z.uuid(), name: z.string(), role: z.enum([
 export const Status = z.enum(["pending", "done", "na"]);
 const Fit = { applies: z.boolean().describe("False when the business profile rules the task out (then status is na unless done)"), whyNot: z.string().nullable() };
 export const TaskSummary = z.object({ id: z.string(), name: z.string(), section: z.string(), title: z.string(), priority: z.string(), status: Status, ...Fit });
-export const FileView = z.object({ id: z.uuid(), field: z.string(), name: z.string(), mime: z.string(), size: z.number(), createdAt: z.date(), publicUrl: z.string().nullable().describe("Versioned public link (never changes) when the target is a public image, else null"), latestUrl: z.string().nullable().describe("Stable link that always serves the newest file of a single-file public target, else null") });
+export const FileView = z.object({ id: z.uuid(), target: z.string().describe('"kit:<slot>" or "task/field"'), name: z.string(), mime: z.string(), size: z.number(), createdAt: z.date(), publicUrl: z.string().nullable().describe("Versioned public link (never changes) when the target is a public image, else null"), latestUrl: z.string().nullable().describe("Stable link that always serves the newest file of a single-file public target, else null") });
 /** `type` text, file (upload_file with the field) or kit (lives in the brand kit: `kit` lists its slots, `kitSlot` is the first; files go with upload_file "kit:<slot>", text with set_brand_kit). */
 const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string().nullable(), type: z.enum(["text", "file", "kit"]), kit: z.array(z.string()).optional(), kitSlot: z.string().optional(), files: z.array(FileView).optional().describe("Kit fields: the files held by their kit slots; value holds the text of a text kit slot") });
 /** A task's progress: values keyed by the field id inside the task, `fields` with the global id and name of each. */
@@ -81,14 +82,14 @@ const progressOf = (tenantId: string) =>
     .from(checklistProgress)
     .where(eq(checklistProgress.tenantId, tenantId));
 
-/** The files uploaded to a task's fields (or to the brand kit), `field` as the global field id (`task/field`). */
+/** The files uploaded to a task's fields (or to the brand kit), `target` as `task/field` or `kit:<slot>`. */
 export async function filesOf(tenantId: string, itemId: string) {
   const rows = await getDb()
     .select({ id: checklistFiles.id, fieldId: checklistFiles.fieldId, name: checklistFiles.name, mime: checklistFiles.mime, size: checklistFiles.size, createdAt: checklistFiles.createdAt })
     .from(checklistFiles)
     .where(and(eq(checklistFiles.tenantId, tenantId), eq(checklistFiles.itemId, itemId), isNull(checklistFiles.deletedAt)))
     .orderBy(asc(checklistFiles.createdAt));
-  return (await withUrls(tenantId, rows.map((f) => ({ ...f, itemId })))).map(({ id, fieldId, name, mime, size, createdAt, publicUrl, latestUrl }) => ({ id, name, mime, size, createdAt, field: `${itemId}/${fieldId}`, publicUrl, latestUrl }));
+  return (await withUrls(tenantId, rows.map((f) => ({ ...f, itemId })))).map(({ id, fieldId, name, mime, size, createdAt, publicUrl, latestUrl }) => ({ id, name, mime, size, createdAt, target: targetOf(itemId, fieldId), publicUrl, latestUrl }));
 }
 
 export async function getProfile(k: KeyCtx, id: string) {
@@ -97,10 +98,14 @@ export async function getProfile(k: KeyCtx, id: string) {
   return { ...c, profile: rows.find((r) => r.itemId === PROFILE_ITEM)?.values ?? {} };
 }
 
+// Defined here, not in decisions.ts, which imports this module: a schema used at load time must not sit in an import cycle.
+export const DecisionView = z.object({ id: z.uuid(), at: z.date(), title: z.string(), body: z.string(), status: z.enum(["decided", "proposed", "rejected"]), createdBy: z.string(), updatedAt: z.date() });
+export const DecisionsList = z.array(DecisionView);
 export const BusinessFacts = z.object({
   name: z.string(),
   context: z.string(),
   facts: z.array(z.object({ task: z.string(), section: z.string(), values: z.record(z.string(), z.string()) })),
+  decisions: DecisionsList.describe("The latest 20 decisions the business recorded and why, newest first"),
 });
 
 /** Everything the business saved, once, readable by its assistant: the free-text context and each task's field values. */
@@ -117,7 +122,7 @@ export async function getBusinessFacts(k: KeyCtx, id: string) {
     if (!item || !entries.length) return [];
     return [{ task: en(item.title) ?? item.id, section: item.section, values: Object.fromEntries(entries.map(([key, v]) => [labels.get(key) ?? key, v])) }];
   });
-  return { name: c.name, context: typeof context === "string" ? context : "", facts };
+  return { name: c.name, context: typeof context === "string" ? context : "", facts, decisions: await listDecisions(id, 20) };
 }
 
 /** The latest succeeded presence-plan job's answer, or null. */
@@ -155,7 +160,7 @@ const kitOf = async (id: string, rows: Progress[], list: RawTask[]): Promise<Kit
 const kitField = (f: { kit?: string[] }, kit: Kit | undefined, own?: string) => {
   const slots = f.kit ?? [];
   const text = slots.find((s) => KIT_SLOTS[s]?.kind !== "file" && kit?.values[s]?.trim());
-  return { value: own ?? (text ? kit!.values[text]! : null), files: (kit?.files ?? []).filter((x) => slots.some((s) => x.field === `${KIT_ITEM}/${s}`)) };
+  return { value: own ?? (text ? kit!.values[text]! : null), files: (kit?.files ?? []).filter((x) => slots.some((s) => x.target === `kit:${s}`)) };
 };
 const stateOf = (t: RawTask, sectionId: string, profile: Record<string, string> | undefined, p?: Progress, kit?: Kit): z.infer<typeof TaskState> => ({
   id: t.id,

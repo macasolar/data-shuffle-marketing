@@ -72,6 +72,7 @@ export const connect = {
     { t: { es: 'Agrega el conector', en: 'Add the connector' } as L, d: { es: 'En Claude Code, ejecuta este comando (en otros asistentes, agrega un conector con la dirección del final):', en: 'In Claude Code, run this command (in other assistants, add a connector with the address at the end):' } as L },
     { t: { es: 'Inicia sesión y da permiso', en: 'Sign in and allow' } as L, d: { es: 'Escribe /mcp, elige Authenticate e inicia sesión. Verá todas tus empresas; marca "Permitir que haga cambios" si quieres que también llene datos. Lo desconectas cuando quieras.', en: 'Type /mcp, choose Authenticate and sign in. It sees all your companies; tick "Allow it to make changes" if you want it to fill in data too. You can disconnect it any time.' } as L },
   ],
+  updateNote: { es: 'Después de una actualización, si falta una herramienta nueva, quita el conector y agrégalo de nuevo.', en: 'After an update, if a new tool is missing, remove and add the connector again.' } as L,
   askTitle: { es: 'Qué le puedes pedir', en: 'What you can ask' } as L,
   asks: {
     es: ['¿Qué me falta para aparecer en Google?', 'Escríbeme la bio de Instagram con los datos de mi negocio.', 'Prepara el mensaje de WhatsApp para pedir reseñas.'],

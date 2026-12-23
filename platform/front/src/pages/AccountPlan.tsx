@@ -176,6 +176,7 @@ function Connect({ mcp }: { mcp: string }) {
         <h4 className="mb-1 font-medium">{t.connect.otherTitle}</h4>
         <p>{t.connect.other}</p>
       </div>
+      <p className="text-muted">{t.connect.afterUpdate}</p>
       <div>
         <h4 className="mb-1 font-medium">{t.connect.askTitle}</h4>
         <ul className="list-disc space-y-1 pl-5">{t.connect.asks.map((s) => <li key={s}>{s}</li>)}</ul>

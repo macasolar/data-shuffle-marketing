@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { RouteOptions } from "../app.js";
 import { assertTenant, PRESENCE_ROLES, requireRole } from "../auth/guards.js";
 import { loadCatalogue } from "../api/catalogue.js";
+import { assertDomainRate, checkDomain } from "../api/domain-check.js";
 import { announceVersion, AUTO_NAME, autoVersion, createVersion, diffTask, record, userActor, writeContext, type VersionRef } from "../api/history.js";
 import { emit } from "../webhooks/webhooks.js";
 import { requireAi } from "../billing/plans.js";
@@ -71,6 +72,12 @@ export const checklistRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       })
       .from(checklistProgress)
       .leftJoin(users, eq(users.id, checklistProgress.updatedBy));
+
+  // Looks a domain up in the public registry; 30 a minute per person.
+  app.get("/checklist/domain-check", { schema: { querystring: z.object({ name: z.string().max(253) }) } }, async (req) => {
+    assertDomainRate(req.auth.id);
+    return checkDomain(req.query.name);
+  });
 
   app.get("/checklist", { schema: { querystring: tenantQuery } }, async (req) => {
     assertTenant(req.auth, req.query.tenantId);

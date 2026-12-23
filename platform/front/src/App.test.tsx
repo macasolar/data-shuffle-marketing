@@ -1238,6 +1238,7 @@ test('API y MCP on the free plan shows the claude mcp add command, the next plan
   expect(await screen.findByText(`claude mcp add --transport http iapuru ${location.origin}/api/mcp`)).toBeInTheDocument()
   expect(await screen.findByText(/Con Esencial \(USD 19 al mes\) tu asistente usa toda la guía\./)).toBeInTheDocument()
   expect(screen.getByText(/Después de cambiar de plan, desconecta y vuelve a conectar tu asistente para que vea todas las herramientas\./)).toBeInTheDocument()
+  expect(screen.getByText('Después de una actualización, si falta una herramienta nueva, quita el conector y agrégalo de nuevo.')).toBeInTheDocument()
 })
 
 test('the landing shows the iapuru wordmark and the maker line', async () => {
@@ -1262,4 +1263,43 @@ test('the default language follows the browser and a saved choice wins', () => {
   browser('es-PA')
   localStorage.setItem('dsm.lang', 'en')
   expect(initialLang()).toBe('en')
+})
+
+const decision = (over: Record<string, unknown> = {}) => ({ id: 'd1', at: '2026-12-10T10:00:00Z', title: 'Dominio: panaderia.com', body: 'Renovación más barata', status: 'decided', createdBy: 'ana@example.com', updatedAt: '2026-12-10T10:00:00Z', ...over })
+
+test('History page, Decisiones tab: lists, adds, marks as rejected and deletes after confirming', async () => {
+  setToken('t')
+  const spy = historyApi({
+    'GET /companies/t1/decisions': [decision()],
+    'POST /companies/t1/decisions': decision({ id: 'd2', title: 'Nombre final' }),
+    'PATCH /companies/t1/decisions/d1': decision({ status: 'rejected' }),
+    'DELETE /companies/t1/decisions/d1': undefined,
+  })
+  renderAt('/presencia/historial')
+  fireEvent.click(await screen.findByRole('tab', { name: 'Decisiones' }))
+  expect(await screen.findByText('Dominio: panaderia.com')).toBeInTheDocument()
+  expect(screen.getByText('Renovación más barata')).toBeInTheDocument()
+  expect(screen.getByText('Anota qué decidiste y por qué, para que tú y tu asistente lo recuerden.')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Agregar decisión'))
+  fireEvent.change(screen.getByLabelText('Decisión'), { target: { value: 'Nombre final' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/decisions', expect.objectContaining({ method: 'POST', body: JSON.stringify({ title: 'Nombre final', body: '', status: 'decided' }) })))
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar como descartada Dominio: panaderia.com' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/decisions/d1', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ status: 'rejected' }) })))
+  fireEvent.click(screen.getByRole('button', { name: 'Borrar Dominio: panaderia.com' }))
+  expect(spy.mock.calls.some((c) => (c[1] as RequestInit | undefined)?.method === 'DELETE')).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, borrar' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/decisions/d1', expect.objectContaining({ method: 'DELETE' })))
+})
+
+test('History page: a decision change reads as text, and an empty Decisiones tab says how to start', async () => {
+  setToken('t')
+  historyApi({
+    'GET /companies/t1/decisions': [],
+    'GET /companies/t1/changes?limit=20': [changeItem({ kind: 'decision', taskName: 'decisions', fieldName: null, oldValue: null, newValue: JSON.stringify({ title: 'Dominio', body: 'barato', status: 'decided' }) })],
+  })
+  renderAt('/presencia/historial')
+  expect(await screen.findByText('[decided] Dominio: barato')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('tab', { name: 'Decisiones' }))
+  expect(await screen.findByText(/Aún no hay decisiones/)).toBeInTheDocument()
 })
