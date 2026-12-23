@@ -50,7 +50,7 @@ export const wellKnownRoutes: FastifyPluginAsync = async (app) => {
     authorization_servers: [baseUrl(req)],
     bearer_methods_supported: ["header"],
     scopes_supported: ["read", "write"],
-    resource_name: "Data-Shuffle",
+    resource_name: "Iapuru",
   });
   const server = (req: FastifyRequest) => ({
     issuer: baseUrl(req),

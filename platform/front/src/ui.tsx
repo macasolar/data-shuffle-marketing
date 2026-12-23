@@ -87,8 +87,15 @@ export const PickTenant = () => <Empty>{useT().t.common.pickTenant}</Empty>
 export const Loading = () => <p className="text-sm text-muted">{useT().t.common.loading}</p>
 
 /** The chosen language for everything below it, kept in localStorage; Spanish unless English was picked. */
+/** A saved choice wins; otherwise Spanish when the browser's first language is Spanish, else English. */
+export function initialLang(): Lang {
+  const saved = localStorage.getItem(LANG_KEY)
+  if (saved === 'es' || saved === 'en') return saved
+  return navigator.languages?.[0]?.toLowerCase().startsWith('es') ? 'es' : 'en'
+}
+
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setState] = useState<Lang>(() => (localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'es'))
+  const [lang, setState] = useState<Lang>(initialLang)
   const t = DICTS[lang]
   setLocale(t.locale) // before children render, so the fmt* helpers format in this language
   useEffect(() => {

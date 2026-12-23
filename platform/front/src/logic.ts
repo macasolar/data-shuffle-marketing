@@ -40,6 +40,9 @@ export const GROUP_COLOR: Record<PresenceGroup, string> = {
   growth: '#e8503a',
   automation: '#2dd4bf',
 }
+
+/** The same colours darkened for light backgrounds (print, emails, light surfaces). */
+export const GROUP_COLOR_LIGHT: Record<PresenceGroup, string> = { base: '#c98a12', web: '#0284c7', local: '#059669', social: '#7c3aed', growth: '#d03c27', automation: '#0d9488' }
 /** The brand kit's own colour. */
 export const KIT_COLOR = '#f472b6'
 

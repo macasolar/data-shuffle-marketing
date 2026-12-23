@@ -60,7 +60,7 @@ export async function emit(tenantId: string, event: WebhookEvent, data: unknown)
 }
 
 /** Sends "ping" to one webhook now (the portal's test button). */
-export const ping = (w: { id: string; tenantId: string }) => enqueue(w.id, w.tenantId, "ping", { message: "Test from Data-Shuffle" });
+export const ping = (w: { id: string; tenantId: string }) => enqueue(w.id, w.tenantId, "ping", { message: "Test from Iapuru" });
 
 const TERMINAL = ["succeeded", "failed", "cancelled", "over_budget"];
 /** Called when a job's status changes: a finished job fires job.finished, and a finished plan also plan.ready. */

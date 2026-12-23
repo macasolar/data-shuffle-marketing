@@ -604,7 +604,7 @@ Lo que NO se debe decir o prometer:
     approve: 'Permitir acceso',
     cancel: 'Cancelar',
     invalid: 'Este enlace de conexión no es válido. Vuelve a tu asistente e inténtalo de nuevo.',
-    needMember: 'Para conectar un asistente entra con una cuenta personal de Data-Shuffle (no una cuenta de empresa).',
+    needMember: 'Para conectar un asistente entra con una cuenta personal de Iapuru (no una cuenta de empresa).',
   },
   keys: {
     title: 'API y MCP',
@@ -1369,7 +1369,7 @@ What must NOT be said or promised:
     intro: 'Your assistant (Claude, ChatGPT or another) will be able to look up your companies, your plan and your tasks. If you allow it, it can also fill in fields and mark tasks. No keys and nothing to install.',
     urlLabel: 'The address you will paste',
     chatgptTitle: 'ChatGPT (may vary)',
-    chatgptSteps: ['If your ChatGPT plan allows custom connectors, open Settings and look for the Connectors (or Apps) section.', 'Add a new connector and paste the address above.', 'Sign in with your Data-Shuffle account and decide whether it can only read or also make changes.'],
+    chatgptSteps: ['If your ChatGPT plan allows custom connectors, open Settings and look for the Connectors (or Apps) section.', 'Add a new connector and paste the address above.', 'Sign in with your Iapuru account and decide whether it can only read or also make changes.'],
     otherTitle: 'Other assistants',
     other: 'Any assistant that accepts MCP connectors with sign-in works the same way: look for "add connector" or "MCP server", paste the address and sign in.',
     askTitle: 'What you can ask',
@@ -1391,7 +1391,7 @@ What must NOT be said or promised:
     approve: 'Allow access',
     cancel: 'Cancel',
     invalid: 'This connection link is not valid. Go back to your assistant and try again.',
-    needMember: 'To connect an assistant, sign in with a personal Data-Shuffle account (not a company account).',
+    needMember: 'To connect an assistant, sign in with a personal Iapuru account (not a company account).',
   },
   keys: {
     title: 'API and MCP',

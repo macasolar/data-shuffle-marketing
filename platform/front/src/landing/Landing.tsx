@@ -118,7 +118,7 @@ export default function Landing() {
       <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">
         <div className={`${wrap} flex flex-wrap items-center gap-x-6 gap-y-2 py-3`}>
           <a href="#top" className="flex items-center gap-2 font-display font-semibold">
-            <img src="/logo.svg" alt="" className="h-7 w-7" />Data-Shuffle
+            <img src="/iapuru-horizontal-on-dark.svg" alt="iapuru" className="h-8 w-auto" />
           </a>
           <nav aria-label={c.ui.menu[lang]} className="order-last flex w-full gap-5 overflow-x-auto text-sm text-muted md:order-none md:w-auto">
             {c.nav.map((n) => <a key={n.id} href={`#${n.id}`} className="whitespace-nowrap hover:text-ink">{n.label[lang]}</a>)}
@@ -268,7 +268,7 @@ export default function Landing() {
                       <div className="min-w-0">
                         <h3 className="font-semibold">{st.t[lang]}</h3>
                         <p className="mt-1 text-sm text-muted">{st.d[lang]}</p>
-                        {i === 1 && <code className="mt-2 inline-block break-all rounded-md border border-[var(--g)]/50 bg-bg px-2 py-1 font-mono text-sm text-[var(--g)]">{`claude mcp add --transport http data-shuffle ${mcpUrl}`}</code>}
+                        {i === 1 && <code className="mt-2 inline-block break-all rounded-md border border-[var(--g)]/50 bg-bg px-2 py-1 font-mono text-sm text-[var(--g)]">{`claude mcp add --transport http iapuru ${mcpUrl}`}</code>}
                       </div>
                     </li>
                   ))}
@@ -353,7 +353,8 @@ export default function Landing() {
 
       <footer className="border-t border-line py-8 text-sm text-muted">
         <div className={`${wrap} flex flex-wrap items-center gap-x-6 gap-y-3`}>
-          <span className="flex items-center gap-2 text-ink"><img src="/logo.svg" alt="" className="h-6 w-6" />Data-Shuffle</span>
+          <span className="flex items-center gap-2 text-ink"><img src="/iapuru-symbol-on-dark.svg" alt="" className="h-6 w-6" /><span className="font-display font-semibold">iapuru</span></span>
+          <span>{c.footer.maker[lang]}</span>
           <span>© {year} {c.footer.company}</span>
           {!signedIn && <a href={c.href.login} className="hover:text-ink">{c.ui.login[lang]}</a>}
           <a href={start} className="hover:text-ink">{c.ui.cta[lang]}</a>

@@ -85,7 +85,7 @@ export function spanishDoc(doc: { info: { description?: string }; paths?: Record
 export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opts) => {
   await app.register(swagger, {
     openapi: {
-      info: { title: "Data-Shuffle API", version: "1.0.0", description: INFO.en },
+      info: { title: "Iapuru API", version: "1.0.0", description: INFO.en },
       components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } } },
     },
     transform: jsonSchemaTransform,
@@ -314,7 +314,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
     mcp.post("/mcp", { config: rateLimit, bodyLimit: MCP_BODY_LIMIT, schema: { hide: true } }, async (req, res) => {
       const k = req.key;
       const server = new McpServer(
-        { name: "data-shuffle", version: "1.0.0" },
+        { name: "iapuru", version: "1.0.0" },
         k.wizardOnly ? { instructions: "The plan allows only the profile wizard: create the company (create_company) and fill in the business profile with the person (get_profile_questions, set_profile). The rest of the guide needs another plan." } : undefined,
       );
       // An OAuth token on a plan without MCP gets the wizard tools only; the others are dropped after registering.
@@ -434,7 +434,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       );
       registerTool(
         "run_task_ai",
-        { description: "Starts the Data-Shuffle AI for a task: it drafts the task's text fields (or explains what to do when it has none). Returns a job id; poll get_job, then apply_job to save the drafts. Paid plans only; costs money, so run it once per task and wait for the result.", inputSchema: { ...company, task: z.string().describe("Task id or name") } },
+        { description: "Starts the Iapuru AI for a task: it drafts the task's text fields (or explains what to do when it has none). Returns a job id; poll get_job, then apply_job to save the drafts. Paid plans only; costs money, so run it once per task and wait for the result.", inputSchema: { ...company, task: z.string().describe("Task id or name") } },
         ({ company_id, task }) => tool(() => ai.startTaskAi(k, opts.deps(), company_id, task)),
       );
       registerTool("get_job", { description: "Status of an AI job (queued, running, succeeded, failed...) and, once it has succeeded, its output.", inputSchema: { job_id: z.uuid() } }, ({ job_id }) => tool(() => ai.getJob(k, job_id)));
@@ -445,7 +445,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       );
       registerTool(
         "get_prompt",
-        { description: "A ready-made prompt (Spanish) for this task, with the company's context and saved data, to paste into any AI assistant. Free: it does not use the Data-Shuffle AI.", inputSchema: { ...company, task: z.string().describe("Task id or name") } },
+        { description: "A ready-made prompt (Spanish) for this task, with the company's context and saved data, to paste into any AI assistant. Free: it does not use the Iapuru AI.", inputSchema: { ...company, task: z.string().describe("Task id or name") } },
         ({ company_id, task }) => tool(() => ai.getPrompt(k, company_id, task)),
       );
       registerTool("list_versions", { description: "Saved versions of the company's guide (name, kind, date, who), newest first.", inputSchema: company }, ({ company_id }) => tool(() => ver.versionsOf(k, company_id)));

@@ -35,7 +35,7 @@ export async function requireAi(user: Pick<AuthUser, "id" | "role">, tenantId?: 
   const e = await entitlementsOf(owner ?? user);
   if (e.unlimited || e.limits.ai) return;
   const whose = owner && owner.id !== user.id ? `El plan de esta empresa (${e.planName})` : `Tu plan ${e.planName}`;
-  throw planLimit(`${whose} no incluye la IA de Data-Shuffle. Usa el botón Copiar prompt para tu IA, o cambia de plan.`);
+  throw planLimit(`${whose} no incluye la IA de Iapuru. Usa el botón Copiar prompt para tu IA, o cambia de plan.`);
 }
 
 /** The oldest owner of a company (id and role, enough for entitlementsOf), or null if it has none. */

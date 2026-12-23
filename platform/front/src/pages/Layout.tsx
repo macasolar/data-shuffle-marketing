@@ -98,8 +98,8 @@ function Sidebar(p: { area: Area; admin: boolean; role: Current['me']['user']['r
   return (
     <div className="flex min-h-full flex-col gap-5 p-4">
       <Link to={AREA_HOME.presence} className="flex items-center gap-2 font-display text-lg font-semibold">
-        <img src="/logo.svg" alt="" className="h-7 w-7" />
-        Data-Shuffle
+        <img src="/iapuru-symbol-on-dark.svg" alt="" className="h-7 w-7" />
+        <span className="font-display">iapuru</span>
         <span className="text-xs font-normal text-muted">v{import.meta.env.VITE_APP_VERSION}</span>
       </Link>
       {staff ? <span className="text-sm text-muted">{p.tenantName}</span> : (p.admin || p.hasTenant) && <CompanyPicker admin={p.admin} tenants={p.tenants} companies={p.companies} value={p.tenantId} onSelect={p.onSelect} />}
@@ -229,7 +229,7 @@ export default function Layout() {
         >
           {open ? t.layout.closeMenu : t.layout.menu}
         </button>
-        <span className="font-display font-semibold">Data-Shuffle</span>
+        <span className="font-display font-semibold">iapuru</span>
       </div>
       {open && <div className="fixed inset-0 z-20 bg-black/50 md:hidden" aria-hidden onClick={() => setOpen(false)} />}
       <aside

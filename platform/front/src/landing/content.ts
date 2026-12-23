@@ -19,7 +19,7 @@ export const nav: { id: string; label: L }[] = [
 
 export const ui = {
   soon: { es: 'Pronto', en: 'Soon' } as L,
-  title: { es: 'Data-Shuffle | Tu presencia en línea, paso a paso', en: 'Data-Shuffle | Your online presence, step by step' } as L,
+  title: { es: 'Iapuru | Tu presencia en línea, paso a paso', en: 'Iapuru | Your online presence, step by step' } as L,
   login: { es: 'Entrar', en: 'Sign in' } as L,
   panel: { es: 'Ir a mi panel', en: 'Go to my dashboard' } as L,
   cta: { es: 'Empezar gratis', en: 'Start free' } as L,
@@ -191,7 +191,7 @@ export const final = {
   p: { es: 'Responde unas preguntas sobre tu negocio y recibe tu primer plan. No necesitas tener página web.', en: 'Answer a few questions about your business and get your first plan. You do not need a website.' } as L,
 }
 
-export const footer = { company: 'Data-Shuffle' }
+export const footer = { company: 'Data-Shuffle', maker: { es: 'Hecho por Data-Shuffle', en: 'Made by Data-Shuffle' } as L }
 
 export const legal = {
   terms: { es: 'Términos de uso', en: 'Terms of use' } as L,

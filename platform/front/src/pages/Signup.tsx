@@ -22,7 +22,7 @@ export default function Signup() {
   return (
     <main className="mx-auto mt-24 max-w-sm px-4">
       <div className="mb-6 flex items-center gap-3">
-        <img src="/logo.svg" alt="" className="h-10 w-10" />
+        <img src="/iapuru-symbol-on-dark.svg" alt="" className="h-10 w-10" />
         <h1 className="text-2xl font-semibold">{copy.title[lang]}</h1>
         <div className="ml-auto">
           <LangSwitch />

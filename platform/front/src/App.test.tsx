@@ -5,6 +5,7 @@ import type { JobDetail, PlanLimits, SocialPostsOutput } from './api/types.ts'
 import { todayPa } from './format.ts'
 import { localizeFields, safeNext } from './logic.ts'
 import { meAs, mockApi, renderAt } from './test-utils.tsx'
+import { initialLang } from './ui.tsx'
 
 afterEach(() => {
   cleanup() // RTL auto-cleanup needs vitest globals, which are off
@@ -657,7 +658,7 @@ test('logged-out "/" shows the landing with prices and no testimonials', async (
   // Only the sample chat of the AI section is labelled "Ejemplo": the testimonials stay hidden.
   expect(screen.getAllByText('Ejemplo')).toHaveLength(1)
   expect(screen.getByRole('heading', { name: 'Conecta tu negocio a tu asistente de IA' })).toBeInTheDocument()
-  expect(screen.getByText(`claude mcp add --transport http data-shuffle ${location.origin}/api/mcp`)).toBeInTheDocument()
+  expect(screen.getByText(`claude mcp add --transport http iapuru ${location.origin}/api/mcp`)).toBeInTheDocument()
   expect(screen.queryByText(/Solo lectura/)).not.toBeInTheDocument()
   expect(screen.queryByText(/eliges a qué empresas/)).not.toBeInTheDocument()
   expect(screen.getAllByText('Pronto').length).toBeGreaterThan(0)
@@ -1234,7 +1235,31 @@ test('API y MCP on the free plan shows the claude mcp add command, the next plan
     'GET /plans': PLANS,
   })
   renderAt('/presencia/api')
-  expect(await screen.findByText(`claude mcp add --transport http data-shuffle ${location.origin}/api/mcp`)).toBeInTheDocument()
+  expect(await screen.findByText(`claude mcp add --transport http iapuru ${location.origin}/api/mcp`)).toBeInTheDocument()
   expect(await screen.findByText(/Con Esencial \(USD 19 al mes\) tu asistente usa toda la guía\./)).toBeInTheDocument()
   expect(screen.getByText(/Después de cambiar de plan, desconecta y vuelve a conectar tu asistente para que vea todas las herramientas\./)).toBeInTheDocument()
+})
+
+test('the landing shows the iapuru wordmark and the maker line', async () => {
+  mockApi({})
+  renderAt('/')
+  expect(await screen.findByAltText('iapuru')).toBeInTheDocument()
+  expect(screen.getByText('iapuru')).toBeInTheDocument()
+  expect(screen.getByText('Hecho por Data-Shuffle')).toBeInTheDocument()
+  expect(document.title).toMatch(/^Iapuru \|/)
+})
+
+test('the default language follows the browser and a saved choice wins', () => {
+  const browser = (...langs: string[]) => Object.defineProperty(navigator, 'languages', { value: langs, configurable: true })
+  browser('es-PA', 'en')
+  expect(initialLang()).toBe('es')
+  browser('en-US', 'es')
+  expect(initialLang()).toBe('en')
+  browser('fr')
+  expect(initialLang()).toBe('en')
+  localStorage.setItem('dsm.lang', 'es')
+  expect(initialLang()).toBe('es')
+  browser('es-PA')
+  localStorage.setItem('dsm.lang', 'en')
+  expect(initialLang()).toBe('en')
 })

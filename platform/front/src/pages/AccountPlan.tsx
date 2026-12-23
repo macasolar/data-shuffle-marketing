@@ -164,7 +164,7 @@ function Connect({ mcp }: { mcp: string }) {
       <div>
         <h4 className="mb-1 font-medium">{t.connect.claudeCodeTitle}</h4>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>{t.connect.claudeCodeSteps[0]}<Snippet title="" text={`claude mcp add --transport http data-shuffle ${mcp}`} /></li>
+          <li>{t.connect.claudeCodeSteps[0]}<Snippet title="" text={`claude mcp add --transport http iapuru ${mcp}`} /></li>
           <li>{t.connect.claudeCodeSteps[1]}</li>
           <li>{t.connect.claudeCodeSteps[2]}</li>
         </ol>
@@ -230,9 +230,9 @@ function Keys() {
   const apiBase = `${origin}/api/v1`
   const mcp = `${origin}/api/mcp`
   const key = t.keys.yourKey
-  const cc = `claude mcp add --transport http data-shuffle ${mcp} --header "Authorization: Bearer ${key}"`
-  const desktop = JSON.stringify({ mcpServers: { 'data-shuffle': { command: 'npx', args: ['-y', 'mcp-remote', mcp, '--header', 'Authorization:${AUTH}'], env: { AUTH: `Bearer ${key}` } } } }, null, 2)
-  const generic = JSON.stringify({ mcpServers: { 'data-shuffle': { url: mcp, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)
+  const cc = `claude mcp add --transport http iapuru ${mcp} --header "Authorization: Bearer ${key}"`
+  const desktop = JSON.stringify({ mcpServers: { 'iapuru': { command: 'npx', args: ['-y', 'mcp-remote', mcp, '--header', 'Authorization:${AUTH}'], env: { AUTH: `Bearer ${key}` } } } }, null, 2)
+  const generic = JSON.stringify({ mcpServers: { 'iapuru': { url: mcp, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)
   const curl = `curl -H "Authorization: Bearer ${key}" ${apiBase}/companies`
   return (
     <div className="space-y-4">

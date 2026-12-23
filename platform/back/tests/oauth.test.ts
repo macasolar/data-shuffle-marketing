@@ -53,6 +53,7 @@ describe("discovery", () => {
     for (const prefix of ["", "/api"]) {
       const rs = (await call("GET", `${prefix}/.well-known/oauth-protected-resource/api/mcp`)).json();
       expect(rs.resource).toMatch(/^http:\/\/localhost(:\d+)?\/api\/mcp$/);
+      expect(rs.resource_name).toBe("Iapuru");
       const as = (await call("GET", `${prefix}/.well-known/oauth-authorization-server`)).json();
       expect(as.token_endpoint).toBe(`${as.issuer}/api/oauth/token`);
       expect(rs.authorization_servers).toEqual([as.issuer]);

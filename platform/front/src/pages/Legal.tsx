@@ -9,7 +9,7 @@ export default function Legal({ kind }: { kind: 'terms' | 'privacy' }) {
   return (
     <main className="mx-auto mt-16 max-w-2xl px-4 pb-16">
       <div className="mb-6 flex items-center gap-3">
-        <img src="/logo.svg" alt="" className="h-10 w-10" />
+        <img src="/iapuru-symbol-on-dark.svg" alt="" className="h-10 w-10" />
         <h1 className="text-2xl font-semibold">{l[kind]}</h1>
         <div className="ml-auto">
           <LangSwitch />

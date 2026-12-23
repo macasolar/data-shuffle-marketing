@@ -21,9 +21,9 @@ export default function Login() {
   return (
     <main className="mx-auto mt-24 max-w-sm px-4">
       <div className="mb-6 flex items-center gap-3">
-        <img src="/logo.svg" alt="" className="h-10 w-10" />
+        <img src="/iapuru-symbol-on-dark.svg" alt="" className="h-10 w-10" />
         <div>
-          <h1 className="text-2xl font-semibold">Marketing</h1>
+          <h1 className="text-2xl font-semibold">Iapuru</h1>
           <p className="text-sm text-muted">{t.login.tagline}</p>
           <p className="text-xs text-muted">v{import.meta.env.VITE_APP_VERSION}</p>
         </div>
