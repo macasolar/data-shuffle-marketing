@@ -50,17 +50,17 @@ const logFile = async (k: KeyCtx, tenantId: string, taskId: string, fieldId: str
 };
 
 /** The one upload path (task fields and kit slots, REST and MCP): type, content, size, slot rules, store, history, webhook. A single-file place that already has its file answers 409 (as the portal hides the drop zone): delete it first. */
-async function putFile(k: KeyCtx, companyId: string, at: Place, up: Upload) {
+export async function putFile(k: KeyCtx, companyId: string, at: Place, up: Upload) {
   const mime = up.mime.split(";")[0]!.trim().toLowerCase();
   if (!allowedMime(mime)) throw fail("unsupported_type", `File type ${mime || "unknown"} is not allowed. Use images, short videos, PDFs or readable documents.`, 415);
   if (!up.body.length) throw fail("empty_file", "The file is empty.");
   if (up.body.length > MAX_FILE_BYTES) throw fail("too_large", `The file is too large (maximum ${MAX_FILE_BYTES / 1024 / 1024} MB).`, 413);
   const name = up.name.trim().slice(0, 200);
   if (!name) throw fail("bad_request", "The file needs a name.");
-  if (at.accept && !matchesAccept(at.accept, mime, name)) throw fail("wrong_type_for_slot", `Slot ${at.fieldId} accepts only ${at.accept}; this file is ${mime}.`, 415);
+  if (at.accept && !matchesAccept(at.accept, mime, name)) throw fail("wrong_type_for_slot", `${targetOf(at.itemId, at.fieldId)} accepts only ${at.accept}; this file is ${mime}.`, 415);
   assertContent(mime, up.body);
-  const [have] = await getDb().select({ id: checklistFiles.id }).from(checklistFiles).where(and(eq(checklistFiles.tenantId, companyId), eq(checklistFiles.itemId, at.itemId), eq(checklistFiles.fieldId, at.fieldId), isNull(checklistFiles.deletedAt))).limit(1);
-  if (have && !at.multiple) throw fail("file_exists", `${at.global} holds one file and already has it. Delete it first.`, 409);
+  const [have] = await getDb().select({ id: checklistFiles.id, name: checklistFiles.name }).from(checklistFiles).where(and(eq(checklistFiles.tenantId, companyId), eq(checklistFiles.itemId, at.itemId), eq(checklistFiles.fieldId, at.fieldId), isNull(checklistFiles.deletedAt))).limit(1);
+  if (have && !at.multiple) throw fail("file_exists", `${targetOf(at.itemId, at.fieldId)} holds one file and already has it: ${have.name} (file id ${have.id}). Call delete_file with that id (DELETE the file over REST) and upload again.`, 409);
   const row = await saveChecklistFile({ tenantId: companyId, itemId: at.itemId, fieldId: at.fieldId, name, mime, body: up.body, userId: k.userId });
   await announce(companyId, at.task, "api", await logFile(k, companyId, at.itemId, at.global, null, name));
   const [urls] = await withUrls(companyId, [{ id: row.id, name: row.name, itemId: at.itemId, fieldId: at.fieldId }]);

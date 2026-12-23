@@ -13,6 +13,8 @@ import { rateKey, requireApiKey } from "../api/auth.js";
 import * as ai from "../api/ai.js";
 import * as cat from "../api/catalogue.js";
 import * as content from "../api/content.js";
+import * as up from "../api/uploads.js";
+import { config } from "../config.js";
 import * as svc from "../api/service.js";
 import * as ver from "../api/versions.js";
 import * as w from "../api/write.js";
@@ -53,6 +55,8 @@ const DOCS = {
   putField: { en: "Set or clear one field by id, name or alias. Supports If-Match and Idempotency-Key", es: "Fija o borra un campo por id, nombre o alias. Admite If-Match e Idempotency-Key" },
   patchSection: { en: "Update several tasks of a section, all or nothing. Supports Idempotency-Key", es: "Actualiza varias tareas de una sección, todas o ninguna. Admite Idempotency-Key" },
   uploadFile: { en: "Upload a file (multipart, field \"file\") to a file field. Needs write access", es: "Sube un archivo (multipart, campo \"file\") a un campo de archivos. Requiere permiso de escritura" },
+  createUploadUrl: { en: "Make a single-use link (15 minutes) to PUT the raw bytes of a file to a brand kit slot or a task file field: curl -T file URL. Needs write access", es: "Crea un enlace de un solo uso (15 minutos) para enviar con PUT los bytes de un archivo a un espacio del kit de marca o a un campo de archivos: curl -T archivo URL. Requiere permiso de escritura" },
+  uploadFromUrl: { en: "Have the server download a file from an https URL (public addresses only, up to 3 redirects, 10 seconds) into a brand kit slot or a task file field. Needs write access", es: "Hace que el servidor descargue un archivo de una URL https (solo direcciones públicas, hasta 3 redirecciones, 10 segundos) a un espacio del kit de marca o a un campo de archivos. Requiere permiso de escritura" },
   deleteFile: { en: "Delete a file of a field. Needs write access", es: "Borra un archivo de un campo. Requiere permiso de escritura" },
   uploadKitFile: { en: "Upload a file (multipart, field \"file\") to a brand kit file slot (logo-primary, logo-dark, logo-symbol, logo-vector, favicon, app-icon, profile-picture...). A single slot that has its file answers 409: delete it first. Needs write access", es: "Sube un archivo (multipart, campo \"file\") a un espacio de archivos del kit de marca (logo-primary, logo-dark, logo-symbol, logo-vector, favicon, app-icon, profile-picture...). Un espacio de un solo archivo que ya lo tiene responde 409: bórralo antes. Requiere permiso de escritura" },
   deleteKitFile: { en: "Delete a brand kit file. Needs write access", es: "Borra un archivo del kit de marca. Requiere permiso de escritura" },
@@ -189,6 +193,17 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
         return reply.code(201).send(out);
       },
     );
+    const uploadTarget = z.string().min(1).max(200).describe('"kit:<slot>" or a task file field "task/field" (or its name)');
+    v1.post(
+      "/v1/companies/:id/upload-urls",
+      { ...base, schema: { ...tag(DOCS.createUploadUrl.en), params: companyParams, body: z.strictObject({ target: uploadTarget, filename: z.string().min(1).max(200), mime: z.string().max(100).optional() }) } },
+      async (req, reply) => reply.code(201).send(await up.createUploadUrl(req.key, req.params.id, req.body.target, req.body.filename, req.body.mime)),
+    );
+    v1.post(
+      "/v1/companies/:id/files/from-url",
+      { ...base, schema: { ...tag(DOCS.uploadFromUrl.en), params: companyParams, body: z.strictObject({ target: uploadTarget, url: z.string().min(1).max(2000), filename: z.string().min(1).max(200).optional() }) } },
+      async (req, reply) => reply.code(201).send(await up.uploadFromUrl(req.key, req.params.id, req.body.target, req.body.url, req.body.filename)),
+    );
     v1.delete(
       "/v1/companies/:id/tasks/:taskId/fields/:field/files/:fileId",
       { ...base, schema: { ...tag(DOCS.deleteFile.en), params: field.extend({ fileId: z.uuid() }) } },
@@ -315,7 +330,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       const k = req.key;
       const server = new McpServer(
         { name: "iapuru", version: "1.0.0" },
-        k.wizardOnly ? { instructions: "The plan allows only the profile wizard: create the company (create_company) and fill in the business profile with the person (get_profile_questions, set_profile). The rest of the guide needs another plan." } : undefined,
+        { instructions: `${k.wizardOnly ? "The plan allows only the profile wizard: create the company (create_company) and fill in the business profile with the person (get_profile_questions, set_profile). The rest of the guide needs another plan. " : ""}Iapuru server version ${config.APP_VERSION}. If a tool mentioned in the docs is missing, ask the person to reconnect (in Claude Code: /mcp, then reconnect).` },
       );
       // An OAuth token on a plan without MCP gets the wizard tools only; the others are dropped after registering.
       const WIZARD_TOOLS = new Set(["list_companies", "create_company", "get_profile_questions", "set_profile", "get_profile", "get_usage"]);
@@ -404,7 +419,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       registerTool(
         "upload_file",
         {
-          description: `Uploads a file (base64) to a brand kit file slot or to a file field of a task. target is "kit:<slot>" (logo-primary, logo-dark, logo-symbol, logo-vector (several), favicon, app-icon, profile-picture, covers, photos... see get_brand_kit) or a task file field as "task/field" id or name (see describe_section; fields of type kit use their kit slots). Allowed: images (PNG, JPEG, WebP, GIF, SVG without scripts), short videos, PDFs and documents; the content must match the type and a slot's accepted types. A single-file slot that already has its file answers file_exists: delete_file first. Maximum ${MCP_MAX_FILE_BYTES / 1024 / 1024} MB decoded. Needs write access.`,
+          description: `Uploads a file (base64) to a brand kit file slot or to a file field of a task. target is "kit:<slot>" (logo-primary, logo-dark, logo-symbol, logo-vector (several), favicon, app-icon, profile-picture, covers, photos... see get_brand_kit) or a task file field as "task/field" id or name (see describe_section; fields of type kit use their kit slots). Allowed: images (PNG, JPEG, WebP, GIF, SVG without scripts), short videos, PDFs and documents; the content must match the type and a slot's accepted types. A single-file slot that already has its file answers file_exists: delete_file first. Maximum ${MCP_MAX_FILE_BYTES / 1024 / 1024} MB decoded. For files larger than a few KB prefer create_upload_url or upload_from_url. Needs write access.`,
           inputSchema: {
             ...company,
             target: z.string().min(1).max(200).describe('"kit:<slot>" or a task field "task/field" (or its name)'),
@@ -421,6 +436,22 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
             if (body.length > MCP_MAX_FILE_BYTES) throw new AppError(413, "too_large", `The file is too large for MCP (maximum ${MCP_MAX_FILE_BYTES / 1024 / 1024} MB decoded).`);
             return content.uploadTo(k, company_id, target, { name: filename, mime: mime?.trim() || mimeFromName(filename), body });
           }),
+      );
+      registerTool(
+        "create_upload_url",
+        {
+          description: `Makes a single-use link (valid ${up.UPLOAD_URL_MINUTES} minutes) for uploading a file without base64: PUT the raw bytes to uploadUrl, e.g. curl -T file "<uploadUrl>" (up to ${MAX_FILE_BYTES / 1024 / 1024} MB; the answer is the file, like upload_file). Same targets, types and rules as upload_file. Needs write access.`,
+          inputSchema: { ...company, target: z.string().min(1).max(200).describe('"kit:<slot>" or a task field "task/field" (or its name)'), filename: z.string().min(1).max(200), mime: z.string().max(100).optional().describe("Content type; inferred from the file name when omitted") },
+        },
+        ({ company_id, target, filename, mime }) => tool(() => up.createUploadUrl(k, company_id, target, filename, mime)),
+      );
+      registerTool(
+        "upload_from_url",
+        {
+          description: "Has the server download a file from a public https URL and store it like upload_file (same targets, types and rules). Redirects: up to 3, each checked; no private addresses; 10 seconds; size cap. Use it when the file is already online. Needs write access.",
+          inputSchema: { ...company, target: z.string().min(1).max(200).describe('"kit:<slot>" or a task field "task/field" (or its name)'), url: z.string().min(1).max(2000), filename: z.string().min(1).max(200).optional().describe("Defaults to the last part of the URL") },
+        },
+        ({ company_id, target, url, filename }) => tool(() => up.uploadFromUrl(k, company_id, target, url, filename)),
       );
       registerTool(
         "list_files",

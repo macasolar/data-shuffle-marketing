@@ -6,6 +6,8 @@ import { loadCatalogue, type RawTask, resolve, text } from "./catalogue.js";
 import { getDb } from "../db/client.js";
 import { withUrls } from "../media/public-files.js";
 import { apiUsage, checklistFiles, checklistProgress, jobs, jobSteps, tenants, memberships } from "../db/schema.js";
+import { config } from "../config.js";
+import { KIT_ITEM, KIT_SLOTS } from "./kit-slots.js";
 import { notFound } from "../errors.js";
 import { whyNot } from "./profile-rules.js";
 import { CONTEXT_KEY } from "../routes/checklist.routes.js";
@@ -22,12 +24,12 @@ export const Company = z.object({ id: z.uuid(), name: z.string(), role: z.enum([
 export const Status = z.enum(["pending", "done", "na"]);
 const Fit = { applies: z.boolean().describe("False when the business profile rules the task out (then status is na unless done)"), whyNot: z.string().nullable() };
 export const TaskSummary = z.object({ id: z.string(), name: z.string(), section: z.string(), title: z.string(), priority: z.string(), status: Status, ...Fit });
+export const FileView = z.object({ id: z.uuid(), field: z.string(), name: z.string(), mime: z.string(), size: z.number(), createdAt: z.date(), publicUrl: z.string().nullable().describe("Versioned public link (never changes) when the target is a public image, else null"), latestUrl: z.string().nullable().describe("Stable link that always serves the newest file of a single-file public target, else null") });
 /** `type` text, file (upload_file with the field) or kit (lives in the brand kit: `kit` lists its slots, `kitSlot` is the first; files go with upload_file "kit:<slot>", text with set_brand_kit). */
-const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string().nullable(), type: z.enum(["text", "file", "kit"]), kit: z.array(z.string()).optional(), kitSlot: z.string().optional() });
+const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string().nullable(), type: z.enum(["text", "file", "kit"]), kit: z.array(z.string()).optional(), kitSlot: z.string().optional(), files: z.array(FileView).optional().describe("Kit fields: the files held by their kit slots; value holds the text of a text kit slot") });
 /** A task's progress: values keyed by the field id inside the task, `fields` with the global id and name of each. */
 export const TaskState = z.object({ id: z.string(), name: z.string(), status: Status, ...Fit, note: z.string().nullable(), values: z.record(z.string(), z.string()), fields: z.array(FieldValue) });
 export const SectionState = z.object({ id: z.string(), name: z.string(), tasks: z.array(TaskState) });
-export const FileView = z.object({ id: z.uuid(), field: z.string(), name: z.string(), mime: z.string(), size: z.number(), createdAt: z.date(), publicUrl: z.string().nullable().describe("Versioned public link (never changes) when the target is a public image, else null"), latestUrl: z.string().nullable().describe("Stable link that always serves the newest file of a single-file public target, else null") });
 export const TaskDetail = TaskSummary.extend({
   files: z.array(FileView),
   description: z.string(),
@@ -39,7 +41,7 @@ export const TaskDetail = TaskSummary.extend({
   fields: z.array(FieldValue),
 });
 export const Plan = z.object({ jobId: z.uuid(), createdAt: z.date(), output: z.unknown() });
-export const Usage = z.object({ today: z.number(), month: z.number(), dailyLimit: z.number().nullable(), note: z.string().optional() });
+export const Usage = z.object({ serverVersion: z.string(), today: z.number(), month: z.number(), dailyLimit: z.number().nullable(), note: z.string().optional() });
 
 type T<V = string> = { es?: V; en?: V };
 const en = <V>(t: T<V> | undefined): V | undefined => text(t, "en");
@@ -144,13 +146,24 @@ export async function listTasks(k: KeyCtx, id: string, status?: z.infer<typeof S
 }
 
 type Progress = Awaited<ReturnType<typeof progressOf>>[number];
-const stateOf = (t: RawTask, sectionId: string, profile: Record<string, string> | undefined, p?: Progress): z.infer<typeof TaskState> => ({
+/** What the kit fields of a task show: the brand kit's text values and files (the kit is another reserved task). */
+type Kit = { values: Record<string, string>; files: Awaited<ReturnType<typeof filesOf>> };
+const kitOf = async (id: string, rows: Progress[], list: RawTask[]): Promise<Kit> => ({
+  values: rows.find((r) => r.itemId === KIT_ITEM)?.values ?? {},
+  files: list.some((t) => t.fields?.some((f) => !f.retired && f.kit?.length)) ? await filesOf(id, KIT_ITEM) : [],
+});
+const kitField = (f: { kit?: string[] }, kit: Kit | undefined, own?: string) => {
+  const slots = f.kit ?? [];
+  const text = slots.find((s) => KIT_SLOTS[s]?.kind !== "file" && kit?.values[s]?.trim());
+  return { value: own ?? (text ? kit!.values[text]! : null), files: (kit?.files ?? []).filter((x) => slots.some((s) => x.field === `${KIT_ITEM}/${s}`)) };
+};
+const stateOf = (t: RawTask, sectionId: string, profile: Record<string, string> | undefined, p?: Progress, kit?: Kit): z.infer<typeof TaskState> => ({
   id: t.id,
   name: t.name,
   ...fitOf(profile, sectionId, t.id, p?.status),
   note: p?.note ?? null,
   values: p?.values ?? {},
-  fields: (t.fields ?? []).filter((f) => !f.retired).map((f) => ({ id: `${t.id}/${f.id}`, name: f.name, value: p?.values[f.id] ?? null, type: f.kit?.length ? ("kit" as const) : f.type === "file" ? ("file" as const) : ("text" as const), ...(f.kit?.length && { kit: f.kit, kitSlot: f.kit[0] }) })),
+  fields: (t.fields ?? []).filter((f) => !f.retired).map((f) => ({ id: `${t.id}/${f.id}`, name: f.name, value: p?.values[f.id] ?? null, type: f.kit?.length ? ("kit" as const) : f.type === "file" ? ("file" as const) : ("text" as const), ...(f.kit?.length && { kit: f.kit, kitSlot: f.kit[0], ...kitField(f, kit, p?.values[f.id]) }) })),
 });
 
 export async function getSection(k: KeyCtx, id: string, sectionRef: string) {
@@ -158,7 +171,8 @@ export async function getSection(k: KeyCtx, id: string, sectionRef: string) {
   const section = resolve("section", sectionRef).node;
   const rows = await progressOf(id);
   const by = new Map(rows.map((r) => [r.itemId, r]));
-  return { id: section.id, name: section.name, tasks: section.items.filter((t) => !t.retired).map((t) => stateOf(t, section.id, profileOf(rows), by.get(t.id))) };
+  const kit = await kitOf(id, rows, section.items);
+  return { id: section.id, name: section.name, tasks: section.items.filter((t) => !t.retired).map((t) => stateOf(t, section.id, profileOf(rows), by.get(t.id), kit)) };
 }
 
 export async function getTask(k: KeyCtx, id: string, taskId: string) {
@@ -179,7 +193,7 @@ export async function getTask(k: KeyCtx, id: string, taskId: string) {
     stepDetails: en(i.stepDetails) ?? [],
     note: p?.note ?? null,
     values: p?.values ?? {},
-    fields: stateOf(i, i.sectionId, undefined, p).fields,
+    fields: stateOf(i, i.sectionId, undefined, p, await kitOf(id, rows, [i])).fields,
     files: await filesOf(id, i.id),
   };
 }
@@ -193,6 +207,7 @@ export async function getUsage(k: KeyCtx) {
     .from(apiUsage)
     .where(and(eq(apiUsage.keyId, k.id), gte(apiUsage.day, month)));
   return {
+    serverVersion: config.APP_VERSION,
     today: rows.find((r) => r.day === today)?.requests ?? 0,
     month: rows.reduce((n, r) => n + r.requests, 0),
     dailyLimit: k.wizardOnly ? WIZARD_DAILY_REQUESTS : k.ent.limits.apiDailyRequests,

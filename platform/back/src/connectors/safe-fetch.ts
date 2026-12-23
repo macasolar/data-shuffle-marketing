@@ -97,11 +97,12 @@ export function armDeadline(req: { destroy(e: Error): unknown }, ms: number, onF
   return () => clearTimeout(timer);
 }
 
-function getOnce(url: URL, timeoutMs: number, maxBytes: number, deadlineMs: number) {
+/** One GET, no redirects followed. `safe: false` (development loopback only) skips the address guard. */
+export function getOnce(url: URL, timeoutMs: number, maxBytes: number, deadlineMs: number, safe = true) {
   return new Promise<{ status: number; location?: string; contentType: string; body: Buffer; truncated: boolean }>((resolve, reject) => {
     const mod = url.protocol === "https:" ? https : http;
     let killed: Error | null = null;
-    const req = mod.get(url, { lookup: safeLookup, timeout: timeoutMs, headers: { "user-agent": "dsm-presence-audit", accept: "text/html,*/*;q=0.5" } }, (res) => {
+    const req = mod.get(url, { ...(safe ? { lookup: safeLookup } : {}), timeout: timeoutMs, headers: { "user-agent": "dsm-presence-audit", accept: "text/html,*/*;q=0.5" } }, (res) => {
       const chunks: Buffer[] = [];
       let size = 0;
       let truncated = false;

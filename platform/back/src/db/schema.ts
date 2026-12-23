@@ -691,3 +691,25 @@ export const versions = pgTable(
   },
   (t) => [index("dsm_versions_tenant_at").on(t.tenantId, t.createdAt), check("dsm_versions_kind", inList(t.kind, VERSION_KINDS))],
 );
+
+// Single-use upload links (create_upload_url): only the sha256 of the token is kept. The PUT acts as the key or connection that made it.
+export const uploadTokens = pgTable(
+  "dsm_upload_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull().unique(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    target: text("target").notNull(),
+    filename: text("filename").notNull(),
+    mime: text("mime"),
+    apiKeyId: uuid("api_key_id")
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (t) => [index("dsm_upload_tokens_expires").on(t.expiresAt)],
+);

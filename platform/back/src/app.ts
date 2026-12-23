@@ -20,6 +20,7 @@ import { leadRoutes } from "./routes/leads.routes.js";
 import { publicFileRoutes } from "./routes/public-files.routes.js";
 import { oauthRoutes, wellKnownRoutes } from "./routes/oauth.routes.js";
 import { publicApiRoutes } from "./routes/public-api.routes.js";
+import { uploadLinkRoutes } from "./routes/upload-links.routes.js";
 import { opsRoutes } from "./routes/ops.routes.js";
 import { tenantRoutes } from "./routes/tenants.routes.js";
 import { configureWebhooks } from "./webhooks/webhooks.js";
@@ -74,7 +75,7 @@ export async function buildApp(opts: AppOptions) {
   const routeOpts = { deps: opts.deps, oauth: opts.oauth ?? stubMetricoolOAuth, queueStats: opts.queueStats ?? (async () => []) };
   await app.register(
     async (api) => {
-      for (const r of [authRoutes, tenantRoutes, workflowRoutes, jobRoutes, opsRoutes, kbRoutes, leadRoutes, checklistRoutes, companyRoutes, companyApiRoutes, billingRoutes, publicApiRoutes, oauthRoutes]) {
+      for (const r of [authRoutes, tenantRoutes, workflowRoutes, jobRoutes, opsRoutes, kbRoutes, leadRoutes, checklistRoutes, companyRoutes, companyApiRoutes, billingRoutes, publicApiRoutes, uploadLinkRoutes, oauthRoutes]) {
         await api.register(r, routeOpts);
       }
     },

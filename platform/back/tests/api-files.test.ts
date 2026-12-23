@@ -241,7 +241,7 @@ describe("MCP files", () => {
 
 describe("get_task: field types, kit slots and step details", () => {
   test("logo-variants fields say text, kit and their slots; steps come with their details", async () => {
-    const res = await api("GET", `/companies/${TENANT_A}/tasks/logo-variants`, [...authed(), [company()], [], []]);
+    const res = await api("GET", `/companies/${TENANT_A}/tasks/logo-variants`, [...authed(), [company()], [], [], []]);
     const fields = res.json().fields as { id: string; type: string; kit?: string[]; kitSlot?: string }[];
     expect(fields.find((f) => f.id.endsWith("/square-symbol"))).toMatchObject({ type: "kit", kit: ["logo-symbol"], kitSlot: "logo-symbol" });
     expect(fields.find((f) => f.id.endsWith("/available-variants"))).toMatchObject({ type: "text" });
@@ -254,7 +254,7 @@ describe("get_task: field types, kit slots and step details", () => {
   });
 
   test("get_section fields carry the same type and kitSlot", async () => {
-    const res = await api("GET", `/companies/${TENANT_A}/sections/business`, [...authed(), [company()], []]);
+    const res = await api("GET", `/companies/${TENANT_A}/sections/business`, [...authed(), [company()], [], []]);
     const logo = (res.json().tasks as { id: string; fields: { id: string; type: string; kitSlot?: string }[] }[]).find((t) => t.id === "logo-variants")!;
     expect(logo.fields.map((f) => f.type)).toEqual(["kit", "text", "kit", "kit", "kit"]);
   });

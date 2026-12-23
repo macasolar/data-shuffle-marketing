@@ -100,6 +100,14 @@ Verified on the dev database with an in-process smoke; the worker's two pg-boss 
 - REST and MCP return `publicUrl` and `latestUrl` (null when private); absolute when `PUBLIC_URL` is set, otherwise relative. The portal shows "Copy link" on public images.
 - Public today: logos (primary, dark, symbol), favicon, app icon, profile picture, social image, all covers, highlight covers, photos (business, storefront, team), QR images, and the Apple Maps `cover-photo` field. Never: vector originals, videos, any document field.
 
+## Uploads without base64, kit fields, server version (2026-12-22, migration 0018)
+
+- `get_task` / `get_section`: a `kit` field now carries `files` (its slots' files with publicUrl/latestUrl) and, for a text slot, its text as `value`. Additive.
+- `file_exists` names the user-facing target (`kit:favicon`) and the existing file id.
+- MCP instructions (all tokens) state the server version and "reconnect if a tool is missing"; `get_usage` has `serverVersion`. Version: `APP_VERSION` env (back Dockerfile build arg, passed by the deploy workflow), else version.txt, else "dev".
+- `create_upload_url` (MCP, `POST /v1/companies/{id}/upload-urls`): single-use 15 minute link, `PUT /api/uploads/:token` with the raw bytes (20 per minute per IP). Table `dsm_upload_tokens` keeps only the sha256 of the token. The PUT runs putFile as the key or connection that made the link; a refused file gives the link back. Not for wizard-only tokens.
+- `upload_from_url` (MCP, `POST /v1/companies/{id}/files/from-url`): https only (http://localhost outside production), webhook URL check plus `safeLookup` at connect time, 3 redirects each re-checked, 10 s in total, 25 MB cap.
+
 ## Built
 
 | Area | Where | State |

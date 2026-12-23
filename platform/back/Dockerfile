@@ -9,7 +9,8 @@ RUN npm run build
 # One image for the API (default command) and the worker (docker-compose overrides the command with
 # `node dist/worker.js`). The HEALTHCHECK is for the API; the worker service turns it off.
 FROM node:22-alpine
-ENV NODE_ENV=production
+ARG APP_VERSION=dev
+ENV NODE_ENV=production APP_VERSION=$APP_VERSION
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force

@@ -203,7 +203,7 @@ describe("PUT field and PATCH section", () => {
   });
 
   test("PATCH a section updates several tasks; a task from another section or a bad field is 400", async () => {
-    const ok = await api("PATCH", `/companies/${TENANT_A}/sections/business`, [...authed(), [company()], [progress()], [], [], [progress({ itemId: "legal-identity" })], [], [], [company()], []], {
+    const ok = await api("PATCH", `/companies/${TENANT_A}/sections/business`, [...authed(), [company()], [progress()], [], [], [progress({ itemId: "legal-identity" })], [], [], [company()], [], []], {
       tasks: { [NAP]: { status: "done" }, "legal-identity": { note: "listo" } },
     });
     expect(ok.statusCode, ok.body).toBe(200);
@@ -219,7 +219,7 @@ describe("PUT field and PATCH section", () => {
   test("GET a task carries its ETag; GET a section lists values and status per task", async () => {
     const t = await api("GET", `/companies/${TENANT_A}/tasks/${NAP}`, [...authed(), [company()], [progress()], []]);
     expect(t.headers.etag).toBeTruthy();
-    const s = await api("GET", `/companies/${TENANT_A}/sections/business`, [...authed(), [company()], [progress({ status: "done", values: { "exact-public-name": "Pan" } })]]);
+    const s = await api("GET", `/companies/${TENANT_A}/sections/business`, [...authed(), [company()], [progress({ status: "done", values: { "exact-public-name": "Pan" } })], []]);
     expect(s.statusCode, s.body).toBe(200);
     expect(s.json().tasks.find((x: { id: string }) => x.id === NAP)).toMatchObject({ status: "done", values: { "exact-public-name": "Pan" } });
   });
@@ -253,7 +253,7 @@ describe("MCP write tools", () => {
     inserts.splice(0);
     await call([...authed(), ...patchQueue(progress())], "set_task_status", { company_id: TENANT_A, task: NAP, status: "done", note: "ok" });
     expect(changeRows().map((r) => r.kind)).toEqual(["status", "note"]);
-    const sec = await call([...authed(), [company()], [progress({ status: "done" })]], "get_section", { company_id: TENANT_A, section: "business" });
+    const sec = await call([...authed(), [company()], [progress({ status: "done" })], []], "get_section", { company_id: TENANT_A, section: "business" });
     expect(JSON.parse(sec.json().result.content[0].text).tasks[0]).toHaveProperty("status");
   });
 

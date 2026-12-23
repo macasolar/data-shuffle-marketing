@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
@@ -43,6 +44,8 @@ const schema = z.object({
   UPLOADS_DIR: blank(z.string().default(fileURLToPath(new URL("../../uploads/", import.meta.url)))),
   // The portal's task catalogue (sections.json), read by the public API. Default: the portal's file next to back/.
   CATALOGUE_FILE: blank(z.string().default(fileURLToPath(new URL("../../front/src/checklist/sections.json", import.meta.url)))),
+  // The release, from version.txt at the repo root (the image build passes APP_VERSION, as the portal does).
+  APP_VERSION: blank(z.string().default(() => { try { return readFileSync(fileURLToPath(new URL("../../../version.txt", import.meta.url)), "utf8").trim() || "dev"; } catch { return "dev"; } })),
   CODE_VERSION: blank(z.string().default("dev")),
   MAX_RUNNING_JOBS_PER_TENANT: blank(z.coerce.number().int().positive().default(2)),
   OVER_BUDGET_FACTOR: blank(z.coerce.number().positive().default(3)),

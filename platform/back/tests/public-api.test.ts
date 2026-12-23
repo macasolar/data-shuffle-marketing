@@ -124,7 +124,7 @@ describe("GET /api/v1", () => {
 
   test("/usage and the OpenAPI document", async () => {
     const res = await get("/api/v1/usage", [...authed(5), [{ day: new Date().toISOString().slice(0, 10), requests: 5 }]]);
-    expect(res.json()).toEqual({ today: 5, month: 5, dailyLimit: 100 });
+    expect(res.json()).toEqual({ serverVersion: expect.any(String), today: 5, month: 5, dailyLimit: 100 });
     const doc = await app.inject({ method: "GET", url: "/api/v1/openapi.json" });
     expect(Object.keys(doc.json().paths)).toContain("/api/v1/companies");
     expect(doc.json().info.title).toBe("Iapuru API");
@@ -205,7 +205,7 @@ describe("POST /api/mcp", () => {
   test("tools/list and a tools/call", async () => {
     const list = await rpc(authed(), { jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(list.statusCode, list.body).toBe(200);
-    expect(list.json().result.tools.map((t: { name: string }) => t.name)).toEqual(["list_companies", "get_business_facts", "get_plan", "list_tasks", "get_task", "get_section", "set_fields", "set_task_status", "describe_section", "set_profile", "get_profile", "create_company", "get_profile_questions", "set_brand_kit", "get_brand_kit", "upload_file", "list_files", "delete_file", "run_task_ai", "get_job", "apply_job", "get_prompt", "list_versions", "create_version", "compare_versions", "what_changed", "get_usage"]);
+    expect(list.json().result.tools.map((t: { name: string }) => t.name)).toEqual(["list_companies", "get_business_facts", "get_plan", "list_tasks", "get_task", "get_section", "set_fields", "set_task_status", "describe_section", "set_profile", "get_profile", "create_company", "get_profile_questions", "set_brand_kit", "get_brand_kit", "upload_file", "create_upload_url", "upload_from_url", "list_files", "delete_file", "run_task_ai", "get_job", "apply_job", "get_prompt", "list_versions", "create_version", "compare_versions", "what_changed", "get_usage"]);
 
     const call = await rpc([...authed(), [company]], { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_companies", arguments: {} } });
     expect(JSON.parse(call.json().result.content[0].text)).toEqual([company]);
