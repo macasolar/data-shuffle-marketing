@@ -2,10 +2,11 @@
 // and the copy-paste prompt for people without the AI. Same workflows and inputs as the portal's "Hazlo con IA".
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { DEFAULT_MAX_LENGTH, loadCatalogue, type RawTask, resolve } from "./catalogue.js";
+import { DEFAULT_MAX_LENGTH, loadCatalogue, type RawTask, resolve, splitLang } from "./catalogue.js";
 import { autoVersion } from "./history.js";
 import { KIT_ITEM, KIT_SLOTS } from "./kit-slots.js";
 import { PROFILE_ITEM } from "./content.js";
+import { LANGUAGE_NAME } from "./profile-rules.js";
 import { companiesOfKey, companyOfKey, type KeyCtx } from "./service.js";
 import { assertWrite, fail, findField, globalId, patchTask } from "./write.js";
 import { requireAi } from "../billing/plans.js";
@@ -33,7 +34,7 @@ type Row = Awaited<ReturnType<typeof rowsOf>>[number];
 function othersText(rows: Row[], except: string) {
   const lines: string[] = [];
   const profile = Object.entries(rows.find((r) => r.itemId === PROFILE_ITEM)?.values ?? {}).filter(([key]) => !["plan-add", "baseline"].includes(key));
-  if (profile.length) lines.push("Perfil del negocio:", ...profile.map(([key, v]) => `- ${key}: ${v}`));
+  if (profile.length) lines.push(...[mainLanguage(profile)].filter(Boolean), "Perfil del negocio:", ...profile.map(([key, v]) => `- ${key}: ${v}`));
   const kit = rows.find((r) => r.itemId === KIT_ITEM)?.values ?? {};
   for (const [id, s] of Object.entries(KIT_SLOTS)) {
     const v = kit[id]?.trim();
@@ -45,10 +46,18 @@ function othersText(rows: Row[], except: string) {
   for (const r of rows) {
     const t = tasks.get(r.itemId);
     if (!t || r.itemId === except) continue;
-    for (const [fid, v] of Object.entries(r.values)) lines.push(`${es(t.title)} / ${es(t.fields?.find((f) => f.id === fid)?.label) ?? fid}: ${v}`);
+    for (const [key, v] of Object.entries(r.values)) {
+      const [fid, lang] = splitLang(key);
+      lines.push(`${es(t.title)} / ${es(t.fields?.find((f) => f.id === fid)?.label) ?? fid}${lang ? ` (${lang})` : ""}: ${v}`);
+    }
   }
   return lines.join("\n").slice(0, 20_000);
 }
+/** The prompts write "in the business's language as the context shows": say it plainly when the profile has it. */
+const mainLanguage = (profile: [string, string][]) => {
+  const lang = profile.find(([key]) => key === "language")?.[1];
+  return lang && LANGUAGE_NAME[lang] ? `Idioma principal de los textos (escribe en este idioma): ${LANGUAGE_NAME[lang]}` : "";
+};
 const safeColors = (v: string) => {
   try {
     return (JSON.parse(v) as { name?: string; role?: string; hex: string }[]).map((c) => `${c.name || c.role} ${c.hex}`).join(", ");
@@ -93,7 +102,7 @@ export async function startPlan(k: KeyCtx, deps: Deps, companyId: string): Promi
   const status = new Map(rows.map((r) => [r.itemId, r.status]));
   const profile = Object.entries(rows.find((r) => r.itemId === PROFILE_ITEM)?.values ?? {}).filter(([key]) => !["plan-add", "baseline"].includes(key));
   const tareas = loadCatalogue().flatMap((s) => s.items.filter((t) => !t.retired).map((t) => `${t.id} | ${es(s.title)} | ${es(t.title)} | ${t.priority} | - | ${status.get(t.id) ?? "pending"}`));
-  const perfil = profile.length ? `Perfil del negocio:\n${profile.map(([key, v]) => `${key}: ${v}`).join("\n")}` : "";
+  const perfil = profile.length ? `${[mainLanguage(profile), "Perfil del negocio:"].filter(Boolean).join("\n")}\n${profile.map(([key, v]) => `${key}: ${v}`).join("\n")}` : "";
   const job = await createJob(deps, { tenantId: companyId, workflowId: "presence-plan", input: { perfil, tareas: tareas.join("\n"), ...(await planSources(companyId)) }, userId: k.userId });
   return { jobId: job.id, workflow: "presence-plan", status: job.status };
 }

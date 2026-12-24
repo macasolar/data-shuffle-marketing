@@ -3,7 +3,8 @@
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { type RawField, type RawTask, type Resolved, DEFAULT_MAX_LENGTH, resolve } from "./catalogue.js";
+import { type RawField, type RawTask, type Resolved, DEFAULT_MAX_LENGTH, resolve, splitLang } from "./catalogue.js";
+import { otherLanguages } from "./profile-rules.js";
 import { companyOfKey, getSection, getTask, type KeyCtx, Status } from "./service.js";
 import { getDb } from "../db/client.js";
 import { CHANGE_KINDS, changes, checklistProgress, idempotency, oauthClients, oauthConnections } from "../db/schema.js";
@@ -61,6 +62,16 @@ export function findField(t: RawTask, ref: string): Resolved<RawField> | undefin
   return hit("id", fs.find((f) => f.id === r || globalId(t, f) === r)) ?? hit("name", fs.find((f) => f.name === r)) ?? hit("alias", fs.find((f) => f.aliases?.includes(r)));
 }
 
+/** A `field@lang` write: only public copy, only in the company's other languages (its profile, read once per request into `langs`). */
+export async function checkLang(db: Pick<Tx, "select">, tenantId: string, lang: string, copy: boolean | undefined, label: string, langs: { list?: string[] }) {
+  if (!copy) throw fail("not_translatable", `${label} is not public copy, so it has no other languages (only fields with "copy": true do).`);
+  if (!langs.list) {
+    const [p] = await db.select({ values: checklistProgress.values }).from(checklistProgress).where(and(eq(checklistProgress.tenantId, tenantId), eq(checklistProgress.itemId, "business-profile")));
+    langs.list = otherLanguages(p?.values);
+  }
+  if (!langs.list.includes(lang)) throw fail("unknown_language", `"${lang}" is not one of the company's other languages (${langs.list.join(", ") || "none yet"}). Add it to the profile's "languages" first.`);
+}
+
 export type Log = { kind: (typeof CHANGE_KINDS)[number]; fieldId: string | null; oldValue: string | null; newValue: string | null };
 
 /** Validates one task's patch against the stored row and writes it (all inside the caller's transaction). */
@@ -89,7 +100,9 @@ async function applyPatch(tx: Tx, tenantId: string, task: RawTask, p: Patch, who
     }
   }
   const seen = new Set<string>();
-  for (const [ref, v] of Object.entries(p.values ?? {})) {
+  const langs: { list?: string[] } = {};
+  for (const [fullRef, v] of Object.entries(p.values ?? {})) {
+    const [ref, lang] = splitLang(fullRef);
     const hit = findField(task, ref);
     if (!hit) {
       const valid = fieldsOf(task).map((f) => `${globalId(task, f)} (${f.name})`).join(", ");
@@ -97,19 +110,21 @@ async function applyPatch(tx: Tx, tenantId: string, task: RawTask, p: Patch, who
     }
     used.push(hit);
     const f = hit.node;
-    const label = `${globalId(task, f)} (${f.name})`;
-    if (seen.has(f.id)) throw fail("duplicate_field", `Field ${label} appears twice in the request.`);
-    seen.add(f.id);
+    const key = lang ? `${f.id}@${lang}` : f.id;
+    const label = `${globalId(task, f)}${lang ? `@${lang}` : ""} (${f.name})`;
+    if (seen.has(key)) throw fail("duplicate_field", `Field ${label} appears twice in the request.`);
+    seen.add(key);
+    if (lang) await checkLang(tx, tenantId, lang, f.copy, `Field ${label}`, langs);
     if (f.kit?.length) throw fail("not_writable", `Field ${label} is part of the brand kit and cannot be set here. Use the brand kit instead.`);
     if (f.type === "file") throw fail("not_writable", `Field ${label} holds files and cannot be set here (uploading files through the API comes later).`);
     const max = f.maxLength ?? DEFAULT_MAX_LENGTH;
     if (v !== null && v.length > max) throw fail("too_long", `Field ${label} is too long (${v.length} characters, maximum ${max}).`);
     const val = v?.trim() || null;
-    const old = cur.values[f.id] ?? null;
+    const old = cur.values[key] ?? null;
     if (val === old) continue;
-    if (val === null) delete next.values[f.id];
-    else next.values[f.id] = val;
-    log.push({ kind: "value", fieldId: globalId(task, f), oldValue: old, newValue: val });
+    if (val === null) delete next.values[key];
+    else next.values[key] = val;
+    log.push({ kind: "value", fieldId: `${globalId(task, f)}${lang ? `@${lang}` : ""}`, oldValue: old, newValue: val });
   }
   if (!log.length) return log;
   const set = { status: next.status, note: next.note, values: next.values, updatedBy: who.userId, updatedAt: new Date() };
@@ -135,8 +150,9 @@ export async function patchTask(k: KeyCtx, companyId: string, taskRef: string, p
 
 /** PUT one field by its global id, name or alias. */
 export async function putField(k: KeyCtx, companyId: string, fieldRef: string, value: string | null, ifMatch?: string) {
-  const f = resolve("field", fieldRef);
-  const out = await patchTask(k, companyId, f.node.taskId, { values: { [f.node.id]: value } }, ifMatch);
+  const [ref, lang] = splitLang(fieldRef);
+  const f = resolve("field", ref);
+  const out = await patchTask(k, companyId, f.node.taskId, { values: { [lang ? `${f.node.id}@${lang}` : f.node.id]: value } }, ifMatch);
   return { ...out, used: [f, ...out.used] };
 }
 

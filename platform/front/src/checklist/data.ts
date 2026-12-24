@@ -28,6 +28,8 @@ export type Field = {
   public?: boolean
   /** Brand kit slots this field lives in: shown and edited there, so it is stored once. */
   kit?: string[]
+  /** Public copy (description, bio, tagline...): also written in the business's other languages, saved as `<id>@<lang>`. */
+  copy?: boolean
 }
 export const isFile = (f: Field) => f.type === 'file'
 export type Item = {

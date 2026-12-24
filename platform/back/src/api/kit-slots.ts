@@ -1,5 +1,5 @@
 // The brand kit's slots (same ids as front/src/checklist/kit.ts: storage keys, never renamed). `es` is the label the AI prompts use.
-export type KitSlot = { kind: "file" | "text" | "long" | "colors" | "font"; es: string; multiple?: boolean; /** File slots: the portal's `accept` list (same strings as front kit.ts). */ accept?: string; /** File slots whose images get a public link (media/public-files.ts); default private. */ public?: boolean };
+export type KitSlot = { kind: "file" | "text" | "long" | "colors" | "font"; es: string; multiple?: boolean; /** File slots: the portal's `accept` list (same strings as front kit.ts). */ accept?: string; /** File slots whose images get a public link (media/public-files.ts); default private. */ public?: boolean; /** Text slots that are public copy: also written per other language (`slot@lang`). Same list as front kit.ts. */ copy?: boolean };
 const IMG = "image/*";
 const LOGO = "image/png,image/svg+xml,image/webp,image/jpeg";
 const VEC = "image/svg+xml,application/pdf,application/postscript,.ai,.eps";
@@ -33,15 +33,15 @@ export const KIT_SLOTS: Record<string, KitSlot> = {
   "photo-style": { kind: "long", es: "Estilo de las fotos" },
   "qr-reviews": { kind: "file", es: "QR para pedir reseñas", accept: IMG, public: true },
   "qr-whatsapp": { kind: "file", es: "QR de WhatsApp", accept: IMG, public: true },
-  "tagline": { kind: "text", es: "Eslogan" },
+  "tagline": { kind: "text", es: "Eslogan", copy: true },
   "personality": { kind: "text", es: "Personalidad (3 a 5 adjetivos)" },
   "tone": { kind: "text", es: "Tono" },
   "address": { kind: "text", es: "Cómo se trata al cliente" },
   "emoji": { kind: "text", es: "Emojis" },
   "words-use": { kind: "long", es: "Palabras que sí usamos" },
   "words-avoid": { kind: "long", es: "Palabras que no usamos" },
-  "sample-phrases": { kind: "long", es: "Frases de ejemplo" },
-  "hashtags": { kind: "text", es: "Hashtags de marca" },
+  "sample-phrases": { kind: "long", es: "Frases de ejemplo", copy: true },
+  "hashtags": { kind: "text", es: "Hashtags de marca", copy: true },
   "dos": { kind: "long", es: "Siempre" },
   "donts": { kind: "long", es: "Nunca" },
   "legal-mentions": { kind: "long", es: "Menciones legales obligatorias" },

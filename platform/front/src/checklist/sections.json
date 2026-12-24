@@ -532,7 +532,8 @@
               "en": "Value proposition (150 chars)"
             },
             "name": "business.base_description.value_proposition",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "medium-description",
@@ -541,7 +542,8 @@
               "en": "Medium description (300 chars)"
             },
             "name": "business.base_description.medium_description",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "long-description",
@@ -550,7 +552,8 @@
               "en": "Long description (750 chars)"
             },
             "name": "business.base_description.long_description",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "year-founded",
@@ -3352,7 +3355,8 @@
               "en": "Notice text"
             },
             "name": "legal.form_consent.notice_text",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "marketing-checkbox-text",
@@ -3361,7 +3365,8 @@
               "en": "Marketing checkbox text"
             },
             "name": "legal.form_consent.marketing_checkbox_text",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "where-proof-is-stored",
@@ -4459,7 +4464,8 @@
               "en": "Greeting and away messages"
             },
             "name": "legal.messaging_consent.greeting_and_away_messages",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           }
         ],
         "links": [
@@ -5933,7 +5939,8 @@
               "en": "WhatsApp prefilled message"
             },
             "name": "site.contact_channels.whatsapp_prefilled_message",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "form-fields",
@@ -5960,7 +5967,8 @@
               "en": "Confirmation message"
             },
             "name": "site.contact_channels.confirmation_message",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           }
         ],
         "links": [
@@ -10254,7 +10262,8 @@
               "en": "max. 750 characters, no URLs, HTML, prices or promotions."
             },
             "name": "google_profile.gbp_main_details.description",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "opening-date",
@@ -11707,7 +11716,8 @@
               "en": "Short description (up to 160 characters) and long one (up to 750 characters)."
             },
             "name": "directories.master_nap_sheet.short_description_and_long_one",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "approved-logo-and-cover-photo",
@@ -13220,7 +13230,8 @@
               "en": "max 101 characters."
             },
             "name": "meta.facebook_page.bio",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "username",
@@ -13886,7 +13897,8 @@
               "en": "max 150 characters; URLs typed in the bio are not clickable."
             },
             "name": "meta.instagram_profile.bio",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "links",
@@ -14731,7 +14743,8 @@
               "en": "max 512 characters."
             },
             "name": "meta.whatsapp_profile.description",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "address-and-hours",
@@ -14859,7 +14872,8 @@
               "en": "sent on the first message or after 14 days without a conversation."
             },
             "name": "meta.whatsapp_messages.greeting",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "away",
@@ -14872,7 +14886,8 @@
               "en": "always, custom schedule or outside business hours; recipients: everyone, non-contacts or selected."
             },
             "name": "meta.whatsapp_messages.away",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "quick-replies",
@@ -14885,7 +14900,8 @@
               "en": "up to 50, text or media."
             },
             "name": "meta.whatsapp_messages.quick_replies",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "labels",
@@ -15148,7 +15164,8 @@
               "en": "max 120 characters, what the company does and for whom."
             },
             "name": "linkedin.page.tagline",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "size",
@@ -15261,7 +15278,8 @@
               "en": "max 2,000 characters; the first 2-3 lines show without expanding."
             },
             "name": "linkedin.info.about",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "industry",
@@ -16106,7 +16124,8 @@
               "en": "max 80 characters."
             },
             "name": "tiktok.profile.bio",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "website",
@@ -16583,7 +16602,8 @@
               "en": "Channel description."
             },
             "name": "other_networks.youtube_channel.channel_description",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "links",
@@ -16826,7 +16846,8 @@
               "en": "max 160 characters."
             },
             "name": "other_networks.other_x.bio",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "profile-picture-400-x-400",
@@ -19464,7 +19485,8 @@
               "en": "what they get, how often and privacy link"
             },
             "name": "email_marketing.email_form.consent_text",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "lead-magnet",
@@ -19486,7 +19508,8 @@
               "en": "Thank-you message"
             },
             "name": "email_marketing.email_form.thank_you_message",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "where-it-appears",
@@ -19796,7 +19819,8 @@
               "en": "Footer text"
             },
             "name": "email_marketing.email_footer_unsubscribe.footer_text",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "postal-address",
@@ -20453,7 +20477,8 @@
               "en": "Thank-you message"
             },
             "name": "automatic_emails.after_sales_follow_up.thank_you_message",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "survey-question",
@@ -20471,7 +20496,8 @@
               "en": "Come-back message"
             },
             "name": "automatic_emails.after_sales_follow_up.come_back_message",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           }
         ],
         "links": [],
@@ -20957,7 +20983,8 @@
               "en": "Q: ... / A: ..., one per block"
             },
             "name": "automatic_messaging.messages_faq.faq",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "always-human",
@@ -21032,7 +21059,8 @@
               "en": "Instant reply"
             },
             "name": "automatic_messaging.messages_meta_automatic.instant_reply",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "away-message",
@@ -21041,7 +21069,8 @@
               "en": "Away message"
             },
             "name": "automatic_messaging.messages_meta_automatic.away_message",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "faq-buttons",
@@ -21154,7 +21183,8 @@
               "en": "Automated disclosure text"
             },
             "name": "automatic_messaging.messages_assistant.disclosure_text",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           }
         ],
         "links": [
@@ -21450,7 +21480,8 @@
               "en": "Confirmation text"
             },
             "name": "bookings.reminders.confirmation_text",
-            "aliases": []
+            "aliases": [],
+            "copy": true
           },
           {
             "id": "reminders",

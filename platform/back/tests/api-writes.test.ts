@@ -144,6 +144,22 @@ describe("PATCH /v1/companies/{id}/tasks/{task}", () => {
     expect(file.json().error).toMatchObject({ code: "not_writable", message: expect.stringMatching(/files/) });
   });
 
+  test("a copy field takes `field@lang` in the company's other languages only; other fields refuse it", async () => {
+    const DESC = `/companies/${TENANT_A}/tasks/base-description`;
+    const profile = [{ values: { language: "es", languages: "en,fr" } }];
+    const saved = progress({ itemId: "base-description", values: { "medium-description": "Pan", "medium-description@en": "Bread" } });
+    const ok = await api("PATCH", DESC, [...authed(), [company()], [progress({ itemId: "base-description" })], profile, [], [], [company()], [saved], []], { values: { "medium-description@EN": " Bread " } });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(upserts()[0]).toMatchObject({ values: { "medium-description@en": "Bread" } });
+    expect(changeRows()).toEqual([expect.objectContaining({ kind: "value", fieldId: "base-description/medium-description@en", newValue: "Bread" })]);
+    expect(ok.json().fields.find((f: { id: string }) => f.id === "base-description/medium-description")).toMatchObject({ value: "Pan", copy: true, translations: { en: "Bread" } });
+
+    const lang = await api("PATCH", DESC, [...authed(), [company()], [], profile], { values: { "medium-description@de": "Brot" } });
+    expect(lang.json().error).toMatchObject({ code: "unknown_language", message: expect.stringContaining("en, fr") });
+    const notCopy = await api("PATCH", url, [...authed(), [company()], []], { values: { [`${NAME}@en`]: "x" } });
+    expect(notCopy.json().error.code).toBe("not_translatable");
+  });
+
   test("an unknown property in the body is rejected, not ignored", async () => {
     const res = await api("PATCH", url, authed(), { statuss: "done" });
     expect(res.statusCode).toBe(400);

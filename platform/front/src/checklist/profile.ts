@@ -26,6 +26,10 @@ export type Answers = {
   ads?: 'no' | 'small' | 'yes'
   /** Comma list of NETWORKS ids; empty means "not answered". */
   networks?: string
+  /** The language the business writes its copy in (the main text of every field). */
+  language?: 'es' | 'en' | 'pt' | 'fr' | 'other'
+  /** Comma list of LANGUAGES ids: the other languages the copy is also written in. */
+  languages?: string
 }
 export type Key = keyof Answers
 
@@ -36,8 +40,19 @@ export const NETWORK_LABEL: Record<Network, string> = {
   youtube: 'YouTube', x: 'X', threads: 'Threads', pinterest: 'Pinterest',
 }
 
+/** Languages offered as "other languages" (ids are ISO 639-1; same list in back profile-rules.ts). */
+export const LANGUAGES = ['es', 'en', 'pt', 'fr', 'de', 'it'] as const
+export const LANGUAGE_NAME: Record<string, { es: string; en: string }> = {
+  es: { es: 'Español', en: 'Spanish' }, en: { es: 'Inglés', en: 'English' }, pt: { es: 'Portugués', en: 'Portuguese' },
+  fr: { es: 'Francés', en: 'French' }, de: { es: 'Alemán', en: 'German' }, it: { es: 'Italiano', en: 'Italian' },
+}
+/** The other languages the business writes copy in, valid ids only, never the main one. */
+export function otherLanguages(values: Record<string, string> | undefined): string[] {
+  return (values?.languages ?? '').split(',').filter((l) => (LANGUAGES as readonly string[]).includes(l) && l !== values?.language)
+}
+
 export type Question = {
-  key: Exclude<Key, 'site' | 'networks'>
+  key: Exclude<Key, 'site' | 'networks' | 'languages'>
   title: Text
   help?: Text
   options: { value: string; label: Text; example?: Text }[]
@@ -141,6 +156,18 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    key: 'language',
+    title: L('¿En qué idioma escribes los textos de tu negocio?', 'What language do you write your business copy in?'),
+    help: L('Es el idioma principal; los otros idiomas se eligen al final.', 'This is the main language; other languages are chosen at the end.'),
+    options: [
+      { value: 'es', label: L('Español', 'Spanish') },
+      { value: 'en', label: L('Inglés', 'English') },
+      { value: 'pt', label: L('Portugués', 'Portuguese') },
+      { value: 'fr', label: L('Francés', 'French') },
+      { value: 'other', label: L('Otro', 'Other') },
+    ],
+  },
+  {
     key: 'team',
     title: L('¿Cuántas personas se ocupan de esto?', 'How many people work on this?'),
     options: [
@@ -168,6 +195,7 @@ export function parseAnswers(values: Record<string, string> | undefined): Answer
   }
   if (values?.site) a.site = values.site
   if (values?.networks) a.networks = values.networks
+  if (values?.languages) a.languages = values.languages
   return a
 }
 
@@ -429,6 +457,8 @@ export function devBrief(item: Item, lang: 'es' | 'en', company: string) {
 export function profileText(a: Answers) {
   const lines = QUESTIONS.filter((q) => a[q.key]).map((q) => `${q.title.es} ${q.options.find((o) => o.value === a[q.key])?.label.es}`)
   if (a.networks) lines.push(`Redes: ${a.networks.split(',').map((n) => NETWORK_LABEL[n as Network] ?? n).join(', ')}`)
+  const others = otherLanguages(a as Record<string, string>)
+  if (others.length) lines.push(`Otros idiomas del texto: ${others.map((l) => LANGUAGE_NAME[l]!.es).join(', ')}`)
   if (a.site) lines.push(`Sitio: ${a.site}`)
   return lines.length ? `Perfil del negocio:\n${lines.join('\n')}` : ''
 }

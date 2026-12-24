@@ -9,7 +9,7 @@ export const KIT_ITEM = 'media-kit'
 
 type Text = Record<Lang, string>
 export type SlotKind = 'file' | 'text' | 'long' | 'colors' | 'font'
-export type KitSlot = { id: string; kind: SlotKind; label: Text; hint?: Text; accept?: string; multiple?: boolean; /** Images that get a login-free link (Copy link). Never documents. Same list as back kit-slots.ts. */ public?: boolean }
+export type KitSlot = { id: string; kind: SlotKind; label: Text; hint?: Text; accept?: string; multiple?: boolean; /** Images that get a login-free link (Copy link). Never documents. Same list as back kit-slots.ts. */ public?: boolean; /** Public copy: also written in the other languages (`slot@lang`). Same slots as back kit-slots.ts. */ copy?: boolean }
 export type KitSection = { id: string; title: Text; intro: Text; slots: KitSlot[] }
 
 const IMG = 'image/*'
@@ -19,7 +19,8 @@ const VID = 'video/mp4,video/quicktime,video/webm'
 
 const PUBLIC_SLOTS = new Set(['logo-primary', 'logo-dark', 'logo-symbol', 'favicon', 'app-icon', 'profile-picture', 'social-default', 'cover-google', 'cover-facebook', 'cover-linkedin', 'cover-youtube', 'cover-x', 'cover-team', 'highlight-covers', 'photos', 'photo-storefront', 'photos-team', 'qr-reviews', 'qr-whatsapp'])
 const file = (id: string, es: string, en: string, accept = IMG, multiple = false, hint?: Text): KitSlot => ({ id, kind: 'file', label: { es, en }, accept, multiple, hint, public: PUBLIC_SLOTS.has(id) })
-const text = (id: string, kind: 'text' | 'long', es: string, en: string, hint?: Text): KitSlot => ({ id, kind, label: { es, en }, hint })
+const COPY_SLOTS = new Set(['tagline', 'sample-phrases', 'hashtags'])
+const text = (id: string, kind: 'text' | 'long', es: string, en: string, hint?: Text): KitSlot => ({ id, kind, label: { es, en }, hint, ...(COPY_SLOTS.has(id) && { copy: true }) })
 
 export const KIT_SECTIONS: KitSection[] = [
   {
@@ -191,6 +192,7 @@ export function kitText(row: ChecklistProgress | undefined) {
     if (!v || s.kind === 'file') continue
     const value = s.kind === 'colors' ? parseColors(v).map((c) => `${c.name || c.role} ${c.hex}`).join(', ') : v
     if (value) lines.push(`Kit de marca / ${s.label.es}: ${value}`)
+    if (s.copy) for (const [k, tv] of Object.entries(values)) if (k.startsWith(`${s.id}@`) && tv.trim()) lines.push(`Kit de marca / ${s.label.es} (${k.slice(s.id.length + 1)}): ${tv.trim()}`)
   }
   return lines.join('\n')
 }

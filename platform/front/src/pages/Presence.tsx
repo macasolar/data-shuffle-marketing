@@ -4,7 +4,7 @@ import ID_MAP from '../checklist/id-map.json'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { api, ApiError } from '../api/client.ts'
 import type { ChecklistFile, ChecklistProgress, ChecklistStatus, Job, PresenceFieldsOutput, PresencePlanOutput, ScanCheck } from '../api/types.ts'
-import { devBrief, type Effort, effectiveStatus, effortOf, fitGuide, NETWORK_LABEL, type Network, profileSeen, profileText, PROFILE_ITEM, QUESTIONS, scanOf, startHere, type Verdict, WHY } from '../checklist/profile.ts'
+import { devBrief, type Effort, effectiveStatus, effortOf, fitGuide, LANGUAGE_NAME, NETWORK_LABEL, otherLanguages, type Network, profileSeen, profileText, PROFILE_ITEM, QUESTIONS, scanOf, startHere, type Verdict, WHY } from '../checklist/profile.ts'
 import { byItem, draftInput, isFile, itemHref, ITEMS, type Item, type Priority, savedData, type Section, tally } from '../checklist/data.ts'
 import { FileField, FileThumb } from '../checklist/FileField.tsx'
 import { DomainCheck } from '../checklist/DomainCheck.tsx'
@@ -356,7 +356,7 @@ function Handoff({ item, effort, children }: { item: Item; effort: Effort; child
   )
 }
 
-function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, open, lastDraft, lastTask, hasAi, prompt, hasContext, others, verdict, scan, planWhy, onAddToPlan }: {
+function ItemRow({ section, item, row, files, kitValues, languages, kitFiles, tenantId, open, lastDraft, lastTask, hasAi, prompt, hasContext, others, verdict, scan, planWhy, onAddToPlan }: {
   section: Section
   item: Item
   verdict?: Verdict
@@ -368,6 +368,8 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
   row?: ChecklistProgress
   files: ChecklistFile[]
   kitValues: Record<string, string>
+  /** The business's other languages: copy fields get one more box per language, saved as `<id>@<lang>`. */
+  languages: string[]
   kitFiles: ChecklistFile[]
   tenantId: string
   open: boolean
@@ -606,6 +608,18 @@ function ItemRow({ section, item, row, files, kitValues, kitFiles, tenantId, ope
                           onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
                         />
                       </label>
+                      {f.copy && languages.map((l) => (
+                        <label key={l} className="mt-2 block">
+                          <span className="text-xs text-muted">{f.label[lang]} ({LANGUAGE_NAME[l]?.[lang] ?? l})</span>
+                          <textarea
+                            className={`${field} mt-1`}
+                            rows={long ? 5 : 2}
+                            maxLength={4000}
+                            value={values[`${f.id}@${l}`] ?? ''}
+                            onChange={(e) => setValues((v) => ({ ...v, [`${f.id}@${l}`]: e.target.value }))}
+                          />
+                        </label>
+                      ))}
                       {(f.id === 'domain-options' || f.id === 'main-domain') && <DomainCheck />}
                       </div>
                     )
@@ -1083,6 +1097,7 @@ export default function Presence() {
                   row={rows.get(i.id)}
                   files={(q.data?.files ?? []).filter((f) => f.itemId === i.id)}
                   kitValues={rows.get(KIT_ITEM)?.values ?? {}}
+                  languages={otherLanguages(rows.get(PROFILE_ITEM)?.values)}
                   kitFiles={(q.data?.files ?? []).filter((f) => f.itemId === KIT_ITEM)}
                   tenantId={tenantId}
                   open={openAll.open}

@@ -335,8 +335,10 @@ test('the first visit to the guide opens the business profile wizard, which save
   fireEvent.click(screen.getByRole('button', { name: /Vendemos en persona/ }))
   // A local business is asked how it serves in person, not what it sells online.
   fireEvent.click(screen.getByRole('button', { name: /Los clientes vienen a mi local/ }))
-  for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
+  for (let i = 0; i < 8; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
   expect(screen.getByRole('checkbox', { name: 'WhatsApp' })).toBeChecked()
+  // Other languages sit on the same last step, none ticked by default.
+  expect(screen.getByRole('checkbox', { name: 'Inglés' })).not.toBeChecked()
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/business-profile', expect.objectContaining({ method: 'PUT' })))
   const body = JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/checklist/business-profile')![1]!.body as string)
@@ -567,7 +569,7 @@ test('the website check reads the site, fills empty task fields and preselects t
   const ig = spy.mock.calls.find((c) => c[0] === '/api/checklist/meta-instagram-profile')!
   expect(JSON.parse(ig[1]!.body as string).values).toEqual({ username: 'sol' })
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-  for (let i = 0; i < 10; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
+  for (let i = 0; i < 11; i++) fireEvent.click(screen.getByRole('button', { name: 'No sé' }))
   expect(screen.getByRole('checkbox', { name: 'Instagram' })).toBeChecked()
 })
 

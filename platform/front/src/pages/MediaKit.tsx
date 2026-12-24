@@ -9,6 +9,7 @@ import { FileField } from '../checklist/FileField.tsx'
 import { SlotSpec } from '../checklist/SlotSpec.tsx'
 import { Glyph, type GlyphName, Ring } from '../checklist/icons.tsx'
 import { type BrandColor, COLOR_ROLES, contrast, KIT_ITEM, KIT_SECTIONS, type KitSlot, kitProgress, parseColors, rgbOf } from '../checklist/kit.ts'
+import { LANGUAGE_NAME, otherLanguages, PROFILE_ITEM } from '../checklist/profile.ts'
 import { useAction, useCurrent } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
 import { KIT_COLOR } from '../logic.ts'
@@ -118,7 +119,8 @@ function FontField({ value, onChange, label }: { value: string; onChange: (v: st
   )
 }
 
-function Slot({ slot, value, onChange, files, tenantId }: { slot: KitSlot; value: string; onChange: (v: string) => void; files: ChecklistFile[]; tenantId: string }) {
+/** `translations`: the slot's text in the business's other languages (copy slots only), saved as `<slot>@<lang>`. */
+function Slot({ slot, value, onChange, files, tenantId, translations }: { slot: KitSlot; value: string; onChange: (v: string) => void; files: ChecklistFile[]; tenantId: string; translations: { l: string; value: string; onChange: (v: string) => void }[] }) {
   const { lang } = useT()
   const label = slot.label[lang]
   const wide = slot.kind === 'long' || slot.kind === 'colors' || slot.kind === 'font' || slot.multiple
@@ -143,12 +145,23 @@ function Slot({ slot, value, onChange, files, tenantId }: { slot: KitSlot; value
         ) : (
           <input className={input} maxLength={4000} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
         )}
+        {translations.map((tr) => {
+          const trLabel = `${label} (${LANGUAGE_NAME[tr.l]?.[lang] ?? tr.l})`
+          return (
+            <label key={tr.l} className="mt-2 block">
+              <span className="text-xs text-muted">{trLabel}</span>
+              {slot.kind === 'long'
+                ? <textarea className={`${input} mt-1`} rows={4} maxLength={4000} value={tr.value} onChange={(e) => tr.onChange(e.target.value)} />
+                : <input className={`${input} mt-1`} maxLength={4000} value={tr.value} onChange={(e) => tr.onChange(e.target.value)} />}
+            </label>
+          )
+        })}
       </div>
     </div>
   )
 }
 
-function Kit({ tenantId, saved, files }: { tenantId: string; saved: Record<string, string>; files: ChecklistFile[] }) {
+function Kit({ tenantId, saved, languages, files }: { tenantId: string; saved: Record<string, string>; languages: string[]; files: ChecklistFile[] }) {
   const { t, lang } = useT()
   const [values, setValues] = useState(saved)
   const save = useAction(() => api.setChecklist(KIT_ITEM, { tenantId, values }))
@@ -208,6 +221,7 @@ function Kit({ tenantId, saved, files }: { tenantId: string; saved: Record<strin
                 onChange={(v) => setValues((old) => ({ ...old, [slot.id]: v }))}
                 files={files.filter((f) => f.fieldId === slot.id)}
                 tenantId={tenantId}
+                translations={slot.copy ? languages.map((l) => ({ l, value: values[`${slot.id}@${l}`] ?? '', onChange: (v: string) => setValues((old) => ({ ...old, [`${slot.id}@${l}`]: v })) })) : []}
               />
             ))}
           </div>
@@ -236,5 +250,6 @@ export default function MediaKit() {
   if (q.isPending) return <Page title={t.nav.presenceKit}><Loading /></Page>
   if (q.isError) return <Page title={t.nav.presenceKit}><ErrorText error={q.error} /></Page>
   const row = q.data.progress.find((r) => r.itemId === KIT_ITEM)
-  return <Kit key={`${tenantId}-${row?.updatedAt ?? ''}`} tenantId={tenantId} saved={row?.values ?? {}} files={(q.data.files ?? []).filter((f) => f.itemId === KIT_ITEM)} />
+  const languages = otherLanguages(q.data.progress.find((r) => r.itemId === PROFILE_ITEM)?.values)
+  return <Kit key={`${tenantId}-${row?.updatedAt ?? ''}`} tenantId={tenantId} saved={row?.values ?? {}} languages={languages} files={(q.data.files ?? []).filter((f) => f.itemId === KIT_ITEM)} />
 }

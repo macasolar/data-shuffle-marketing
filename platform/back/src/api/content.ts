@@ -2,12 +2,12 @@
 // Each change is a dsm_changes row (the portal lists it; undo works for values, not for files or the context).
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { DEFAULT_MAX_LENGTH, loadCatalogue, resolve } from "./catalogue.js";
+import { DEFAULT_MAX_LENGTH, loadCatalogue, resolve, splitLang } from "./catalogue.js";
 import { KIT_ITEM, KIT_SLOTS, targetOf } from "./kit-slots.js";
 import { companyOfKey, filesOf, getProfile, type KeyCtx } from "./service.js";
 import { writeContext } from "./history.js";
 import { PROFILE_KEYS } from "./profile-rules.js";
-import { actorOf, announce, assertWrite, fail, fieldsOf, findField, globalId, type Log } from "./write.js";
+import { actorOf, announce, assertWrite, checkLang, fail, fieldsOf, findField, globalId, type Log } from "./write.js";
 import { getDb } from "../db/client.js";
 import { changes, checklistFiles, checklistProgress, tenants } from "../db/schema.js";
 import { allowedMime, assertContent, matchesAccept, MAX_FILE_BYTES, removeChecklistFile, saveChecklistFile } from "../media/checklist-files.js";
@@ -177,15 +177,18 @@ export async function getBrandKit(k: KeyCtx, companyId: string) {
   await companyOfKey(k, companyId);
   const [row] = await getDb().select({ values: checklistProgress.values }).from(checklistProgress).where(and(eq(checklistProgress.tenantId, companyId), eq(checklistProgress.itemId, KIT_ITEM)));
   const files = await filesOf(companyId, KIT_ITEM);
-  const slots = Object.entries(KIT_SLOTS).map(([id, s]) => ({ id, kind: s.kind, label: s.es, multiple: s.multiple ?? false, ...(s.accept && { accept: s.accept }), ...(s.kind === "file" && { files: files.filter((f) => f.target === `kit:${id}`) }) }));
+  const slots = Object.entries(KIT_SLOTS).map(([id, s]) => ({ id, kind: s.kind, label: s.es, multiple: s.multiple ?? false, ...(s.accept && { accept: s.accept }), ...(s.copy && { copy: true }), ...(s.kind === "file" && { files: files.filter((f) => f.target === `kit:${id}`) }) }));
   return { values: row?.values ?? {}, files, slots };
 }
 
 /** Text slots only (voice, rules, colours as JSON `[{"name","hex","role"}]`, fonts); the logos and images are files. */
 export async function patchBrandKit(k: KeyCtx, companyId: string, body: z.infer<typeof KitPatch>) {
-  for (const [slot, v] of Object.entries(body.values)) {
+  const langs: { list?: string[] } = {};
+  for (const [key, v] of Object.entries(body.values)) {
+    const [slot, lang] = splitLang(key);
     const s = KIT_SLOTS[slot];
     if (!s) throw fail("unknown_slot", `Unknown brand kit slot "${slot}". Valid slots: ${Object.keys(KIT_SLOTS).join(", ")}.`);
+    if (lang) await checkLang(getDb(), companyId, lang, s.copy, `Slot "${slot}"`, langs);
     if (s.kind === "file") throw fail("not_writable", `Slot "${slot}" holds files and cannot be set here.`);
     const max = s.kind === "long" || s.kind === "colors" ? LONG : SHORT;
     if (v !== null && v.length > max) throw fail("too_long", `Slot "${slot}" is too long (${v.length} characters, maximum ${max}).`);

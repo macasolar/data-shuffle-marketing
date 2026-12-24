@@ -2,7 +2,7 @@
 import { and, asc, desc, eq, gte, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Entitlements } from "../billing/plans.js";
-import { loadCatalogue, type RawTask, resolve, text } from "./catalogue.js";
+import { loadCatalogue, type RawTask, resolve, splitLang, text } from "./catalogue.js";
 import { getDb } from "../db/client.js";
 import { withUrls } from "../media/public-files.js";
 import { apiUsage, checklistFiles, checklistProgress, jobs, jobSteps, tenants, memberships } from "../db/schema.js";
@@ -27,7 +27,7 @@ const Fit = { applies: z.boolean().describe("False when the business profile rul
 export const TaskSummary = z.object({ id: z.string(), name: z.string(), section: z.string(), title: z.string(), priority: z.string(), status: Status, ...Fit });
 export const FileView = z.object({ id: z.uuid(), target: z.string().describe('"kit:<slot>" or "task/field"'), name: z.string(), mime: z.string(), size: z.number(), createdAt: z.date(), publicUrl: z.string().nullable().describe("Versioned public link (never changes) when the target is a public image, else null"), latestUrl: z.string().nullable().describe("Stable link that always serves the newest file of a single-file public target, else null") });
 /** `type` text, file (upload_file with the field) or kit (lives in the brand kit: `kit` lists its slots, `kitSlot` is the first; files go with upload_file "kit:<slot>", text with set_brand_kit). */
-const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string().nullable(), type: z.enum(["text", "file", "kit"]), kit: z.array(z.string()).optional(), kitSlot: z.string().optional(), files: z.array(FileView).optional().describe("Kit fields: the files held by their kit slots; value holds the text of a text kit slot") });
+const FieldValue = z.object({ id: z.string(), name: z.string(), value: z.string().nullable(), type: z.enum(["text", "file", "kit"]), kit: z.array(z.string()).optional(), kitSlot: z.string().optional(), copy: z.boolean().optional().describe("Public copy: also written in the company's other languages (set_fields with `field@lang`)"), translations: z.record(z.string(), z.string()).optional().describe("Copy fields: the value in each other language, by language id"), files: z.array(FileView).optional().describe("Kit fields: the files held by their kit slots; value holds the text of a text kit slot") });
 /** A task's progress: values keyed by the field id inside the task, `fields` with the global id and name of each. */
 export const TaskState = z.object({ id: z.string(), name: z.string(), status: Status, ...Fit, note: z.string().nullable(), values: z.record(z.string(), z.string()), fields: z.array(FieldValue) });
 export const SectionState = z.object({ id: z.string(), name: z.string(), tasks: z.array(TaskState) });
@@ -120,7 +120,7 @@ export async function getBusinessFacts(k: KeyCtx, id: string) {
     // Internal keys of the profile (plan additions, score baseline) are not business facts.
     const entries = Object.entries((r.values ?? {}) as Record<string, string>).filter(([key, v]) => typeof v === "string" && v.trim() && !["plan-add", "baseline"].includes(key));
     if (!item || !entries.length) return [];
-    return [{ task: en(item.title) ?? item.id, section: item.section, values: Object.fromEntries(entries.map(([key, v]) => [labels.get(key) ?? key, v])) }];
+    return [{ task: en(item.title) ?? item.id, section: item.section, values: Object.fromEntries(entries.map(([key, v]) => { const [id, lang] = splitLang(key); return [`${labels.get(id) ?? id}${lang ? ` (${lang})` : ""}`, v]; })) }];
   });
   return { name: c.name, context: typeof context === "string" ? context : "", facts, decisions: await listDecisions(id, 20) };
 }
@@ -162,13 +162,14 @@ const kitField = (f: { kit?: string[] }, kit: Kit | undefined, own?: string) => 
   const text = slots.find((s) => KIT_SLOTS[s]?.kind !== "file" && kit?.values[s]?.trim());
   return { value: own ?? (text ? kit!.values[text]! : null), files: (kit?.files ?? []).filter((x) => slots.some((s) => x.target === `kit:${s}`)) };
 };
+const translationsOf = (id: string, values: Record<string, string> = {}) => Object.fromEntries(Object.entries(values).filter(([k]) => k.startsWith(`${id}@`)).map(([k, v]) => [k.slice(id.length + 1), v]));
 const stateOf = (t: RawTask, sectionId: string, profile: Record<string, string> | undefined, p?: Progress, kit?: Kit): z.infer<typeof TaskState> => ({
   id: t.id,
   name: t.name,
   ...fitOf(profile, sectionId, t.id, p?.status),
   note: p?.note ?? null,
   values: p?.values ?? {},
-  fields: (t.fields ?? []).filter((f) => !f.retired).map((f) => ({ id: `${t.id}/${f.id}`, name: f.name, value: p?.values[f.id] ?? null, type: f.kit?.length ? ("kit" as const) : f.type === "file" ? ("file" as const) : ("text" as const), ...(f.kit?.length && { kit: f.kit, kitSlot: f.kit[0], ...kitField(f, kit, p?.values[f.id]) }) })),
+  fields: (t.fields ?? []).filter((f) => !f.retired).map((f) => ({ id: `${t.id}/${f.id}`, name: f.name, value: p?.values[f.id] ?? null, type: f.kit?.length ? ("kit" as const) : f.type === "file" ? ("file" as const) : ("text" as const), ...(f.kit?.length && { kit: f.kit, kitSlot: f.kit[0], ...kitField(f, kit, p?.values[f.id]) }), ...(f.copy && { copy: true, translations: translationsOf(f.id, p?.values) }) })),
 });
 
 export async function getSection(k: KeyCtx, id: string, sectionRef: string) {

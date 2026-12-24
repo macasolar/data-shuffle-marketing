@@ -54,7 +54,7 @@ const DOCS = {
   catalogueTask: { en: "One task with its steps and fields (id, name, type, limits)", es: "Una tarea con sus pasos y sus campos (id, nombre, tipo, límites)" },
   getSection: { en: "A section's tasks with status, note and values", es: "Las tareas de una sección con estado, nota y valores" },
   patchTask: { en: "Update a task: status, note and field values (only what you send changes, null clears). Supports If-Match and Idempotency-Key", es: "Actualiza una tarea: estado, nota y valores de campos (solo cambia lo que envías, null borra). Admite If-Match e Idempotency-Key" },
-  putField: { en: "Set or clear one field by id, name or alias. Supports If-Match and Idempotency-Key", es: "Fija o borra un campo por id, nombre o alias. Admite If-Match e Idempotency-Key" },
+  putField: { en: "Set or clear one field by id, name or alias; a copy field also takes `field@lang` for the company's other languages. Supports If-Match and Idempotency-Key", es: "Fija o borra un campo por id, nombre o alias; un campo de texto público acepta también `campo@idioma` para los otros idiomas de la empresa. Admite If-Match e Idempotency-Key" },
   patchSection: { en: "Update several tasks of a section, all or nothing. Supports Idempotency-Key", es: "Actualiza varias tareas de una sección, todas o ninguna. Admite Idempotency-Key" },
   uploadFile: { en: "Upload a file (multipart, field \"file\") to a file field. Needs write access", es: "Sube un archivo (multipart, campo \"file\") a un campo de archivos. Requiere permiso de escritura" },
   createUploadUrl: { en: "Make a single-use link (15 minutes) to PUT the raw bytes of a file to a brand kit slot or a task file field: curl -T file URL. Needs write access", es: "Crea un enlace de un solo uso (15 minutos) para enviar con PUT los bytes de un archivo a un espacio del kit de marca o a un campo de archivos: curl -T archivo URL. Requiere permiso de escritura" },
@@ -400,8 +400,8 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       registerTool(
         "set_fields",
         {
-          description: "Saves field values in one task of the company's presence guide. Only the fields you send change; null clears one. Fields are named by id or name (see describe_section). Needs write access. Text fields only (not files or brand-kit fields); each has a maximum length.",
-          inputSchema: { ...company, task: z.string().describe("Task id or name"), values: z.record(z.string(), z.string().nullable()).describe("Field id or name -> new text, or null to clear") },
+          description: "Saves field values in one task of the company's presence guide. Only the fields you send change; null clears one. Fields are named by id or name (see describe_section). Needs write access. Text fields only (not files or brand-kit fields); each has a maximum length. Copy fields (\"copy\": true) also take a value per other language of the company as `field@lang` (for example `description@en`); the languages come from the profile's `languages`.",
+          inputSchema: { ...company, task: z.string().describe("Task id or name"), values: z.record(z.string(), z.string().nullable()).describe("Field id or name (or `field@lang` for a copy field) -> new text, or null to clear") },
         },
         ({ company_id, task, values }) => tool(async () => (await w.patchTask(k, company_id, task, { values })).task),
       );
@@ -415,12 +415,12 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       );
       registerTool(
         "describe_section",
-        { description: "A section of the guide with its tasks and their fields: id, name, aliases, label, hint, type (text, file or kit), accepted files and maximum length. Accepts the section id, name or an old name.", inputSchema: { section: z.string().describe("Section id or name (see GET /v1/catalogue)"), lang: z.enum(["en", "es"]).optional().describe("Language of the texts, default en") } },
+        { description: "A section of the guide with its tasks and their fields: id, name, aliases, label, hint, type (text, file or kit), accepted files, maximum length and copy (public copy, also written per other language as `field@lang`). Accepts the section id, name or an old name.", inputSchema: { section: z.string().describe("Section id or name (see GET /v1/catalogue)"), lang: z.enum(["en", "es"]).optional().describe("Language of the texts, default en") } },
         ({ section, lang }) => tool(async () => cat.sectionDoc(cat.resolve("section", section).node, lang ?? "en")),
       );
       registerTool(
         "set_profile",
-        { description: "Updates answers of the business profile (type, site, model, sells, visits, stage, goal, customers, bookings, markets, team, ads, networks; see get_profile_questions). Values are option ids, networks a comma list; null clears. Set done to 1 when the wizard is finished. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Profile field -> value, or null to clear") } },
+        { description: "Updates answers of the business profile (type, site, model, sells, visits, stage, goal, customers, bookings, markets, language, team, ads, networks, languages; see get_profile_questions). Values are option ids, networks and languages comma lists; null clears. Set done to 1 when the wizard is finished. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Profile field -> value, or null to clear") } },
         ({ company_id, values }) => tool(() => content.patchProfile(k, company_id, { values })),
       );
       registerTool("get_profile", { description: "The business profile answers saved for the company and whether the wizard is done.", inputSchema: company }, ({ company_id }) =>
@@ -441,7 +441,7 @@ export const publicApiRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, 
       );
       registerTool(
         "set_brand_kit",
-        { description: "Updates text slots of the brand kit: voice (tagline, personality, tone, address, emoji, words-use, words-avoid, sample-phrases, hashtags), rules (dos, donts, legal-mentions), usage notes, fonts (font-heading, font-body) and colors (a JSON list of {name, hex, role}). Logos and images are files and cannot be set here. null clears. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Slot id -> text, or null to clear") } },
+        { description: "Updates text slots of the brand kit: voice (tagline, personality, tone, address, emoji, words-use, words-avoid, sample-phrases, hashtags), rules (dos, donts, legal-mentions), usage notes, fonts (font-heading, font-body) and colors (a JSON list of {name, hex, role}). Logos and images are files and cannot be set here. Copy slots (tagline, sample-phrases, hashtags) also take `slot@lang` for the company's other languages. null clears. Needs write access.", inputSchema: { ...company, values: z.record(z.string(), z.string().nullable()).describe("Slot id -> text, or null to clear") } },
         ({ company_id, values }) => tool(() => content.patchBrandKit(k, company_id, { values })),
       );
       registerTool(

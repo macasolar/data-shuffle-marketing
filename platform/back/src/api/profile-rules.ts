@@ -5,6 +5,14 @@ export type Question = { key: string; title: Text; help?: Text; askWhen?: string
 
 export const NETWORKS = ["facebook", "instagram", "whatsapp", "linkedin", "tiktok", "youtube", "x", "threads", "pinterest"];
 
+/** Languages offered as "other languages" (ids are ISO 639-1; same list as the portal's profile.ts). */
+export const LANGUAGES = ["es", "en", "pt", "fr", "de", "it"];
+export const LANGUAGE_NAME: Record<string, string> = { es: "Spanish", en: "English", pt: "Portuguese", fr: "French", de: "German", it: "Italian" };
+/** The other languages the company writes copy in (valid ids, never the main one): the only ones `field@lang` accepts. */
+export function otherLanguages(values: Record<string, string> | undefined): string[] {
+  return (values?.languages ?? "").split(",").filter((l) => LANGUAGES.includes(l) && l !== values?.language);
+}
+
 export const QUESTIONS: Question[] = [
   { key: "type", title: {"es":"¿Qué tipo de negocio tienes?","en":"What kind of business do you have?"}, options: [
     {"value":"food","label":{"es":"Restaurante o comida","en":"Restaurant or food"}},
@@ -60,6 +68,13 @@ export const QUESTIONS: Question[] = [
     {"value":"one","label":{"es":"Uno","en":"One"}},
     {"value":"many","label":{"es":"Varios","en":"Several"}},
   ] },
+  { key: "language", title: {"es":"¿En qué idioma escribes los textos de tu negocio?","en":"What language do you write your business copy in?"}, help: {"es":"Es el idioma principal; los otros idiomas se eligen al final.","en":"This is the main language; other languages are chosen at the end."}, options: [
+    {"value":"es","label":{"es":"Español","en":"Spanish"}},
+    {"value":"en","label":{"es":"Inglés","en":"English"}},
+    {"value":"pt","label":{"es":"Portugués","en":"Portuguese"}},
+    {"value":"fr","label":{"es":"Francés","en":"French"}},
+    {"value":"other","label":{"es":"Otro","en":"Other"}},
+  ] },
   { key: "team", title: {"es":"¿Cuántas personas se ocupan de esto?","en":"How many people work on this?"}, options: [
     {"value":"solo","label":{"es":"Solo yo","en":"Just me"}},
     {"value":"small","label":{"es":"De 2 a 10","en":"2 to 10"}},
@@ -73,7 +88,7 @@ export const QUESTIONS: Question[] = [
 ];
 
 /** Profile values that are neither a question nor the two free answers: "done" closes the wizard, "force" is kept by the portal. */
-export const PROFILE_KEYS = [...QUESTIONS.map((q) => q.key), "site", "networks", "done"];
+export const PROFILE_KEYS = [...QUESTIONS.map((q) => q.key), "site", "networks", "languages", "done"];
 
 /** Only answers that are a valid option count, like the portal; `site`, `networks` and `force` are free. */
 export function parseAnswers(values: Record<string, string> | undefined): Record<string, string> {
@@ -83,6 +98,7 @@ export function parseAnswers(values: Record<string, string> | undefined): Record
     if (v && q.options.some((o) => o.value === v)) a[q.key] = v;
   }
   if (values?.networks) a.networks = values.networks;
+  if (values?.languages) a.languages = values.languages;
   return a;
 }
 
@@ -172,6 +188,10 @@ export function profileQuestions(lang: "en" | "es") {
       {
         key: "networks",
         title: `${lang === "es" ? "Redes sociales que el negocio usa o quiere usar (opcional): lista separada por comas de" : "Social networks the business uses or wants (optional): a comma list of"} ${NETWORKS.join(", ")}`,
+      },
+      {
+        key: "languages",
+        title: `${lang === "es" ? "Otros idiomas en que el negocio escribe sus textos (opcional): lista separada por comas de" : "Other languages the business also writes its copy in (optional): a comma list of"} ${LANGUAGES.join(", ")}. ${lang === "es" ? "El idioma principal es la pregunta language." : "The main language is the question language."}`,
       },
     ],
   };

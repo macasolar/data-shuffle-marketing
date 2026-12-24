@@ -46,7 +46,7 @@ describe("profile questions", () => {
     expect(en.how).toMatch(/one question at a time/);
     expect(en.questions[0]).toEqual({ key: "type", title: "What kind of business do you have?", help: null, askWhen: null, options: expect.arrayContaining([{ value: "food", label: "Restaurant or food", example: null }]) });
     expect(en.questions.find((q) => q.key === "sells")!.askWhen).toMatch(/hybrid or online/);
-    expect(en.freeAnswers.map((a) => a.key)).toEqual(["site", "networks"]);
+    expect(en.freeAnswers.map((a) => a.key)).toEqual(["site", "networks", "languages"]);
     expect(profileQuestions("es").questions[0]!.title).toBe("¿Qué tipo de negocio tienes?");
   });
 });

@@ -8,7 +8,7 @@ import type { ChecklistFile, ChecklistProgress } from '../api/types.ts'
 import { FileField } from '../checklist/FileField.tsx'
 import { prefillFromSite } from '../checklist/prefill.ts'
 import { usePlanRequest } from '../checklist/plan.ts'
-import { effectiveStatus, fitGuide, NETWORK_LABEL, type Network, NETWORKS, PROFILE_ITEM, QUESTIONS, suggestedNetworks } from '../checklist/profile.ts'
+import { effectiveStatus, fitGuide, NETWORK_LABEL, type Network, NETWORKS, LANGUAGE_NAME, LANGUAGES, otherLanguages, PROFILE_ITEM, QUESTIONS, suggestedNetworks } from '../checklist/profile.ts'
 import { Glyph } from '../checklist/icons.tsx'
 import { useAction, useCurrent } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
@@ -103,6 +103,7 @@ function Wizard({ tenantId, saved, rows, lang, context, docs }: {
   const total = questions.length + 1
   const netStep = questions.length
   const done = step > netStep
+  const langs = otherLanguages(values)
   const nets = new Set((values.networks ?? suggestedNetworks(answers, social).join(',')).split(',').filter(Boolean))
 
   const set = (key: string, value: string | undefined) =>
@@ -255,6 +256,21 @@ function Wizard({ tenantId, saved, rows, lang, context, docs }: {
                 }}
               />
               {NETWORK_LABEL[n]}
+            </label>
+          ))}
+        </div>
+        <h3 className="pt-2 text-lg font-semibold">{t.presence.languagesQ}</h3>
+        <p className="text-muted">{t.presence.languagesHelp}</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {LANGUAGES.filter((l) => l !== values.language).map((l) => (
+            <label key={l} className={`${choice} flex cursor-pointer items-center gap-3 ${langs.includes(l) ? 'border-accent bg-accent/10' : 'border-line'}`}>
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--color-accent)]"
+                checked={langs.includes(l)}
+                onChange={(e) => set('languages', (e.target.checked ? [...langs, l] : langs.filter((x) => x !== l)).join(',') || undefined)}
+              />
+              {LANGUAGE_NAME[l]![lang]}
             </label>
           ))}
         </div>

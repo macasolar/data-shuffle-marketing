@@ -7,7 +7,7 @@ import { notFound } from "../errors.js";
 
 type T<V = string> = { es?: V; en?: V };
 export type Lang = "en" | "es";
-export type RawField = { id: string; name: string; aliases?: string[]; retired?: boolean; label: T; hint?: T; type?: "text" | "file"; accept?: string; multiple?: boolean; /** Public image: its files get a login-free link (media/public-files.ts). Never for documents. */ public?: boolean; kit?: string[]; maxLength?: number };
+export type RawField = { id: string; name: string; aliases?: string[]; retired?: boolean; label: T; hint?: T; type?: "text" | "file"; accept?: string; multiple?: boolean; /** Public image: its files get a login-free link (media/public-files.ts). Never for documents. */ public?: boolean; kit?: string[]; maxLength?: number; /** Public copy (descriptions, bios, taglines): it may also be written in the company's other languages, stored as `<id>@<lang>`. */ copy?: boolean };
 export type RawTask = { id: string; name: string; aliases?: string[]; retired?: boolean; title: T; why?: T; description?: T; steps?: T<string[]>; stepDetails?: T<string[]>; priority: string; fields?: RawField[] };
 export type RawSection = { id: string; name: string; aliases?: string[]; retired?: boolean; group: string; title: T; summary?: T; items: RawTask[] };
 
@@ -22,6 +22,12 @@ export const GROUPS = [
 ] as const;
 
 export const DEFAULT_MAX_LENGTH = 5000;
+
+/** `short-description@es` into its field reference and language (lowercase); no `@` means the main language. */
+export const splitLang = (ref: string): [string, string | undefined] => {
+  const i = ref.lastIndexOf("@");
+  return i < 0 ? [ref, undefined] : [ref.slice(0, i), ref.slice(i + 1).trim().toLowerCase()];
+};
 
 let cache: RawSection[] | undefined;
 export const loadCatalogue = () => (cache ??= JSON.parse(readFileSync(config.CATALOGUE_FILE, "utf8")) as RawSection[]);
@@ -75,6 +81,7 @@ export const FieldDoc = z.object({
   accept: z.string().optional(),
   multiple: z.boolean().optional(),
   maxLength: z.number(),
+  copy: z.boolean().optional().describe("Public copy: also settable per other language of the company as `field@lang` (set_fields), see get_task translations"),
 });
 const TaskLine = z.object({ id: z.string(), name: z.string(), title: z.string(), priority: z.string() });
 export const TaskDoc = TaskLine.extend({
@@ -107,6 +114,7 @@ const fieldDoc = (taskId: string, f: RawField, lang: Lang): z.infer<typeof Field
   ...(f.accept ? { accept: f.accept } : {}),
   ...(f.multiple ? { multiple: true } : {}),
   maxLength: f.maxLength ?? DEFAULT_MAX_LENGTH,
+  ...(f.copy ? { copy: true } : {}),
 });
 const taskLine = (t: RawTask, lang: Lang) => ({ id: t.id, name: t.name, title: text(t.title, lang) ?? t.id, priority: t.priority });
 const taskBody = (t: RawTask, lang: Lang) => ({
