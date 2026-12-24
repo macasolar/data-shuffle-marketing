@@ -43,7 +43,7 @@ function CompanyCard({ company, current, onOpen }: { company: CompanyProgress; c
     <li>
       <button
         type="button"
-        onClick={() => onOpen(seen ? '/presencia/plan' : '/presencia/perfil')}
+        onClick={() => onOpen(seen ? '/presence/plan' : '/presence/profile')}
         className={`flex w-full items-center gap-4 rounded-2xl border bg-surface p-5 text-left hover:border-accent ${current ? 'border-accent/60' : 'border-line'}`}
       >
         {seen && <Ring done={sum.done} total={sum.total} color="var(--color-accent)" label={company.name} size={64} />}

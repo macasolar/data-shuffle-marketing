@@ -1,17 +1,35 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { formValues } from '../format.ts'
+import { api, setToken } from '../api/client.ts'
 import { login } from '../hooks.ts'
 import { safeNext } from '../logic.ts'
 import { useT } from '../i18n.tsx'
 import { siteUrl } from '../site.ts'
 import { Button, Card, ErrorText, Field, LangSwitch } from '../ui.tsx'
+import SignInButtons from './SignInButtons.tsx'
 
 export default function Login() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { t, lang } = useT()
+  // Back from Google or Microsoft: a one-time code, exchanged here for the session (the token never goes in a URL).
+  const code = params.get('code')
+  const exchange = useMutation({
+    mutationFn: (c: string) => api.exchangeSignIn(c),
+    onSuccess: (res) => {
+      setToken(res.token)
+      qc.clear()
+      navigate(safeNext(params.get('next')), { replace: true })
+    },
+  })
+  const { mutate: exchangeCode } = exchange
+  useEffect(() => {
+    if (code) exchangeCode(code)
+  }, [code, exchangeCode])
+  const oauthError = params.get('oauth_error')
   const m = useMutation({
     mutationFn: ({ email, password }: Record<string, string>) => login(email!, password!),
     onSuccess: () => {
@@ -32,7 +50,10 @@ export default function Login() {
           <LangSwitch />
         </div>
       </div>
-      <Card>
+      <Card className="space-y-4">
+        {oauthError && <p role="alert" className="text-sm text-red-300">{t.login.oauthError(oauthError)}</p>}
+        <ErrorText error={exchange.error} />
+        <SignInButtons next={params.get('next')} />
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -50,7 +71,7 @@ export default function Login() {
       </Card>
       <p className="mt-4 text-center text-sm text-muted">
         {t.login.noAccount}{' '}
-        <Link to="/registro" className="text-accent underline">
+        <Link to="/signup" className="text-accent underline">
           {t.login.createFree}
         </Link>
       </p>

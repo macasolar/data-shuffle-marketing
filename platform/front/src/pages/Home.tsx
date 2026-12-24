@@ -20,7 +20,7 @@ export default function Home() {
     <Page
       title={t.home.title(tenantName)}
       actions={
-        <Link to="/nuevo" className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-bg hover:brightness-110">
+        <Link to="/new" className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-bg hover:brightness-110">
           {t.nav.newJob}
         </Link>
       }

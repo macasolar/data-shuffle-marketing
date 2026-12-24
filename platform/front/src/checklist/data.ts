@@ -60,7 +60,7 @@ export const ITEMS = new Map(SECTIONS.flatMap((s) => s.items.map((i) => [i.id, i
 const GROUP_OF = new Map(SECTIONS.flatMap((s) => s.items.map((i) => [i.id, s.group] as const)))
 
 /** The page and anchor of a task, so links work across groups. */
-export const itemHref = (id: string) => `/presencia/${GROUP_OF.get(id) ?? ''}#${id}`
+export const itemHref = (id: string) => `/presence/${GROUP_OF.get(id) ?? ''}#${id}`
 
 /** Done and applicable counts; "not applicable" items leave the total. */
 export function tally(items: Item[], status: (id: string) => ChecklistStatus) {

@@ -127,7 +127,7 @@ export function Results() {
                         <td className="font-mono tabular-nums">{fmtInt(p.clicks)}</td>
                         <td className="whitespace-nowrap font-mono tabular-nums">{fmtUsd(p.wonUsd)}</td>
                         <td className="whitespace-nowrap font-mono tabular-nums">{fmtUsd(p.costUsd)}</td>
-                        <td><Link to={`/trabajos/${p.jobId}`} className="text-accent underline">{t.insights.job}<span className="sr-only">{t.insights.jobSr(p.ref)}</span></Link></td>
+                        <td><Link to={`/jobs/${p.jobId}`} className="text-accent underline">{t.insights.job}<span className="sr-only">{t.insights.jobSr(p.ref)}</span></Link></td>
                       </tr>
                     ))}
                   </Table>

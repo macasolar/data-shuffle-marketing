@@ -119,7 +119,7 @@ function Draft({ job, onUse, labels }: { job: Job; onUse: (fieldId: string, text
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
         <Glyph name="sparkle" className="h-4 w-4 text-accent" />
         <span>{t.presence.draftOf(fmtDate(current.createdAt))}</span>
-        <Link className="text-accent underline" to={`/trabajos/${current.id}`}>{t.presence.viewJob}</Link>
+        <Link className="text-accent underline" to={`/jobs/${current.id}`}>{t.presence.viewJob}</Link>
       </div>
       {ACTIVE.includes(current.status) ? (
         <p className="flex items-center gap-2 text-sm">
@@ -227,7 +227,7 @@ function KitRef({ slots, kitValues, kitFiles, tenantId }: { slots: string[]; kit
       <p className="flex items-center gap-2 text-xs text-muted">
         <Glyph name="palette" className="h-4 w-4 text-[#f472b6]" />
         {t.presence.kitFrom}
-        <Link to={`/presencia/kit#kit-${slots[0]}`} className="ml-auto text-[#f472b6] underline">{t.presence.kitEdit}</Link>
+        <Link to={`/presence/kit#kit-${slots[0]}`} className="ml-auto text-[#f472b6] underline">{t.presence.kitEdit}</Link>
       </p>
       {slots.map((id) => {
         const slot = KIT_SLOTS.get(id)
@@ -289,7 +289,7 @@ function TaskResult({ job }: { job: Job }) {
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
         <Glyph name="sparkle" className="h-4 w-4 text-accent" />
         <span>{t.presence.draftOf(fmtDate(current.createdAt))}</span>
-        <Link className="text-accent underline" to={`/trabajos/${current.id}`}>{t.presence.viewJob}</Link>
+        <Link className="text-accent underline" to={`/jobs/${current.id}`}>{t.presence.viewJob}</Link>
       </div>
       {ACTIVE.includes(current.status) ? (
         <p className="flex items-center gap-2 text-sm">
@@ -468,7 +468,7 @@ function ItemRow({ section, item, row, files, kitValues, languages, kitFiles, te
               <div className="flex flex-wrap items-center gap-3">
                 <CopyButton text={prompt()} label={t.presence.copyPrompt} />
                 <span className="text-xs text-muted">{t.presence.promptPaste}</span>
-                <Link to="/presencia/cuenta" className="text-xs text-accent underline">{t.presence.promptUpgrade}</Link>
+                <Link to="/presence/account" className="text-xs text-accent underline">{t.presence.promptUpgrade}</Link>
               </div>
             </div>
           )}
@@ -677,7 +677,7 @@ function KitCard({ progress, files }: { progress: ChecklistProgress[]; files: Ch
   const colors = parseColors(row?.values.colors)
   return (
     <Link
-      to="/presencia/kit"
+      to="/presence/kit"
       style={tint(KIT_COLOR)}
       className={`${panel} group flex flex-wrap items-center gap-5 p-5 transition hover:-translate-y-0.5 hover:border-[var(--g)]/60 hover:shadow-[0_8px_30px_-12px_var(--g)]`}
     >
@@ -721,7 +721,7 @@ function ProfileCard({ guide, values, status, hasPlan }: { guide: Guide; values:
   const nets = (a.networks ?? '').split(',').flatMap((n) => (NETWORK_LABEL[n as Network] ? [NETWORK_LABEL[n as Network]] : []))
   if (!chips.length && !nets.length) {
     return (
-      <Link to="/presencia/perfil" className={`${panel} flex flex-wrap items-center gap-4 border-accent/40 p-5 hover:border-accent`}>
+      <Link to="/presence/profile" className={`${panel} flex flex-wrap items-center gap-4 border-accent/40 p-5 hover:border-accent`}>
         <Glyph name="sparkle" className="h-8 w-8 text-accent" />
         <div className="min-w-56 flex-1">
           <h2 className="text-lg font-semibold">{t.presence.setupProfile}</h2>
@@ -743,7 +743,7 @@ function ProfileCard({ guide, values, status, hasPlan }: { guide: Guide; values:
       <div>
         <div className="flex items-center gap-3">
           <h2 id="profile-title" className="text-lg font-semibold">{t.presence.profileTitle}</h2>
-          <Link to="/presencia/perfil" className="ml-auto text-sm text-accent underline">{t.presence.editProfile}</Link>
+          <Link to="/presence/profile" className="ml-auto text-sm text-accent underline">{t.presence.editProfile}</Link>
         </div>
         <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
           {[...chips, ...nets].map((c) => <li key={c} className="rounded-full border border-line px-2.5 py-0.5 text-muted">{c}</li>)}
@@ -859,7 +859,7 @@ function Overview({ tenantId, context, status, progress, files, guide, plan, pla
           return (
             <li key={g.id}>
               <Link
-                to={`/presencia/${g.id}`}
+                to={`/presence/${g.id}`}
                 style={tint(color)}
                 className={`${panel} group block h-full p-5 transition hover:-translate-y-0.5 hover:border-[var(--g)]/60 hover:shadow-[0_8px_30px_-12px_var(--g)]`}
               >
@@ -930,11 +930,11 @@ export default function Presence() {
     el.closest('details')?.setAttribute('open', '') // a task set aside by the profile
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [hash, group, q.isPending])
-  // Links from before the ids were English (/presencia/redes, #nap-canonico) keep working.
+  // Links from before the ids were English (/presence/redes, #nap-canonico) keep working.
   const oldGroup = group ? (ID_MAP.groups as Record<string, string>)[group] : undefined
   const oldTask = hash ? (ID_MAP.tasks as Record<string, string>)[decodeURIComponent(hash.slice(1))] : undefined
-  if (oldGroup || oldTask) return <Navigate to={`/presencia/${oldGroup ?? group ?? 'plan'}${oldTask ? `#${oldTask}` : hash}`} replace />
-  if (group && !current) return <Navigate to="/presencia/plan" replace />
+  if (oldGroup || oldTask) return <Navigate to={`/presence/${oldGroup ?? group ?? 'plan'}${oldTask ? `#${oldTask}` : hash}`} replace />
+  if (group && !current) return <Navigate to="/presence/plan" replace />
   const title = current ? t.nav[current.label] : t.nav.presence
   if (!tenantId) return <Page title={title}><PickTenant /></Page>
   // Waits for the plan too, so the page never flashes every task before narrowing to the plan.
@@ -945,7 +945,7 @@ export default function Presence() {
   const profile = rows.get(PROFILE_ITEM)?.values ?? {}
   const guide = fitGuide(profile)
   // Every company answers the profile first; a new one is sent to the wizard from any guide page.
-  if (!q.error && !profileSeen(profile)) return <Navigate to="/presencia/perfil" replace />
+  if (!q.error && !profileSeen(profile)) return <Navigate to="/presence/profile" replace />
   const autoHidden = (id: string) => guide.fit.get(id)?.level === 'hidden' && rows.get(id)?.status !== 'done'
   const status = effectiveStatus(guide.fit, (id) => rows.get(id)?.status)
   const plan = readPlan(planQ.data?.steps.find((x) => x.stepId === 'write')?.output as PresencePlanOutput | undefined, addedOf(profile))
@@ -1031,7 +1031,7 @@ export default function Presence() {
         {!context.trim() && (
           <p className="relative mt-5 flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm">
             <Glyph name="sparkle" className="h-4 w-4 text-amber-300" />
-            <span><Link to="/presencia/plan" className="font-medium text-amber-200 underline">{t.presence.contextTitle}</Link>: {t.presence.contextMissing}</span>
+            <span><Link to="/presence/plan" className="font-medium text-amber-200 underline">{t.presence.contextTitle}</Link>: {t.presence.contextMissing}</span>
           </p>
         )}
         <div className="relative mt-2"><ErrorText error={q.error} /></div>
@@ -1140,14 +1140,14 @@ export default function Presence() {
 
       <nav className="grid gap-3 sm:grid-cols-2" aria-label={t.nav.presence}>
         {prev ? (
-          <Link to={`/presencia/${prev.id}`} className={`${panel} flex items-center gap-3 p-4 hover:border-muted/50`}>
+          <Link to={`/presence/${prev.id}`} className={`${panel} flex items-center gap-3 p-4 hover:border-muted/50`}>
             <span className="text-muted" aria-hidden>←</span>
             <GroupIcon group={prev.id} size="h-9 w-9" />
             <span className="font-medium">{t.nav[prev.label]}</span>
           </Link>
         ) : <span />}
         {next && (
-          <Link to={`/presencia/${next.id}`} className={`${panel} flex items-center justify-end gap-3 p-4 text-right hover:border-muted/50`}>
+          <Link to={`/presence/${next.id}`} className={`${panel} flex items-center justify-end gap-3 p-4 text-right hover:border-muted/50`}>
             <span className="font-medium">{t.nav[next.label]}</span>
             <GroupIcon group={next.id} size="h-9 w-9" />
             <span className="text-muted" aria-hidden>→</span>

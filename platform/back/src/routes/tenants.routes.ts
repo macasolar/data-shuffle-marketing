@@ -133,7 +133,7 @@ export const tenantRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app, opt
     { schema: { querystring: z.object({ code: z.string().min(1).max(2000), state: z.string().min(1).max(500) }) } },
     async (req, reply) => {
       await opts.oauth.finish(req.query, redirectUri());
-      return reply.redirect(`${config.PUBLIC_URL ?? ""}/conexiones?metricool=ok`);
+      return reply.redirect(`${config.PUBLIC_URL ?? ""}/connections?metricool=ok`);
     },
   );
 

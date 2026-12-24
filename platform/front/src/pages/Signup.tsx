@@ -6,6 +6,7 @@ import { signup } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
 import { siteUrl } from '../site.ts'
 import { Button, Card, ErrorText, Field, LangSwitch } from '../ui.tsx'
+import SignInButtons from './SignInButtons.tsx'
 
 type L = { es: string; en: string }
 const copy = {
@@ -32,10 +33,10 @@ export default function Signup() {
     mutationFn: ({ email, password, human, website }: Record<string, string>) => signup(email!, password!, human === 'on', website ?? ''),
     onSuccess: () => {
       qc.clear()
-      navigate('/presencia')
+      navigate('/presence')
     },
   })
-  if (getToken() && !m.isPending && !m.isSuccess) return <Navigate to="/presencia" replace />
+  if (getToken() && !m.isPending && !m.isSuccess) return <Navigate to="/presence" replace />
   return (
     <main className="mx-auto mt-24 max-w-sm px-4">
       <div className="mb-6 flex items-center gap-3">
@@ -45,7 +46,8 @@ export default function Signup() {
           <LangSwitch />
         </div>
       </div>
-      <Card>
+      <Card className="space-y-4">
+        <SignInButtons next={null} />
         <form
           className="space-y-4"
           onSubmit={(e) => {

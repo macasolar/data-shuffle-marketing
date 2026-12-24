@@ -18,7 +18,7 @@ export default function Invite() {
     onSuccess: (r: { token: string }) => {
       setToken(r.token)
       qc.clear() // the session changed: nothing cached belongs to it
-      navigate('/presencia/plan')
+      navigate('/presence/plan')
     },
   }
   const accept = useMutation({ mutationFn: () => api.acceptInvite(token), ...joined })
@@ -60,7 +60,7 @@ export default function Invite() {
                   <Field label={t.login.password} name="password" type="password" required minLength={10} autoComplete="new-password" hint={t.invite.passwordHint} />
                   <Button type="submit" className="w-full" disabled={signup.isPending}>{t.invite.create}</Button>
                 </form>
-                <Link to={`/login?next=${encodeURIComponent(`/invitacion/${token}`)}`} className="block text-sm text-muted underline hover:text-ink">{t.invite.haveAccount}</Link>
+                <Link to={`/login?next=${encodeURIComponent(`/invite/${token}`)}`} className="block text-sm text-muted underline hover:text-ink">{t.invite.haveAccount}</Link>
               </>
             )}
             <ErrorText error={accept.error ?? signup.error} />

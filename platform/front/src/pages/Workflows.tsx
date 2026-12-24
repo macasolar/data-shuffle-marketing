@@ -92,11 +92,11 @@ function WorkflowCard({ wf, tenantId, canEdit }: { wf: WorkflowSummary; tenantId
               <td />
               {wf.versions.map((v) => (
                 <td key={v.version} className="space-x-3 whitespace-nowrap">
-                  <Link to={`/flujos/${wf.id}/v/${v.version}`} className="text-accent underline">
+                  <Link to={`/workflows/${wf.id}/v/${v.version}`} className="text-accent underline">
                     {t.workflows.prompts}<span className="sr-only">{t.workflows.promptsSr(v.version)}</span>
                   </Link>
                   {tenantId && (
-                    <Link to={`/nuevo?workflow=${encodeURIComponent(wf.id)}&version=${v.version}`} className="text-accent underline">
+                    <Link to={`/new?workflow=${encodeURIComponent(wf.id)}&version=${v.version}`} className="text-accent underline">
                       {t.workflows.try}<span className="sr-only"> v{v.version}</span>
                     </Link>
                   )}
@@ -141,7 +141,7 @@ export function WorkflowVersion() {
   const q = useQuery({ queryKey: ['wfversion', id, v], queryFn: () => api.workflowVersion(id, Number(v)) })
   const d = q.data
   return (
-    <Page title={`${id} v${v}`} actions={<Link to="/flujos" className="text-sm text-accent underline">{t.workflows.back}</Link>}>
+    <Page title={`${id} v${v}`} actions={<Link to="/workflows" className="text-sm text-accent underline">{t.workflows.back}</Link>}>
       <ErrorText error={q.error} />
       {q.isPending ? (
         <Loading />

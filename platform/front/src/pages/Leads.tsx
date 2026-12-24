@@ -76,7 +76,7 @@ export default function Leads() {
                   <td>{t.leads.channel[l.channel]}</td>
                   <td>
                     {l.piece ? (
-                      <Link to={`/trabajos/${l.piece.jobId}`} className="text-accent underline">
+                      <Link to={`/jobs/${l.piece.jobId}`} className="text-accent underline">
                         {l.piece.network ? (t.network[l.piece.network] ?? l.piece.network) : t.leads.piece}, {l.piece.workflowId} v{l.piece.workflowVersion}
                       </Link>
                     ) : l.ref ? (

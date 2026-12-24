@@ -14,7 +14,7 @@ export default function NewJob() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const wfs = useQuery({ queryKey: ['workflows', tenantId], queryFn: () => api.workflows(tenantId), enabled: !!tenantId })
-  const create = useMutation({ mutationFn: api.createJob, onSuccess: (job) => navigate(`/trabajos/${job.id}`) })
+  const create = useMutation({ mutationFn: api.createJob, onSuccess: (job) => navigate(`/jobs/${job.id}`) })
 
   if (!tenantId) return <Page title={t.nav.newJob}><PickTenant /></Page>
   const list = wfs.data ?? []

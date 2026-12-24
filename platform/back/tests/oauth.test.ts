@@ -82,11 +82,11 @@ describe("register and authorize", () => {
     expect((await call("POST", "/api/oauth/register", [[client]], { redirect_uris: ["http://127.0.0.1:8123/cb"] })).statusCode).toBe(201);
   });
 
-  test("a valid request redirects to the portal's /conectar page", async () => {
+  test("a valid request redirects to the portal's /connect page", async () => {
     const res = await call("GET", `/api/oauth/authorize?${q()}`, [[client]]);
     expect(res.statusCode).toBe(302);
     const to = new URL(res.headers.location as string);
-    expect(to.pathname).toBe("/conectar");
+    expect(to.pathname).toBe("/connect");
     expect(Object.fromEntries(to.searchParams)).toMatchObject({ client_id: CLIENT, redirect_uri: REDIRECT, code_challenge: challenge, state: "xyz", app: "Claude" });
   });
 

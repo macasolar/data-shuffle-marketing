@@ -124,6 +124,17 @@ const es = {
     noAccount: '¿No tienes cuenta?',
     createFree: 'Crear una gratis',
     about: '¿Qué es Iapuru?',
+    google: 'Continuar con Google',
+    microsoft: 'Continuar con Microsoft',
+    or: 'o con tu correo',
+    oauthError: (code: string) =>
+      ({
+        denied: 'Cancelaste el inicio de sesión.',
+        expired: 'El inicio de sesión tardó demasiado o se abrió en otra pestaña. Inténtalo de nuevo.',
+        email_taken: 'Ya hay una cuenta con ese correo. Entra con tu contraseña; después puedes usar este botón.',
+        no_email: 'La cuenta no compartió un correo, así que no podemos crear la tuya.',
+        signup_closed: 'Por ahora no hay cupos para cuentas nuevas.',
+      })[code] ?? 'No se pudo iniciar sesión con esa cuenta. Inténtalo de nuevo.',
   },
   home: {
     title: (tenant: string) => (tenant ? `Inicio: ${tenant}` : 'Inicio'),
@@ -740,6 +751,12 @@ Lo que NO se debe decir o prometer:
     sections: ['Qué datos guardamos', 'Para qué', 'IA y proveedores', 'Conservación y borrado', 'Contacto'],
   },
   account: {
+    password: 'Contraseña',
+    passwordNone: 'Entras con Google o Microsoft. Pon una contraseña si también quieres entrar con tu correo.',
+    passwordCurrent: 'Contraseña actual',
+    passwordNew: 'Contraseña nueva (mínimo 10 caracteres)',
+    passwordSet: 'Guardar contraseña',
+    passwordSaved: 'Contraseña guardada.',
     companies: 'Tus empresas',
     current: 'Abierta ahora',
     open: 'Abrir',
@@ -853,6 +870,8 @@ const en: Dict = {
     rate_limited: 'Too many attempts. Wait a minute and try again.',
     signup_closed: 'There are no places for new accounts right now. Try again later.',
     invalid_credentials: 'Wrong email or password.',
+    wrong_password: 'The current password is not correct.',
+    invalid_code: 'This sign-in link expired. Sign in again.',
     unauthorized: 'Your session expired or the key is not valid. Sign in again.',
     forbidden: 'You are not allowed to do this.',
     not_found: 'Not found. It may have been deleted.',
@@ -950,7 +969,18 @@ const en: Dict = {
     firstCompanyHelp: 'Each company keeps its own data: the guide, the files and the brand kit. You can create several and switch between them in the side menu.',
     firstCompanyAi: 'Or let your AI assistant create it with you, in conversation.',
   },
-  login: { tagline: 'Content, approvals and results', email: 'Email', password: 'Password', submit: 'Sign in', noAccount: 'No account yet?', createFree: 'Create a free one', about: 'What is Iapuru?' },
+  login: {
+    tagline: 'Content, approvals and results', email: 'Email', password: 'Password', submit: 'Sign in', noAccount: 'No account yet?', createFree: 'Create a free one', about: 'What is Iapuru?',
+    google: 'Continue with Google', microsoft: 'Continue with Microsoft', or: 'or with your email',
+    oauthError: (code) =>
+      ({
+        denied: 'You cancelled the sign-in.',
+        expired: 'The sign-in took too long or was opened in another tab. Please try again.',
+        email_taken: 'There is already an account with that email. Sign in with your password; after that you can use this button.',
+        no_email: 'That account did not share an email, so we cannot create yours.',
+        signup_closed: 'There is no room for new accounts right now.',
+      })[code] ?? 'Could not sign in with that account. Please try again.',
+  },
   home: {
     title: (tenant) => (tenant ? `Home: ${tenant}` : 'Home'),
     noLimit: 'This client has no monthly spending limit: jobs run uncapped. The platform administrator sets it under Administration.',
@@ -1563,6 +1593,12 @@ What must NOT be said or promised:
     sections: ['What data we store', 'What for', 'AI and providers', 'Retention and deletion', 'Contact'],
   },
   account: {
+    password: 'Password',
+    passwordNone: 'You sign in with Google or Microsoft. Set a password if you also want to sign in with your email.',
+    passwordCurrent: 'Current password',
+    passwordNew: 'New password (at least 10 characters)',
+    passwordSet: 'Save password',
+    passwordSaved: 'Password saved.',
     companies: 'Your companies',
     current: 'Open now',
     open: 'Open',

@@ -233,7 +233,7 @@ export const companyRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) =>
     return reply.code(204).send();
   });
 
-  // ---------- Invitations: the link /invitacion/<token> ----------
+  // ---------- Invitations: the link /invite/<token> ----------
   // Marks the invite used only if nobody did first; a second simultaneous use rolls its transaction back.
   type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
   const claim = async (tx: Tx, inviteId: string, userId: string) => {

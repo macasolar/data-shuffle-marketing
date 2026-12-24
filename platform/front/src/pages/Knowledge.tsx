@@ -67,7 +67,7 @@ export default function Knowledge() {
                   <Status value={p.status} label={t.knowledge.status[p.status]} />
                   <span>{t.knowledge.source(p.source)}</span>
                   {p.createdAt && <span>{fmtDate(p.createdAt)}</span>}
-                  {p.jobId && <Link to={`/trabajos/${p.jobId}`} className="text-accent underline">{t.knowledge.seeJob}</Link>}
+                  {p.jobId && <Link to={`/jobs/${p.jobId}`} className="text-accent underline">{t.knowledge.seeJob}</Link>}
                 </div>
                 <p className="whitespace-pre-wrap">{p.content}</p>
                 <p className="text-sm text-muted">{t.knowledge.reason(p.reason ?? '')}</p>

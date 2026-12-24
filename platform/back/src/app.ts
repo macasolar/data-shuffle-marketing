@@ -14,6 +14,7 @@ import { jobRoutes } from "./routes/jobs.routes.js";
 import { kbRoutes } from "./routes/kb.routes.js";
 import { checklistRoutes } from "./routes/checklist.routes.js";
 import { billingRoutes } from "./routes/billing.routes.js";
+import { signInRoutes } from "./routes/sign-in.routes.js";
 import { companyRoutes } from "./routes/companies.routes.js";
 import { companyApiRoutes } from "./routes/company-api.routes.js";
 import { leadRoutes } from "./routes/leads.routes.js";
@@ -75,7 +76,7 @@ export async function buildApp(opts: AppOptions) {
   const routeOpts = { deps: opts.deps, oauth: opts.oauth ?? stubMetricoolOAuth, queueStats: opts.queueStats ?? (async () => []) };
   await app.register(
     async (api) => {
-      for (const r of [authRoutes, tenantRoutes, workflowRoutes, jobRoutes, opsRoutes, kbRoutes, leadRoutes, checklistRoutes, companyRoutes, companyApiRoutes, billingRoutes, publicApiRoutes, uploadLinkRoutes, oauthRoutes]) {
+      for (const r of [authRoutes, signInRoutes, tenantRoutes, workflowRoutes, jobRoutes, opsRoutes, kbRoutes, leadRoutes, checklistRoutes, companyRoutes, companyApiRoutes, billingRoutes, publicApiRoutes, uploadLinkRoutes, oauthRoutes]) {
         await api.register(r, routeOpts);
       }
     },

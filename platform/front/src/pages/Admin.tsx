@@ -78,7 +78,7 @@ export function Live() {
                         <td>{j.workflowId} v{j.workflowVersion}</td>
                         <td><Status value={j.status} label={t.jobStatus[j.status]} /></td>
                         <td className="font-mono">{fmtUsd(j.totalCostUsd)}</td>
-                        <td><Link to={`/trabajos/${j.id}`} className="text-accent underline">{t.common.open}</Link></td>
+                        <td><Link to={`/jobs/${j.id}`} className="text-accent underline">{t.common.open}</Link></td>
                       </tr>
                     ))}
                   </Table>

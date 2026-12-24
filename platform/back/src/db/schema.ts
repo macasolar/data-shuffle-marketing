@@ -13,6 +13,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -105,7 +106,8 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     tenantId: uuid("tenant_id").references(() => tenants.id),
     email: text("email").notNull().unique(),
-    passwordHash: text("password_hash").notNull(),
+    /** Null for an account made with Google or Microsoft that never set a password. */
+    passwordHash: text("password_hash"),
     role: text("role").$type<Role>().notNull(),
     createdAt: createdAt(),
   },
@@ -508,6 +510,23 @@ export const settings = pgTable("dsm_settings", {
 });
 
 // Plans are seeded by migration 0010. A user with no subscription row is on "free".
+export const SIGN_IN_PROVIDERS = ["google", "microsoft"] as const;
+/** Sign-in with Google or Microsoft: one row per provider account, matched by provider and subject, never by email alone. */
+export const identities = pgTable(
+  "dsm_identities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<(typeof SIGN_IN_PROVIDERS)[number]>().notNull(),
+    subject: text("subject").notNull(),
+    email: text("email"),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("dsm_identities_provider_subject").on(t.provider, t.subject), index("dsm_identities_user").on(t.userId), check("dsm_identities_provider", inList(t.provider, SIGN_IN_PROVIDERS))],
+);
+
 export const plans = pgTable("dsm_plans", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),

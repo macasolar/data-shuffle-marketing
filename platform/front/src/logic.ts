@@ -13,12 +13,12 @@ export const ACTIVE: string[] = ['queued', 'running', 'waiting_budget']
 
 /** The areas of the portal; each has its own menu row. A role sees an area only if it has a menu entry there. */
 export type Area = 'presence' | 'marketing' | 'admin'
-export const AREA_HOME: Record<Area, string> = { presence: '/presencia', marketing: '/', admin: '/admin' }
+export const AREA_HOME: Record<Area, string> = { presence: '/presence', marketing: '/', admin: '/admin' }
 /** Areas left out of the area switcher for now; their pages still open by URL. */
 export const HIDDEN_AREAS: Area[] = ['marketing']
 /** Only same-site paths (one leading slash), so a `next` parameter cannot send the user to another site. */
 export const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') && !n.includes('\\') ? n : AREA_HOME.presence)
-export const areaOf = (path: string): Area => (path.startsWith('/presencia') ? 'presence' : path.startsWith('/admin') ? 'admin' : 'marketing')
+export const areaOf = (path: string): Area => (path.startsWith('/presence') ? 'presence' : path.startsWith('/admin') ? 'admin' : 'marketing')
 
 /** Online presence groups, in guide order; sections.json tags each section with one of these ids. */
 export const PRESENCE_GROUPS = [
@@ -48,24 +48,24 @@ export const KIT_COLOR = '#f472b6'
 
 /** The menu per role. The backend enforces roles; the menu only hides what a role cannot use. */
 export const NAV: { to: string; label: keyof Dict['nav']; roles: Role[]; area: Area }[] = [
-  { to: '/presencia', label: 'presenceDashboard', roles: PRESENCE, area: 'presence' },
-  { to: '/presencia/plan', label: 'presenceHome', roles: PRESENCE, area: 'presence' },
-  { to: '/presencia/kit', label: 'presenceKit', roles: PRESENCE, area: 'presence' },
-  { to: '/presencia/empresa', label: 'presenceCompany', roles: PRESENCE, area: 'presence' },
-  { to: '/presencia/historial', label: 'presenceHistory', roles: PRESENCE, area: 'presence' },
-  { to: '/presencia/cuenta', label: 'account', roles: PRESENCE, area: 'presence' },
-  ...PRESENCE_GROUPS.map((g) => ({ to: `/presencia/${g.id}`, label: g.label, roles: PRESENCE, area: 'presence' as const })),
+  { to: '/presence', label: 'presenceDashboard', roles: PRESENCE, area: 'presence' },
+  { to: '/presence/plan', label: 'presenceHome', roles: PRESENCE, area: 'presence' },
+  { to: '/presence/kit', label: 'presenceKit', roles: PRESENCE, area: 'presence' },
+  { to: '/presence/company', label: 'presenceCompany', roles: PRESENCE, area: 'presence' },
+  { to: '/presence/history', label: 'presenceHistory', roles: PRESENCE, area: 'presence' },
+  { to: '/presence/account', label: 'account', roles: PRESENCE, area: 'presence' },
+  ...PRESENCE_GROUPS.map((g) => ({ to: `/presence/${g.id}`, label: g.label, roles: PRESENCE, area: 'presence' as const })),
   { to: '/', label: 'home', roles: ALL, area: 'marketing' },
-  { to: '/nuevo', label: 'newJob', roles: ALL, area: 'marketing' },
-  { to: '/trabajos', label: 'jobs', roles: ALL, area: 'marketing' },
-  { to: '/en-vivo', label: 'live', roles: ['platform_admin'], area: 'marketing' },
-  { to: '/contactos', label: 'leads', roles: ALL, area: 'marketing' },
-  { to: '/resultados', label: 'results', roles: ALL, area: 'marketing' },
-  { to: '/costos', label: 'costs', roles: ALL, area: 'marketing' },
-  { to: '/flujos', label: 'workflows', roles: ALL, area: 'marketing' },
-  { to: '/conocimiento', label: 'knowledge', roles: ALL, area: 'marketing' },
-  { to: '/conexiones', label: 'connections', roles: ADMINS, area: 'marketing' },
-  { to: '/clientes', label: 'clients', roles: ADMINS, area: 'marketing' },
+  { to: '/new', label: 'newJob', roles: ALL, area: 'marketing' },
+  { to: '/jobs', label: 'jobs', roles: ALL, area: 'marketing' },
+  { to: '/live', label: 'live', roles: ['platform_admin'], area: 'marketing' },
+  { to: '/contacts', label: 'leads', roles: ALL, area: 'marketing' },
+  { to: '/results', label: 'results', roles: ALL, area: 'marketing' },
+  { to: '/costs', label: 'costs', roles: ALL, area: 'marketing' },
+  { to: '/workflows', label: 'workflows', roles: ALL, area: 'marketing' },
+  { to: '/knowledge', label: 'knowledge', roles: ALL, area: 'marketing' },
+  { to: '/connections', label: 'connections', roles: ADMINS, area: 'marketing' },
+  { to: '/clients', label: 'clients', roles: ADMINS, area: 'marketing' },
   { to: '/admin', label: 'members', roles: ['platform_admin'], area: 'admin' },
 ]
 

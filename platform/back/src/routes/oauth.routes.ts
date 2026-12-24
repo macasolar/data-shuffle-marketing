@@ -116,7 +116,7 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
     });
   });
 
-  // The browser lands here; the portal's /conectar page does the login and the consent.
+  // The browser lands here; the portal's /connect page does the login and the consent.
   app.get("/oauth/authorize", { config: limit(60), schema: { hide: true } }, async (req, reply) => {
     const q = authorizeQuery.safeParse(req.query);
     if (!q.success) throw badRequest("Incomplete or invalid authorization request", "invalid_request");
@@ -124,7 +124,7 @@ export const oauthRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
     if (q.data.response_type !== "code" || q.data.code_challenge_method !== "S256") throw badRequest("Only response_type=code with PKCE S256 is supported", "invalid_request");
     const p = new URLSearchParams({ client_id: c.id, redirect_uri: q.data.redirect_uri, code_challenge: q.data.code_challenge, app: c.name });
     if (q.data.state !== undefined) p.set("state", q.data.state);
-    return reply.redirect(`${baseUrl(req)}/conectar?${p}`, 302);
+    return reply.redirect(`${baseUrl(req)}/connect?${p}`, 302);
   });
 
   app.post(

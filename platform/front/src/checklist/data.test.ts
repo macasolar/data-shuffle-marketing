@@ -135,5 +135,5 @@ test('saved data lists the other tasks with readable names', () => {
 
 test('a task link points to its own group page', () => {
   const s = SECTIONS.find((x) => x.group === 'social')!
-  expect(itemHref(s.items[0]!.id)).toBe(`/presencia/social#${s.items[0]!.id}`)
+  expect(itemHref(s.items[0]!.id)).toBe(`/presence/social#${s.items[0]!.id}`)
 })

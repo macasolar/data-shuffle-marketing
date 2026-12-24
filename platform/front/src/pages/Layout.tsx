@@ -24,7 +24,7 @@ export function NewCompanyForm({ onDone, select }: { onDone?: () => void; select
         select(r.company.id)
       } else await applyToken(r.token)
       onDone?.()
-      navigate('/presencia/perfil')
+      navigate('/presence/profile')
     },
   })
   return (
@@ -104,14 +104,14 @@ function Sidebar(p: { area: Area; admin: boolean; role: Current['me']['user']['r
         <span className="text-xs font-normal text-muted">v{import.meta.env.VITE_APP_VERSION}</span>
       </Link>
       {staff ? <span className="text-sm text-muted">{p.tenantName}</span> : (p.admin || p.hasTenant) && <CompanyPicker admin={p.admin} tenants={p.tenants} companies={p.companies} value={p.tenantId} onSelect={p.onSelect} />}
-      <NavLink to="/presencia" end className={({ isActive }) => link(isActive)}>
+      <NavLink to="/presence" end className={({ isActive }) => link(isActive)}>
         {t.nav.presenceDashboard}
       </NavLink>
       <nav aria-label={t.layout.navLabel} className="space-y-5">
         {showCompany && (
           <div className="space-y-1">
             <p className="truncate px-3 text-xs font-semibold uppercase tracking-wider text-muted">{p.tenantName || t.layout.allTenants}</p>
-            {['/presencia/plan', '/presencia/kit', ...PRESENCE_GROUPS.map((g) => `/presencia/${g.id}`), '/presencia/empresa', '/presencia/historial'].map((to) => {
+            {['/presence/plan', '/presence/kit', ...PRESENCE_GROUPS.map((g) => `/presence/${g.id}`), '/presence/company', '/presence/history'].map((to) => {
               const n = NAV.find((x) => x.to === to)!
               return (
                 <NavLink key={to} to={to} className={({ isActive }) => link(isActive)}>
@@ -145,10 +145,10 @@ function Sidebar(p: { area: Area; admin: boolean; role: Current['me']['user']['r
           <p className="truncate text-muted" title={t.role[p.role]}>
             {p.email}
           </p>
-          <NavLink to="/presencia/cuenta" className={({ isActive }) => link(isActive)}>
+          <NavLink to="/presence/account" className={({ isActive }) => link(isActive)}>
             {t.nav.account}
           </NavLink>
-          <NavLink to="/presencia/api" className={({ isActive }) => link(isActive)}>
+          <NavLink to="/presence/api" className={({ isActive }) => link(isActive)}>
             {t.keys.title}
           </NavLink>
           <a href={siteUrl()} className={link(false)}>
@@ -167,7 +167,7 @@ function Sidebar(p: { area: Area; admin: boolean; role: Current['me']['user']['r
 }
 
 /** Pages of the person, not of a company: they open before the first company exists (an assistant can create it). */
-const ACCOUNT_PAGES = ['/presencia/api', '/presencia/cuenta']
+const ACCOUNT_PAGES = ['/presence/api', '/presence/account']
 
 export default function Layout() {
   const me = useMe()
@@ -263,7 +263,7 @@ export default function Layout() {
             <h1 className="font-display text-2xl font-semibold">{t.layout.firstCompany}</h1>
             <p className="text-sm text-muted">{t.layout.firstCompanyHelp}</p>
             <NewCompanyForm />
-            <p className="text-sm"><Link to="/presencia/api" className="text-accent underline">{t.layout.firstCompanyAi}</Link></p>
+            <p className="text-sm"><Link to="/presence/api" className="text-accent underline">{t.layout.firstCompanyAi}</Link></p>
           </Card>
         ) : (
           <Outlet context={ctx} />

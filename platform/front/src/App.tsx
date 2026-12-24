@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes, useLocation } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { getToken } from './api/client.ts'
 import Signup from './pages/Signup.tsx'
 import { LangProvider } from './ui.tsx'
@@ -33,38 +33,53 @@ function Root() {
   return !getToken() && pathname === '/' ? <Login /> : <Layout />
 }
 
+// Old Spanish paths still live in links (connector sign-ins in progress, the homepage, bookmarks, invites): same page, English path.
+const LEGACY: [string, string][] = [
+  ['/presencia/empresa', '/presence/company'], ['/presencia/historial', '/presence/history'], ['/presencia/cuenta', '/presence/account'],
+  ['/presencia/perfil', '/presence/profile'], ['/presencia', '/presence'], ['/trabajos', '/jobs'], ['/nuevo', '/new'], ['/en-vivo', '/live'],
+  ['/contactos', '/contacts'], ['/resultados', '/results'], ['/costos', '/costs'], ['/flujos', '/workflows'], ['/conocimiento', '/knowledge'],
+  ['/conexiones', '/connections'], ['/clientes', '/clients'], ['/registro', '/signup'], ['/conectar', '/connect'], ['/invitacion', '/invite'],
+]
+const legacyPath = (path: string) => {
+  const hit = LEGACY.find(([old]) => path === old || path.startsWith(`${old}/`))
+  return hit ? hit[1] + path.slice(hit[0].length) : null
+}
+
 // The backend enforces roles; Layout only decides what each role sees in the menu.
 export default function App() {
+  const { pathname, search, hash } = useLocation()
+  const moved = legacyPath(pathname)
+  if (moved) return <Navigate to={moved + search + hash} replace />
   return (
     <LangProvider>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/registro" element={<Signup />} />
-        <Route path="/invitacion/:token" element={<Suspense><Invite /></Suspense>} />
-        <Route path="/conectar" element={<Suspense><OAuthConsent /></Suspense>} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/invite/:token" element={<Suspense><Invite /></Suspense>} />
+        <Route path="/connect" element={<Suspense><OAuthConsent /></Suspense>} />
         <Route path="/" element={<Root />}>
           <Route index element={<Home />} />
-          <Route path="nuevo" element={<NewJob />} />
-          <Route path="trabajos" element={<Jobs />} />
-          <Route path="trabajos/:id" element={<JobDetail />} />
-          <Route path="en-vivo" element={<Live />} />
-          <Route path="contactos" element={<Leads />} />
-          <Route path="presencia" element={<Suspense><Dashboard /></Suspense>} />
-          <Route path="presencia/plan" element={<Suspense><Presence /></Suspense>} />
-          <Route path="presencia/empresa" element={<Suspense><CompanySettings /></Suspense>} />
-          <Route path="presencia/historial" element={<Suspense><History /></Suspense>} />
-          <Route path="presencia/kit" element={<Suspense><MediaKit /></Suspense>} />
-          <Route path="presencia/api" element={<Suspense><ApiPage /></Suspense>} />
-          <Route path="presencia/cuenta" element={<Suspense><Account /></Suspense>} />
-          <Route path="presencia/perfil" element={<Suspense><PresenceProfile /></Suspense>} />
-          <Route path="presencia/:group" element={<Suspense><Presence /></Suspense>} />
-          <Route path="resultados" element={<Results />} />
-          <Route path="costos" element={<Costs />} />
-          <Route path="flujos" element={<Workflows />} />
-          <Route path="flujos/:id/v/:v" element={<WorkflowVersion />} />
-          <Route path="conocimiento" element={<Knowledge />} />
-          <Route path="conexiones" element={<Connections />} />
-          <Route path="clientes" element={<Clients />} />
+          <Route path="new" element={<NewJob />} />
+          <Route path="jobs" element={<Jobs />} />
+          <Route path="jobs/:id" element={<JobDetail />} />
+          <Route path="live" element={<Live />} />
+          <Route path="contacts" element={<Leads />} />
+          <Route path="presence" element={<Suspense><Dashboard /></Suspense>} />
+          <Route path="presence/plan" element={<Suspense><Presence /></Suspense>} />
+          <Route path="presence/company" element={<Suspense><CompanySettings /></Suspense>} />
+          <Route path="presence/history" element={<Suspense><History /></Suspense>} />
+          <Route path="presence/kit" element={<Suspense><MediaKit /></Suspense>} />
+          <Route path="presence/api" element={<Suspense><ApiPage /></Suspense>} />
+          <Route path="presence/account" element={<Suspense><Account /></Suspense>} />
+          <Route path="presence/profile" element={<Suspense><PresenceProfile /></Suspense>} />
+          <Route path="presence/:group" element={<Suspense><Presence /></Suspense>} />
+          <Route path="results" element={<Results />} />
+          <Route path="costs" element={<Costs />} />
+          <Route path="workflows" element={<Workflows />} />
+          <Route path="workflows/:id/v/:v" element={<WorkflowVersion />} />
+          <Route path="knowledge" element={<Knowledge />} />
+          <Route path="connections" element={<Connections />} />
+          <Route path="clients" element={<Clients />} />
           <Route path="admin" element={<Members />} />
           <Route path="*" element={<Home />} />
         </Route>

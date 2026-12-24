@@ -18,7 +18,7 @@ export default function OAuthConsent() {
   const [write, setWrite] = useState(false)
   const approve = useMutation({ mutationFn: api.oauthApprove, onSuccess: (r) => window.location.assign(r.redirectUrl) })
 
-  if (!loggedIn) return <Navigate to={`/login?next=${encodeURIComponent(`/conectar?${params}`)}`} replace />
+  if (!loggedIn) return <Navigate to={`/login?next=${encodeURIComponent(`/connect?${params}`)}`} replace />
   const clientId = params.get('client_id')
   const redirectUri = params.get('redirect_uri')
   const challenge = params.get('code_challenge')
@@ -53,7 +53,7 @@ export default function OAuthConsent() {
             {t.oauth.approve}
           </Button>
           {/* Not a redirect back to the app: the redirect_uri of an unchecked link must never be followed. */}
-          <Button variant="secondary" onClick={() => navigate('/presencia')}>{t.oauth.cancel}</Button>
+          <Button variant="secondary" onClick={() => navigate('/presence')}>{t.oauth.cancel}</Button>
         </div>
       </>
     )

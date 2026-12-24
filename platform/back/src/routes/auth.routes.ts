@@ -69,6 +69,6 @@ export const authRoutes: FastifyPluginAsyncZod<RouteOptions> = async (app) => {
     // The company in scope is the token's: for a member, the one last switched to.
     const tenantId = req.auth.tenantId;
     const tenant = tenantId ? ((await tenantById(tenantId)) ?? null) : null;
-    return { user: publicUser(u), tenant, ...(isMember(req.auth) && { companies: await companiesOf(u.id) }) };
+    return { user: publicUser(u), tenant, hasPassword: !!u.passwordHash, ...(isMember(req.auth) && { companies: await companiesOf(u.id) }) };
   });
 };

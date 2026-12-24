@@ -31,7 +31,7 @@ export default function CompanySettings() {
     mutationFn: () => api.createInvite(tenantId),
     onSuccess: (r) => {
       setCopied(false)
-      setLink({ url: `${location.origin}/invitacion/${r.token}`, expiresAt: r.expiresAt })
+      setLink({ url: `${location.origin}/invite/${r.token}`, expiresAt: r.expiresAt })
       return refresh()
     },
   })
@@ -50,7 +50,7 @@ export default function CompanySettings() {
     if (admin) selectTenant('')
     else if (rest[0]) await applyToken((await api.switchCompany(rest[0].id)).token)
     await qc.invalidateQueries()
-    navigate('/presencia')
+    navigate('/presence')
   }
   if (!tenantId) return <Page title={t.company.title}><PickTenant /></Page>
   return (
@@ -76,7 +76,7 @@ export default function CompanySettings() {
             <h2 className="font-semibold">{t.company.profile}</h2>
             <p className="text-sm text-muted">{t.company.profileHelp}</p>
           </div>
-          <Link to="/presencia/perfil" className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-accent">{t.company.editProfile}</Link>
+          <Link to="/presence/profile" className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-accent">{t.company.editProfile}</Link>
         </Card>
         <Card className="space-y-3">
           <h2 className="font-semibold">{t.company.team}</h2>
@@ -135,7 +135,7 @@ export default function CompanySettings() {
             <h2 className="font-semibold">{t.history.linkTitle}</h2>
             <p className="text-sm text-muted">{t.history.linkHelp}</p>
           </div>
-          <Link to="/presencia/historial" className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-accent">{t.history.open}</Link>
+          <Link to="/presence/history" className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-accent">{t.history.open}</Link>
         </Card>
         <CompanyWebhooks companyId={tenantId} />
         {owner && (

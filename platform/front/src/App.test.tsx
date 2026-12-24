@@ -25,7 +25,7 @@ const navNames = () => within(screen.getByRole('navigation', { name: 'Principal'
 
 test('without a session, private pages redirect to login', async () => {
   mockApi({})
-  renderAt('/trabajos')
+  renderAt('/jobs')
   expect(await screen.findByRole('button', { name: 'Ingresar' })).toBeInTheDocument()
 })
 
@@ -62,7 +62,7 @@ test('a reviewer sees no admin screens and no tenant switcher', async () => {
 test('the online presence area has its own menu with the guide groups', async () => {
   setToken('t')
   mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: '', progress: [profileRow({ done: 'skipped' })] }, 'GET /jobs?tenantId=t1': [] })
-  renderAt('/presencia/plan')
+  renderAt('/presence/plan')
   await screen.findByRole('navigation', { name: 'Principal' })
   expect(navNames()).toEqual(['Mi plan', 'Kit de marca', 'Base del negocio', 'Sitio y medición', 'Buscadores y mapas', 'Redes sociales', 'Publicidad y operación', 'Automatización', 'Empresa y equipo', 'Historial'])
   // Marketing is hidden from the area switcher for now, so a reviewer has nothing to switch to.
@@ -79,7 +79,7 @@ test('a member only sees the online presence, is sent there from marketing pages
     'GET /checklist?tenantId=t1': { context: '', progress: [] },
     'POST /companies/t2/switch': { token: 'tok-t2' },
   })
-  renderAt('/costos')
+  renderAt('/costs')
   await screen.findByRole('navigation', { name: 'Principal' })
   expect(navNames()[0]).toBe('Mi plan')
   expect(screen.getByRole('button', { name: '+ Nueva empresa' })).toBeInTheDocument()
@@ -93,7 +93,7 @@ test('a member only sees the online presence, is sent there from marketing pages
 test('a member with no company is asked to create one', async () => {
   setToken('t')
   const spy = mockApi({ 'GET /me': { ...meAs('member'), tenant: null, companies: [] }, 'POST /companies': { company: { id: 't9', name: 'Sol' }, token: 'tok-t9' } })
-  renderAt('/presencia')
+  renderAt('/presence')
   expect(await screen.findByRole('heading', { name: 'Cree su primera empresa' })).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Nombre de la empresa'), { target: { value: 'Sol' } })
   fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
@@ -123,7 +123,7 @@ test('the platform admin creates presence users in Administración', async () =>
 test('a step opens a dialog with its detail and moves to the next one', async () => {
   setToken('t')
   mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1' })] }, 'GET /jobs?tenantId=t1': [] })
-  renderAt('/presencia/base')
+  renderAt('/presence/base')
   await screen.findAllByText('Datos legales del negocio')
   const steps = within(document.getElementById('legal-identity')!).getByText('Pasos').parentElement!
   fireEvent.click(within(steps).getAllByRole('button')[0]!)
@@ -144,7 +144,7 @@ test('a task field that lives in the brand kit uploads the raw file into the kit
     'GET /jobs?tenantId=t1': [],
     'POST /checklist/media-kit/files/logo-symbol?tenantId=t1&name=isotipo.png': file,
   })
-  renderAt('/presencia/base')
+  renderAt('/presence/base')
   fireEvent.click(await screen.findByRole('button', { name: /Ver todas las tareas/ }))
   await screen.findAllByText('Logo y sus variantes')
   const input = within(document.getElementById('logo-variants')!).getByLabelText('Isotipo cuadrado')
@@ -164,7 +164,7 @@ test('the brand kit saves its text and palette together under the kit entry', as
     'GET /checklist?tenantId=t1': { context: '', progress: [profileRow({ done: '1' })], files: [] },
     'PUT /checklist/media-kit': { itemId: 'media-kit', status: 'pending', note: null, values: {}, updatedAt: '2026-12-10T00:00:00Z', updatedBy: null },
   })
-  renderAt('/presencia/kit')
+  renderAt('/presence/kit')
   fireEvent.change(await screen.findByLabelText('Tono'), { target: { value: 'cercano' } })
   fireEvent.click(screen.getByRole('button', { name: '+ Agregar color' }))
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -244,7 +244,7 @@ const detail: JobDetail = {
 test('approval: pick another hook, edit the text and approve sends the edited output', async () => {
   setToken('t')
   const spy = mockApi({ 'GET /me': meAs('reviewer'), 'GET /jobs/j1': detail, 'POST /jobs/j1/steps/approve/decision': {} })
-  renderAt('/trabajos/j1')
+  renderAt('/jobs/j1')
   // The writer's output shows its image, slides and the model call cost.
   expect(await screen.findByAltText('Gráfico de facturas')).toHaveAttribute('src', 'https://media.example/x.png')
   expect(screen.getByLabelText('Diapositivas del carrusel')).toHaveTextContent('Primera')
@@ -267,7 +267,7 @@ test('approval: pick another hook, edit the text and approve sends the edited ou
 test('approval: approving untouched sends no edits', async () => {
   setToken('t')
   const spy = mockApi({ 'GET /me': meAs('reviewer'), 'GET /jobs/j1': detail, 'POST /jobs/j1/steps/approve/decision': {} })
-  renderAt('/trabajos/j1')
+  renderAt('/jobs/j1')
   fireEvent.click(await screen.findByRole('button', { name: 'Aprobar' }))
   await waitFor(() =>
     expect(spy).toHaveBeenCalledWith('/api/jobs/j1/steps/approve/decision', expect.objectContaining({ body: '{"decision":"approve"}' })),
@@ -277,7 +277,7 @@ test('approval: approving untouched sends no edits', async () => {
 test('approval: rejecting needs a comment', async () => {
   setToken('t')
   const spy = mockApi({ 'GET /me': meAs('reviewer'), 'GET /jobs/j1': detail, 'POST /jobs/j1/steps/approve/decision': {} })
-  renderAt('/trabajos/j1')
+  renderAt('/jobs/j1')
   fireEvent.click(await screen.findByRole('button', { name: 'Rechazar' }))
   expect(screen.getByRole('alert')).toHaveTextContent('escriba un comentario')
   expect(spy).not.toHaveBeenCalledWith('/api/jobs/j1/steps/approve/decision', expect.anything())
@@ -309,7 +309,7 @@ test('the platform admin sets a tenant monthly limit with PATCH /tenants/:id', a
   setToken('t')
   const tenant = { ...meAs('reviewer').tenant!, monthlyLimitUsd: null }
   const spy = mockApi({ 'GET /me': meAs('platform_admin'), 'GET /tenants': [tenant], 'PATCH /tenants/t1': { ...tenant, monthlyLimitUsd: 40 } })
-  renderAt('/clientes')
+  renderAt('/clients')
   const field = await screen.findByLabelText(/Límite mensual de Acme/)
   fireEvent.change(field, { target: { value: '40' } })
   fireEvent.click(screen.getByRole('button', { name: /Guardar/ }))
@@ -324,7 +324,7 @@ test('the first visit to the guide opens the business profile wizard, which save
     'PUT /checklist/business-profile': profileRow({}),
     'PUT /checklist/context': { context: 'Panadería de masa madre en Bella Vista.' },
   })
-  renderAt('/presencia/plan')
+  renderAt('/presence/plan')
   fireEvent.click(await screen.findByRole('button', { name: 'No tengo sitio' }))
   // The business's own words and documents come next; the text is the business context the AI reads.
   expect(screen.getByText(/PDF, Word, PowerPoint o texto/)).toBeInTheDocument()
@@ -355,7 +355,7 @@ test('tasks the profile rules out are set aside with the reason, and can be brou
     'GET /jobs?tenantId=t1': [],
     'PUT /checklist/business-profile': profileRow({}),
   })
-  renderAt('/presencia/local')
+  renderAt('/presence/local')
   const aside = await screen.findAllByText(/No aplica a tu negocio/)
   expect(aside.length).toBeGreaterThan(0)
   expect(screen.queryByRole('checkbox', { name: /Cuenta de Google de la empresa/ })).not.toBeInTheDocument()
@@ -385,7 +385,7 @@ const memberApi = (extra: Record<string, unknown> = {}) =>
 test('the dashboard shows company cards, the next tasks and the AI usage, and a card switches company', async () => {
   setToken('t')
   memberApi()
-  renderAt('/presencia')
+  renderAt('/presence')
   expect(await screen.findByRole('heading', { name: 'Hola, jose' })).toBeInTheDocument()
   expect(await screen.findByText('acme.example')).toBeInTheDocument()
   expect(screen.getByText('Dueño')).toBeInTheDocument()
@@ -404,7 +404,7 @@ test('the dashboard shows company cards, the next tasks and the AI usage, and a 
 test('the sidebar creates a company for a member and for the platform admin (who selects it instead of swapping the token)', async () => {
   setToken('t')
   const spy = memberApi()
-  renderAt('/presencia')
+  renderAt('/presence')
   fireEvent.click(await screen.findByRole('button', { name: '+ Nueva empresa' }))
   fireEvent.change(screen.getByLabelText('Nombre de la empresa'), { target: { value: 'Café Luna' } })
   fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
@@ -420,7 +420,7 @@ test('the sidebar creates a company for a member and for the platform admin (who
     'GET /me/usage': { spentUsd: 0, limitUsd: null },
     'POST /companies': { company: { id: 't9', name: 'Café Luna' }, token: 'unused' },
   })
-  renderAt('/presencia')
+  renderAt('/presence')
   fireEvent.click(await screen.findByRole('button', { name: '+ Nueva empresa' }))
   fireEvent.change(screen.getByLabelText('Nombre de la empresa'), { target: { value: 'Café Luna' } })
   fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
@@ -432,18 +432,18 @@ test('the sidebar creates a company for a member and for the platform admin (who
 test('the sidebar shows the company section under the company name', async () => {
   setToken('t')
   memberApi()
-  renderAt('/presencia')
+  renderAt('/presence')
   const side = await screen.findByRole('complementary', { name: 'Menú lateral' })
-  expect(within(side).getByRole('link', { name: 'Mi panel' })).toHaveAttribute('href', '/presencia')
-  expect(within(side).getByRole('link', { name: 'Mi plan' })).toHaveAttribute('href', '/presencia/plan')
-  expect(within(side).getByRole('link', { name: 'Empresa y equipo' })).toHaveAttribute('href', '/presencia/empresa')
-  expect(within(side).getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/presencia/cuenta')
+  expect(within(side).getByRole('link', { name: 'Mi panel' })).toHaveAttribute('href', '/presence')
+  expect(within(side).getByRole('link', { name: 'Mi plan' })).toHaveAttribute('href', '/presence/plan')
+  expect(within(side).getByRole('link', { name: 'Empresa y equipo' })).toHaveAttribute('href', '/presence/company')
+  expect(within(side).getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/presence/account')
 })
 
 test('the mobile menu button toggles the drawer and Escape closes it', async () => {
   setToken('t')
   memberApi()
-  renderAt('/presencia')
+  renderAt('/presence')
   const btn = await screen.findByRole('button', { name: 'Menú' })
   expect(btn).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(btn)
@@ -468,9 +468,9 @@ test('an owner invites, revokes and deletes the company only after typing its na
     'DELETE /companies/t1/invites/i1': undefined,
     'DELETE /companies/t1': undefined,
   })
-  renderAt('/presencia/empresa')
+  renderAt('/presence/company')
   fireEvent.click(await screen.findByRole('button', { name: 'Invitar a alguien' }))
-  expect((await screen.findByLabelText('Enlace de invitación')) as HTMLInputElement).toHaveValue(`${location.origin}/invitacion/abc123`)
+  expect((await screen.findByLabelText('Enlace de invitación')) as HTMLInputElement).toHaveValue(`${location.origin}/invite/abc123`)
   fireEvent.click(screen.getByRole('button', { name: 'Revocar' }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/invites/i1', expect.objectContaining({ method: 'DELETE' })))
   fireEvent.click(screen.getByRole('button', { name: 'Eliminar empresa' }))
@@ -489,7 +489,7 @@ test('an editor sees the team but no invite or delete controls, and can leave', 
   const spy = memberApi({
     'GET /companies/t1/team': { ...teamData, members: [{ ...teamData.members[0]!, userId: 'u9', email: 'ana@example.com' }, { ...teamData.members[1]!, userId: 'u1', email: 'jose@example.com' }] },
   })
-  renderAt('/presencia/empresa')
+  renderAt('/presence/company')
   expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Invitar a alguien' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Eliminar empresa' })).not.toBeInTheDocument()
@@ -503,15 +503,15 @@ const inviteApi = (extra: Record<string, unknown> = {}) =>
 
 test('the invite page: an invalid link says so', async () => {
   mockApi({ 'GET /invites/bad': { company: { name: 'Acme' }, role: 'editor', valid: false } })
-  renderAt('/invitacion/bad')
+  renderAt('/invite/bad')
   expect(await screen.findByText(/no es válida o ya venció/)).toBeInTheDocument()
 })
 
 test('the invite page signs up a new account and enters the company', async () => {
   const spy = inviteApi({ 'POST /invites/tok1/signup': { token: 'tok-new', company: { id: 't1', name: 'Acme' } }, 'GET /me': meAs('member') })
-  renderAt('/invitacion/tok1')
+  renderAt('/invite/tok1')
   expect(await screen.findByText('Te invitaron a Acme como editor')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Ya tengo cuenta' })).toHaveAttribute('href', '/login?next=%2Finvitacion%2Ftok1')
+  expect(screen.getByRole('link', { name: 'Ya tengo cuenta' })).toHaveAttribute('href', '/login?next=%2Finvite%2Ftok1')
   fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'nuevo@example.com' } })
   fireEvent.change(screen.getByLabelText(/^Contraseña/), { target: { value: 'una-clave-larga' } })
   fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta y entrar' }))
@@ -522,27 +522,27 @@ test('the invite page signs up a new account and enters the company', async () =
 test('the invite page lets a signed-in member accept, and explains it to other roles', async () => {
   setToken('t')
   inviteApi({ 'GET /me': meAs('member'), 'POST /invites/tok1/accept': { token: 'tok-acc', company: { id: 't1', name: 'Acme' } } })
-  renderAt('/invitacion/tok1')
+  renderAt('/invite/tok1')
   fireEvent.click(await screen.findByRole('button', { name: 'Aceptar' }))
   await waitFor(() => expect(getToken()).toBe('tok-acc'))
   cleanup()
   setToken('t')
   inviteApi({ 'GET /me': meAs('reviewer') })
-  renderAt('/invitacion/tok1')
+  renderAt('/invite/tok1')
   expect(await screen.findByText(/cuenta de empresa/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument()
 })
 
 test('login only follows a safe next path', () => {
-  expect(safeNext('/invitacion/x')).toBe('/invitacion/x')
-  for (const bad of ['//evil.example', 'https://evil.example', 'javascript:1', '/\\evil.example', '', null]) expect(safeNext(bad)).toBe('/presencia')
+  expect(safeNext('/invite/x')).toBe('/invite/x')
+  for (const bad of ['//evil.example', 'https://evil.example', 'javascript:1', '/\\evil.example', '', null]) expect(safeNext(bad)).toBe('/presence')
 })
 
 test('Mi cuenta lists the user and the companies with their role', async () => {
   setToken('t')
   memberApi()
-  renderAt('/presencia/cuenta')
-  expect(await screen.findByRole('link', { name: 'Panadería Sol' })).toHaveAttribute('href', '/presencia')
+  renderAt('/presence/account')
+  expect(await screen.findByRole('link', { name: 'Panadería Sol' })).toHaveAttribute('href', '/presence')
   expect(screen.getAllByText('jose@example.com').length).toBeGreaterThan(0)
 })
 
@@ -562,7 +562,7 @@ test('the website check reads the site, fills empty task fields and preselects t
     'PUT /checklist/meta-instagram-profile': profileRow({}),
     ...Object.fromEntries(['gbp-main-details', 'meta-facebook-info', 'linkedin-page', 'tiktok-profile', 'apple-business', 'business-nap', 'contact-channels', 'own-domain', 'business-structured-data', 'page-architecture'].map((i) => [`PUT /checklist/${i}`, profileRow({})])),
   })
-  renderAt('/presencia/perfil')
+  renderAt('/presence/profile')
   fireEvent.change(await screen.findByLabelText('¿Tienes sitio web?'), { target: { value: 'sol.example' } })
   fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
   expect(await screen.findByText(/Leímos 2 páginas de tu web\. Encontramos: Instagram, hola@sol\.example, \+5072223333\./)).toBeInTheDocument()
@@ -580,7 +580,7 @@ test('documents uploaded in the wizard show how much text was read from each', a
     'GET /me': meAs('reviewer'),
     'GET /checklist?tenantId=t1': { context: '', progress: [], files: [file('a', 'menu.pdf', 1234), file('b', 'escaneo.pdf', 0), file('c', 'roto.pdf', null)] },
   })
-  renderAt('/presencia/perfil')
+  renderAt('/presence/profile')
   fireEvent.click(await screen.findByRole('button', { name: 'No tengo sitio' }))
   expect(screen.getByText(/^menu\.pdf: 1[.,]234 caracteres leídos$/)).toBeInTheDocument()
   expect(screen.getByText('escaneo.pdf: sin texto legible (¿es un escaneo?)')).toBeInTheDocument()
@@ -608,13 +608,13 @@ const withPlan = (progress: unknown[] = []) => ({
 test('the company home shows the AI plan: next steps, the summary, the stages with links and the missing data', async () => {
   setToken('t')
   mockApi(withPlan([{ itemId: 'spf', status: 'done', note: null, values: {}, updatedBy: null, updatedAt: '' }]))
-  renderAt('/presencia/plan')
+  renderAt('/presence/plan')
   expect(await screen.findByText('Ahora te toca')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Acme' })).toBeInTheDocument()
   expect(screen.getByText('1 de 2 tareas de tu plan')).toBeInTheDocument()
   expect(screen.getByText('La Espiga tiene web pero no aparece en Google Maps.')).toBeInTheDocument()
   const next = screen.getAllByRole('link', { name: /Cuenta de Google de la empresa/ })
-  expect(next[0]).toHaveAttribute('href', '/presencia/local#google-account')
+  expect(next[0]).toHaveAttribute('href', '/presence/local#google-account')
   expect(screen.queryByText('no-existe')).not.toBeInTheDocument()
   expect(screen.getByText('Horario')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Rehacer el plan/ })).toBeInTheDocument()
@@ -623,7 +623,7 @@ test('the company home shows the AI plan: next steps, the summary, the stages wi
 test('without a plan the home offers one, and asking sends the profile and the catalogue of tasks', async () => {
   setToken('t')
   const spy = mockApi({ ...withPlan(), 'GET /jobs?tenantId=t1': [], 'POST /checklist/plan': { ...planJob, status: 'queued' } })
-  renderAt('/presencia/plan')
+  renderAt('/presence/plan')
   fireEvent.click(await screen.findByRole('button', { name: /Crear mi plan con IA/ }))
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/plan', expect.objectContaining({ method: 'POST' })))
   const body = JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/checklist/plan')![1]!.body as string)
@@ -634,7 +634,7 @@ test('a plan held by the AI spending limit says why instead of spinning', async 
   setToken('t')
   const held = { ...planJob, status: 'waiting_budget', error: 'Límite de IA por usuario: gastado 1.00 USD' }
   mockApi({ ...withPlan(), 'GET /jobs?tenantId=t1': [held] })
-  renderAt('/presencia/plan')
+  renderAt('/presence/plan')
   expect(await screen.findByText(/Límite de IA por usuario/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Crear mi plan con IA/ })).not.toBeInTheDocument()
 })
@@ -642,7 +642,7 @@ test('a plan held by the AI spending limit says why instead of spinning', async 
 test('a group page shows only the plan; the rest is one click away and can be added to the plan', async () => {
   setToken('t')
   const spy = mockApi(withPlan())
-  renderAt('/presencia/local')
+  renderAt('/presence/local')
   await screen.findByRole('checkbox', { name: /Cuenta de Google de la empresa/ })
   expect(screen.queryByRole('checkbox', { name: /Perfil de Empresa en Google/ })).not.toBeInTheDocument()
   expect(screen.getByText(/Por qué está en tu plan/)).toBeInTheDocument()
@@ -656,7 +656,7 @@ test('logged-out "/" shows the login, with links to sign up and to the homepage 
   mockApi({})
   renderAt('/')
   expect(await screen.findByRole('link', { name: '¿Qué es Iapuru?' })).toHaveAttribute('href', 'https://iapuru.com/es/')
-  expect(screen.getByRole('link', { name: 'Crear una gratis' })).toHaveAttribute('href', '/registro')
+  expect(screen.getByRole('link', { name: 'Crear una gratis' })).toHaveAttribute('href', '/signup')
   expect(screen.getByLabelText(/Contraseña/)).toBeInTheDocument()
   cleanup()
   localStorage.setItem('dsm.lang', 'en')
@@ -686,14 +686,14 @@ test('signing out clears the session; the sidebar links to the homepage site', a
   expect(getToken()).toBeNull()
 })
 
-test('login links to sign-up, and sign-up posts and lands on /presencia', async () => {
+test('login links to sign-up, and sign-up posts and lands on /presence', async () => {
   const spy = mockApi({
     'POST /auth/signup': { token: 'tok', user: meAs('member').user },
   })
   renderAt('/login')
-  expect(await screen.findByRole('link', { name: 'Crear una gratis' })).toHaveAttribute('href', '/registro')
+  expect(await screen.findByRole('link', { name: 'Crear una gratis' })).toHaveAttribute('href', '/signup')
   cleanup()
-  renderAt('/registro')
+  renderAt('/signup')
   fireEvent.change(await screen.findByLabelText('Correo'), { target: { value: 'a@b.co' } })
   fireEvent.change(screen.getByLabelText(/Contraseña/), { target: { value: 'longenough1' } })
   fireEvent.click(screen.getByRole('checkbox', { name: 'Soy una persona, no un robot' }))
@@ -732,7 +732,7 @@ const accountApi = (extra: Record<string, unknown> = {}) =>
 test('Mi cuenta shows the plan card and the change-plan panel', async () => {
   setToken('t')
   accountApi()
-  renderAt('/presencia/cuenta')
+  renderAt('/presence/account')
   expect(await screen.findByText('$19/mes')).toBeInTheDocument()
   expect(screen.getByText('2 de 3')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }))
@@ -746,7 +746,7 @@ test('company API keys: list, create sends the write flag and shows the secret o
     'POST /companies/t1/api-keys': { key: keyItem({ id: 'k2', name: 'Nueva' }), secret: 'dsk_SECRET123' },
     'DELETE /companies/t1/api-keys/k1': undefined,
   })
-  renderAt('/presencia/empresa')
+  renderAt('/presence/company')
   expect(await screen.findByText('Mi script')).toBeInTheDocument()
   expect(screen.getByText('dsk_ab12...')).toBeInTheDocument()
   expect(screen.getByText('Lectura')).toBeInTheDocument()
@@ -772,7 +772,7 @@ test('API history: lists changes, truncates long values, undoes after confirming
     'GET /companies/t1/changes?limit=20': [changeItem({ newValue: long }), changeItem({ id: 'c2', undoneAt: '2026-12-11T00:00:00Z' })],
     'POST /companies/t1/changes/c1/undo': undefined,
   })
-  renderAt('/presencia/historial')
+  renderAt('/presence/history')
   expect(await screen.findByRole('heading', { name: 'Cambios' })).toBeInTheDocument()
   expect((await screen.findAllByText('Mi script')).length).toBeGreaterThan(0)
   expect(screen.queryByText(long)).not.toBeInTheDocument()
@@ -804,7 +804,7 @@ test('API history: undo refused with changed_since shows its message, Cargar má
     if (key === 'GET /companies') return new Response(JSON.stringify([{ id: 't1', name: 'Acme', role: 'owner', progress: [], profile: {} }]))
     return new Response(JSON.stringify({ members: [], invites: [] }))
   })
-  renderAt('/presencia/historial')
+  renderAt('/presence/history')
   fireEvent.click((await screen.findAllByRole('button', { name: 'Deshacer business.nap / business.public_name' }))[0]!)
   fireEvent.click(screen.getByRole('button', { name: 'Sí, deshacer' }))
   expect(await screen.findByText(/se cambió de nuevo|changed again/)).toBeInTheDocument()
@@ -831,7 +831,7 @@ const historyApi = (extra: Record<string, unknown> = {}) =>
     ...extra,
   })
 const openVersions = async () => {
-  renderAt('/presencia/historial')
+  renderAt('/presence/history')
   fireEvent.click(await screen.findByRole('tab', { name: 'Versiones' }))
   await screen.findByRole('cell', { name: 'Antes de la feria' })
 }
@@ -839,7 +839,7 @@ const openVersions = async () => {
 test('History page: tabs, retention line and the actor filter sends the param', async () => {
   setToken('t')
   const spy = historyApi({ 'GET /companies/t1/changes?limit=20&actor=user': [changeItem({ id: 'u9', actor: { type: 'user', id: 'u1', label: 'ana@example.com' } })] })
-  renderAt('/presencia/historial')
+  renderAt('/presence/history')
   expect(await screen.findByText('Guardamos los cambios de los últimos 365 días con tu plan.')).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: 'Cambios' })).toHaveAttribute('aria-selected', 'true')
   expect(screen.getByText('Clave de API')).toBeInTheDocument()
@@ -852,11 +852,11 @@ test('History page: tabs, retention line and the actor filter sends the param', 
 test('History page: unlimited plan says every change is kept; the company page links to it', async () => {
   setToken('t')
   historyApi({ 'GET /me/plan': myPlan({ ...PLANS[1]!, limits: { ...PLANS[1]!.limits, historyDays: null } }) })
-  renderAt('/presencia/historial')
+  renderAt('/presence/history')
   expect(await screen.findByText('Guardamos todos los cambios.')).toBeInTheDocument()
   cleanup()
-  renderAt('/presencia/empresa')
-  expect(await screen.findByRole('link', { name: 'Abrir el historial' })).toHaveAttribute('href', '/presencia/historial')
+  renderAt('/presence/company')
+  expect(await screen.findByRole('link', { name: 'Abrir el historial' })).toHaveAttribute('href', '/presence/history')
   expect(screen.queryByText('Deshacer')).not.toBeInTheDocument()
 })
 
@@ -932,10 +932,10 @@ test('Versions: an editor cannot restore and sees the note', async () => {
 test('the free plan sees the upsell and no key form', async () => {
   setToken('t')
   accountApi({ 'GET /me/plan': myPlan(PLANS[0]) })
-  renderAt('/presencia/empresa')
+  renderAt('/presence/company')
   expect(await screen.findByText('Disponible desde Esencial.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Crear clave' })).not.toBeInTheDocument()
-  expect(screen.getAllByRole('link', { name: 'Ver planes' })[0]!).toHaveAttribute('href', '/presencia/cuenta')
+  expect(screen.getAllByRole('link', { name: 'Ver planes' })[0]!).toHaveAttribute('href', '/presence/account')
 })
 
 test('the platform admin changes a member plan', async () => {
@@ -957,14 +957,14 @@ test('the platform admin changes a member plan', async () => {
 
 test('sign-up links to the terms and the privacy policy', async () => {
   mockApi({})
-  renderAt('/registro')
+  renderAt('/signup')
   expect(await screen.findByRole('link', { name: 'Términos de uso' })).toHaveAttribute('href', 'https://iapuru.com/es/terminos/')
   expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', 'https://iapuru.com/es/privacidad/')
 })
 
-test('?lang=en on /registro switches to English and is kept', async () => {
+test('?lang=en on /signup switches to English and is kept', async () => {
   mockApi({})
-  window.history.pushState({}, '', '/registro?lang=en')
+  window.history.pushState({}, '', '/signup?lang=en')
   expect(initialLang()).toBe('en')
   expect(localStorage.getItem('dsm.lang')).toBe('en')
   window.history.pushState({}, '', '/')
@@ -978,7 +978,7 @@ test('a 402 plan_limit on creating a company shows the server message', async ()
       ? new Response(JSON.stringify({ error: { code: 'plan_limit', message: 'Tu plan permite 1 empresa.' } }), { status: 402 })
       : new Response(JSON.stringify({ ...meAs('member'), tenant: null, companies: [] })),
   )
-  renderAt('/presencia')
+  renderAt('/presence')
   await screen.findByRole('heading', { name: 'Cree su primera empresa' })
   fireEvent.change(screen.getByLabelText('Nombre de la empresa'), { target: { value: 'Sol' } })
   fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
@@ -991,13 +991,13 @@ const aiPlan = (ai: boolean) => ({ ...myPlan(), limits: limits({ ai }) })
 test('Hazlo con IA on a plan without AI shows the prompt to paste elsewhere', async () => {
   setToken('t')
   mockApi({ 'GET /me': meAs('reviewer'), 'GET /checklist?tenantId=t1': { context: 'x', progress: [profileRow({ done: '1' })] }, 'GET /jobs?tenantId=t1': [], 'GET /me/plan': aiPlan(false) })
-  renderAt('/presencia/base')
+  renderAt('/presence/base')
   fireEvent.click(await screen.findByRole('button', { name: /Ver todas las tareas/ }))
   await screen.findAllByText('Hazlo con IA')
   const row = document.getElementById(noTextTask)!
   fireEvent.click(within(row).getByRole('button', { name: 'Hazlo con IA' }))
   expect(within(row).getByText('Pégalo en ChatGPT, Claude o Gemini.')).toBeInTheDocument()
-  expect(within(row).getByRole('link', { name: /plan pago/ })).toHaveAttribute('href', '/presencia/cuenta')
+  expect(within(row).getByRole('link', { name: /plan pago/ })).toHaveAttribute('href', '/presence/account')
   expect(screen.getAllByRole('button', { name: 'Copiar prompt para tu IA' }).length).toBeGreaterThan(0)
 })
 
@@ -1010,7 +1010,7 @@ test('Hazlo con IA on a plan with AI starts a presence-task job for a task witho
     'GET /me/plan': aiPlan(true),
     'POST /jobs': { id: 'j9', tenantId: 't1', workflowId: 'presence-task', status: 'queued', input: { item: noTextTask }, createdAt: '2026-12-10T00:00:00Z' },
   })
-  renderAt('/presencia/base')
+  renderAt('/presence/base')
   fireEvent.click(await screen.findByRole('button', { name: /Ver todas las tareas/ }))
   await screen.findAllByText('Hazlo con IA')
   await waitFor(() => expect(spy.mock.calls.some(([u]) => String(u).endsWith('/me/plan'))).toBe(true))
@@ -1031,13 +1031,13 @@ test('Mi panel shows the presence score and saves the first one as the baseline'
     'GET /me/usage': { spentUsd: 0, limitUsd: 1 },
     'PUT /checklist/business-profile': { itemId: 'business-profile', status: 'pending', values: {} },
   })
-  renderAt('/presencia')
+  renderAt('/presence')
   expect(await screen.findByText(/Presencia en línea/)).toBeInTheDocument()
   expect(screen.getByRole('img', { name: /Datos del negocio: \d+/ })).toBeInTheDocument()
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/business-profile', expect.objectContaining({ body: expect.stringContaining('"baseline"') })))
 })
 
-const consentUrl = '/conectar?client_id=c1&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&code_challenge=abc&state=s1&app=Claude'
+const consentUrl = '/connect?client_id=c1&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&code_challenge=abc&state=s1&app=Claude'
 const proLimits = { maxCompanies: 3, maxPeople: 6, api: true, mcp: true, apiDailyRequests: 100, ai: true }
 const planOf = (mcp: boolean) => ({ planId: 'pro', planName: 'Pro', priceUsd: 15, status: 'active', unlimited: false, limits: { ...proLimits, mcp }, usage: { companies: 1, aiSpentUsd: 0, aiLimitUsd: 1 } })
 
@@ -1086,7 +1086,7 @@ const noCompanyApi = () =>
 test('a member with no company opens API y MCP on the free plan: the connect guide and the wizard note, no first-company card', async () => {
   setToken('t')
   noCompanyApi()
-  renderAt('/presencia/api')
+  renderAt('/presence/api')
   expect(await screen.findByRole('heading', { name: 'Conecta tu asistente de IA' })).toBeInTheDocument()
   expect(screen.getByText(wizardNote)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Apps conectadas' })).toBeInTheDocument()
@@ -1097,7 +1097,7 @@ test('a member with no company opens API y MCP on the free plan: the connect gui
 test('a member with no company opens Mi cuenta', async () => {
   setToken('t')
   noCompanyApi()
-  renderAt('/presencia/cuenta')
+  renderAt('/presence/account')
   expect((await screen.findAllByText('Gratis')).length).toBeGreaterThan(0)
   expect(screen.queryByRole('heading', { name: 'Cree su primera empresa' })).not.toBeInTheDocument()
 })
@@ -1105,20 +1105,20 @@ test('a member with no company opens Mi cuenta', async () => {
 test('the first-company card links to API y MCP so an assistant can create it', async () => {
   setToken('t')
   mockApi({ 'GET /me': { ...meAs('member'), tenant: null, companies: [] } })
-  renderAt('/presencia')
+  renderAt('/presence')
   await screen.findByRole('heading', { name: 'Cree su primera empresa' })
-  expect(screen.getByRole('link', { name: /asistente de IA la cree con usted/ })).toHaveAttribute('href', '/presencia/api')
+  expect(screen.getByRole('link', { name: /asistente de IA la cree con usted/ })).toHaveAttribute('href', '/presence/api')
 })
 
 test('API y MCP: plain connect steps first, connected apps can be disconnected', async () => {
   setToken('t')
   const spy = accountApi()
-  renderAt('/presencia/api')
+  renderAt('/presence/api')
   expect(await screen.findByRole('heading', { name: 'Conecta tu asistente de IA' })).toBeInTheDocument()
   expect(screen.queryByText(/todavía no/)).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Para desarrolladores' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Crear clave' })).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Ir a Empresa y equipo' })).toHaveAttribute('href', '/presencia/empresa')
+  expect(screen.getByRole('link', { name: 'Ir a Empresa y equipo' })).toHaveAttribute('href', '/presence/company')
   expect(await screen.findByText('Lectura y escritura')).toBeInTheDocument()
   expect(screen.getByText('Llena la descripción de mi ficha de Google y márcala como hecha.')).toBeInTheDocument()
   fireEvent.click(await screen.findByRole('button', { name: 'Desconectar Claude' }))
@@ -1133,7 +1133,7 @@ const hookItem = (o: Record<string, unknown> = {}) => ({ id: 'w1', url: 'https:/
 test('company webhooks: list shows events, status and failures', async () => {
   setToken('t')
   accountApi({ 'GET /companies/t1/webhooks': [hookItem(), hookItem({ id: 'w2', events: ['job.finished'], url: 'https://b.example/x', failures: 0, lastStatus: 204, disabledAt: '2026-12-11T00:00:00Z' })] })
-  renderAt('/presencia/empresa')
+  renderAt('/presence/company')
   expect(await screen.findByText('https://example.com/hook')).toBeInTheDocument()
   expect(screen.getByText('Una tarea cambió, El plan está listo')).toBeInTheDocument()
   expect(screen.getByText('Activo')).toBeInTheDocument()
@@ -1148,7 +1148,7 @@ test('company webhooks: create posts url and events, the secret shows once', asy
     'GET /companies/t1/webhooks': [],
     'POST /companies/t1/webhooks': { webhook: hookItem(), secret: 'whsec_ABC123' },
   })
-  renderAt('/presencia/empresa')
+  renderAt('/presence/company')
   fireEvent.change(await screen.findByLabelText('Dirección (https://...)'), { target: { value: 'https://example.com/hook' } })
   fireEvent.click(screen.getByLabelText('El plan está listo'))
   fireEvent.click(screen.getByRole('button', { name: 'Crear webhook' }))
@@ -1163,7 +1163,7 @@ test('company webhooks: create posts url and events, the secret shows once', asy
 test('company webhooks: http:// is rejected before any request', async () => {
   setToken('t')
   const spy = accountApi({ 'GET /companies/t1/webhooks': [] })
-  renderAt('/presencia/empresa')
+  renderAt('/presence/company')
   fireEvent.change(await screen.findByLabelText('Dirección (https://...)'), { target: { value: 'http://example.com/hook' } })
   fireEvent.click(screen.getByRole('button', { name: 'Crear webhook' }))
   expect(await screen.findByText('La dirección debe empezar con https://')).toBeInTheDocument()
@@ -1177,7 +1177,7 @@ test('company webhooks: test shows Enviado, delete asks first', async () => {
     'POST /companies/t1/webhooks/w1/test': undefined,
     'DELETE /companies/t1/webhooks/w1': undefined,
   })
-  renderAt('/presencia/empresa')
+  renderAt('/presence/company')
   fireEvent.click(await screen.findByRole('button', { name: 'Probar https://example.com/hook' }))
   expect(await screen.findByText('Enviado')).toBeInTheDocument()
   expect(spy).toHaveBeenCalledWith('/api/companies/t1/webhooks/w1/test', expect.objectContaining({ method: 'POST' }))
@@ -1196,7 +1196,7 @@ test('API y MCP on the free plan shows the claude mcp add command, the next plan
     'GET /companies': [],
     'GET /plans': PLANS,
   })
-  renderAt('/presencia/api')
+  renderAt('/presence/api')
   expect(await screen.findByText(`claude mcp add --transport http iapuru ${location.origin}/api/mcp`)).toBeInTheDocument()
   expect(await screen.findByText(/Con Esencial \(USD 19 al mes\) tu asistente usa toda la guía\./)).toBeInTheDocument()
   expect(screen.getByText(/Después de cambiar de plan, desconecta y vuelve a conectar tu asistente para que vea todas las herramientas\./)).toBeInTheDocument()
@@ -1228,7 +1228,7 @@ test('History page, Decisiones tab: lists, adds, marks as rejected and deletes a
     'PATCH /companies/t1/decisions/d1': decision({ status: 'rejected' }),
     'DELETE /companies/t1/decisions/d1': undefined,
   })
-  renderAt('/presencia/historial')
+  renderAt('/presence/history')
   fireEvent.click(await screen.findByRole('tab', { name: 'Decisiones' }))
   expect(await screen.findByText('Dominio: panaderia.com')).toBeInTheDocument()
   expect(screen.getByText('Renovación más barata')).toBeInTheDocument()
@@ -1251,8 +1251,57 @@ test('History page: a decision change reads as text, and an empty Decisiones tab
     'GET /companies/t1/decisions': [],
     'GET /companies/t1/changes?limit=20': [changeItem({ kind: 'decision', taskName: 'decisions', fieldName: null, oldValue: null, newValue: JSON.stringify({ title: 'Dominio', body: 'barato', status: 'decided' }) })],
   })
-  renderAt('/presencia/historial')
+  renderAt('/presence/history')
   expect(await screen.findByText('[decided] Dominio: barato')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('tab', { name: 'Decisiones' }))
   expect(await screen.findByText(/Aún no hay decisiones/)).toBeInTheDocument()
+})
+
+test('sign-in buttons show only for configured providers, on /login and /signup, carrying next and the language', async () => {
+  mockApi({ 'GET /auth/providers': { providers: ['google'] } })
+  renderAt('/login?next=%2Fconnect%3Fclient_id%3Dc1')
+  const google = await screen.findByRole('link', { name: 'Continuar con Google' })
+  expect(google).toHaveAttribute('href', '/api/auth/google/start?lang=es&next=%2Fconnect%3Fclient_id%3Dc1')
+  expect(screen.queryByRole('link', { name: 'Continuar con Microsoft' })).not.toBeInTheDocument()
+  cleanup()
+  renderAt('/signup')
+  expect(await screen.findByRole('link', { name: 'Continuar con Google' })).toBeInTheDocument()
+  cleanup()
+  mockApi({ 'GET /auth/providers': { providers: [] } })
+  renderAt('/login')
+  await screen.findByLabelText(/Contraseña/)
+  expect(screen.queryByText('o con tu correo')).not.toBeInTheDocument()
+})
+
+test('back from Google, /login exchanges the one-time code for the session and goes to next; a sign-in error is explained', async () => {
+  const spy = mockApi({ 'POST /auth/exchange': { token: 'tok-g', user: meAs('member').user }, 'GET /me': meAs('member'), 'GET /auth/providers': { providers: [] } })
+  renderAt('/login?code=one-time-code-xxxxxxxxxxxx&next=%2Fpresence%2Faccount')
+  await waitFor(() => expect(getToken()).toBe('tok-g'))
+  expect(JSON.parse(spy.mock.calls.find((c) => c[0] === '/api/auth/exchange')![1]!.body as string)).toEqual({ code: 'one-time-code-xxxxxxxxxxxx' })
+  cleanup()
+  setToken(null)
+  mockApi({ 'GET /auth/providers': { providers: [] } })
+  renderAt('/login?oauth_error=email_taken')
+  expect(await screen.findByRole('alert')).toHaveTextContent(/Ya hay una cuenta con ese correo/)
+})
+
+test('an account without a password can set one in Mi cuenta', async () => {
+  setToken('t')
+  const spy = mockApi({ 'GET /me': { ...meAs('member'), hasPassword: false }, 'GET /companies': [], 'GET /me/plan': undefined, 'POST /me/password': undefined })
+  renderAt('/presence/account')
+  expect(await screen.findByText(/Entras con Google o Microsoft/)).toBeInTheDocument()
+  expect(screen.queryByLabelText('Contraseña actual')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText(/Contraseña nueva/), { target: { value: 'una-clave-larga' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
+  await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/me/password', expect.objectContaining({ method: 'POST', body: JSON.stringify({ password: 'una-clave-larga' }) })))
+})
+
+test('old Spanish paths redirect to the English ones, keeping the query and hash', async () => {
+  mockApi({ 'GET /auth/providers': { providers: [] } })
+  renderAt('/registro?lang=es')
+  expect(await screen.findByRole('heading', { name: 'Crea tu cuenta gratis' })).toBeInTheDocument()
+  cleanup()
+  renderAt('/conectar?client_id=c1')
+  // Not signed in: the consent page sends to login, with next pointing at the English path.
+  expect(await screen.findByRole('button', { name: 'Ingresar' })).toBeInTheDocument()
 })

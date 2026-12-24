@@ -23,7 +23,7 @@ export function JobsTable({ jobs, empty }: { jobs: Job[]; empty: string }) {
           </td>
           <td className="whitespace-nowrap font-mono tabular-nums">{fmtUsd(j.totalCostUsd)}</td>
           <td>
-            <Link to={`/trabajos/${j.id}`} className="text-accent underline">
+            <Link to={`/jobs/${j.id}`} className="text-accent underline">
               {t.common.open}<span className="sr-only">{t.jobs.openSr(j.workflowId, fmtDate(j.createdAt))}</span>
             </Link>
           </td>

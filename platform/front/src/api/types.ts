@@ -37,7 +37,7 @@ export type Tenant = {
 }
 
 /** GET /me. assumed: the user plus its tenant (null for the platform admin). */
-export type Me = { user: User; tenant: Tenant | null; companies?: Company[] }
+export type Me = { user: User; tenant: Tenant | null; companies?: Company[]; /** False for an account made with Google or Microsoft that never set a password. */ hasPassword?: boolean }
 
 /** A member's company (a tenant, as the member sees it). */
 export type Company = { id: Id; name: string; role?: CompanyRole }

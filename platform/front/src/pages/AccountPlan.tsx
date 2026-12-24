@@ -104,7 +104,7 @@ export function WizardNote() {
   return (
     <Card className="flex flex-wrap items-center gap-3 text-sm">
       <p className="min-w-0 flex-1"><WizardText /></p>
-      <Link to="/presencia/cuenta" className="text-accent underline">{t.plan.seePlans}</Link>
+      <Link to="/presence/account" className="text-accent underline">{t.plan.seePlans}</Link>
     </Card>
   )
 }
@@ -126,7 +126,7 @@ export default function ApiPage() {
           <Connections />
           <Card className="flex flex-wrap items-center gap-3">
             <p className="min-w-0 flex-1 text-sm">{t.keys.upsell}</p>
-            <Link to="/presencia/cuenta" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
+            <Link to="/presence/account" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
           </Card>
         </div>
       ) : p ? (
@@ -244,7 +244,7 @@ function Keys() {
       <p className="text-sm text-muted">{t.keys.help}</p>
       <Card className="flex flex-wrap items-center gap-3 text-sm">
         <p className="min-w-0 flex-1">{t.keys.moved}</p>
-        <Link to="/presencia/empresa" className="text-accent underline">{t.keys.movedLink}</Link>
+        <Link to="/presence/company" className="text-accent underline">{t.keys.movedLink}</Link>
       </Card>
       <Card className="space-y-3 text-sm">
         <h3 className="font-medium">{t.keys.endpoints}</h3>

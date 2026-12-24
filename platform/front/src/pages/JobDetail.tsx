@@ -108,7 +108,7 @@ export default function JobDetail() {
             <p className="mt-2 font-mono text-xs text-muted">hash {job.workflowHash}</p>
           </details>
           <p className="mt-3 text-sm">
-            <Link to={`/flujos/${job.workflowId}/v/${job.workflowVersion}`} className="text-accent underline">
+            <Link to={`/workflows/${job.workflowId}/v/${job.workflowVersion}`} className="text-accent underline">
               {t.job.seePrompts}
             </Link>
           </p>

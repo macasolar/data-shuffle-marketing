@@ -29,7 +29,7 @@ export function CompanyKeys({ companyId }: { companyId: string }) {
       ) : noApi ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-sm">{t.keys.upsell}</p>
-          <Link to="/presencia/cuenta" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
+          <Link to="/presence/account" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
         </div>
       ) : (
         <>
@@ -123,7 +123,7 @@ export function CompanyWebhooks({ companyId }: { companyId: string }) {
       ) : noApi ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-sm">{t.webhooks.upsell}</p>
-          <Link to="/presencia/cuenta" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
+          <Link to="/presence/account" className="text-sm text-accent underline">{t.plan.seePlans}</Link>
         </div>
       ) : (
         <>
