@@ -7,6 +7,7 @@ import { type Area, AREA_HOME, areaOf, HIDDEN_AREAS, NAV, PRESENCE_GROUPS } from
 import { type Current, isPlatformAdmin, TENANT_KEY, useCompanyToken, useLogout, useMe } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
 import { Button, Card, ErrorText, Field, LangSwitch } from '../ui.tsx'
+import { siteUrl } from '../site.ts'
 
 /** Creates a company and opens its business profile wizard. A member switches to it; the platform admin passes `select` and picks it in the tenant selector. */
 export function NewCompanyForm({ onDone, select }: { onDone?: () => void; select?: (id: string) => void }) {
@@ -150,9 +151,9 @@ function Sidebar(p: { area: Area; admin: boolean; role: Current['me']['user']['r
           <NavLink to="/presencia/api" className={({ isActive }) => link(isActive)}>
             {t.keys.title}
           </NavLink>
-          <NavLink to="/inicio" className={({ isActive }) => link(isActive)}>
+          <a href={siteUrl()} className={link(false)}>
             {t.layout.landing}
-          </NavLink>
+          </a>
           <div className="flex items-center gap-2">
             <LangSwitch />
             <Button variant="secondary" onClick={p.onLogout}>

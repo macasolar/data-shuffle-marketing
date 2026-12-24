@@ -89,6 +89,12 @@ export const Loading = () => <p className="text-sm text-muted">{useT().t.common.
 /** The chosen language for everything below it, kept in localStorage; Spanish unless English was picked. */
 /** A saved choice wins; otherwise Spanish when the browser's first language is Spanish, else English. */
 export function initialLang(): Lang {
+  // ?lang=en|es (links from the homepage site) wins and is kept.
+  const asked = new URLSearchParams(window.location.search).get('lang')
+  if (asked === 'es' || asked === 'en') {
+    localStorage.setItem(LANG_KEY, asked)
+    return asked
+  }
   const saved = localStorage.getItem(LANG_KEY)
   if (saved === 'es' || saved === 'en') return saved
   return navigator.languages?.[0]?.toLowerCase().startsWith('es') ? 'es' : 'en'

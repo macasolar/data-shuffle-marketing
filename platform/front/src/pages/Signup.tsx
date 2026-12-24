@@ -4,8 +4,25 @@ import { getToken } from '../api/client.ts'
 import { formValues } from '../format.ts'
 import { signup } from '../hooks.ts'
 import { useT } from '../i18n.tsx'
-import { legal, signup as copy } from '../landing/content.ts'
+import { siteUrl } from '../site.ts'
 import { Button, Card, ErrorText, Field, LangSwitch } from '../ui.tsx'
+
+type L = { es: string; en: string }
+const copy = {
+  title: { es: 'Crea tu cuenta gratis', en: 'Create your free account' } as L,
+  email: { es: 'Correo', en: 'Email' } as L,
+  password: { es: 'Contraseña', en: 'Password' } as L,
+  rule: { es: 'Mínimo 10 caracteres.', en: 'At least 10 characters.' } as L,
+  human: { es: 'Soy una persona, no un robot', en: "I'm a person, not a robot" } as L,
+  submit: { es: 'Crear cuenta', en: 'Create account' } as L,
+  have: { es: '¿Ya tienes cuenta?', en: 'Already have an account?' } as L,
+  // TODO: store the acceptance (date and document version) when the terms are final.
+  acceptPre: { es: 'Al crear tu cuenta aceptas los', en: 'By creating your account you accept the' } as L,
+  acceptAnd: { es: 'y la', en: 'and the' } as L,
+  haveLink: { es: 'Entrar', en: 'Sign in' } as L,
+  terms: { es: 'Términos de uso', en: 'Terms of use' } as L,
+  privacy: { es: 'Política de privacidad', en: 'Privacy policy' } as L,
+}
 
 export default function Signup() {
   const navigate = useNavigate()
@@ -54,9 +71,9 @@ export default function Signup() {
         {/* TODO: store the acceptance (date and document version) once the terms are final. */}
         <p className="mt-4 text-xs text-muted">
           {copy.acceptPre[lang]}{' '}
-          <Link to="/terminos" className="text-accent underline">{legal.terms[lang]}</Link>{' '}
+          <a href={siteUrl('terms', lang)} target="_blank" rel="noreferrer" className="text-accent underline">{copy.terms[lang]}</a>{' '}
           {copy.acceptAnd[lang]}{' '}
-          <Link to="/privacidad" className="text-accent underline">{legal.privacy[lang]}</Link>.
+          <a href={siteUrl('privacy', lang)} target="_blank" rel="noreferrer" className="text-accent underline">{copy.privacy[lang]}</a>.
         </p>
       </Card>
       <p className="mt-4 text-center text-sm text-muted">

@@ -1,9 +1,8 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { getToken } from './api/client.ts'
-import Landing from './landing/Landing.tsx'
-import Legal from './pages/Legal.tsx'
 import Signup from './pages/Signup.tsx'
+import { siteUrl } from './site.ts'
 import { LangProvider } from './ui.tsx'
 import { Clients, Connections, Live, Members } from './pages/Admin.tsx'
 import Home from './pages/Home.tsx'
@@ -29,10 +28,15 @@ const History = lazy(() => import('./pages/History.tsx'))
 const PresenceProfile = lazy(() => import('./pages/PresenceProfile.tsx'))
 const ApiPage = lazy(() => import('./pages/AccountPlan.tsx'))
 
-// "/" is the public landing for visitors without a token; with a token it is the app as before.
+// "/" without a token goes to the public homepage (its own site); with a token it is the app as before.
+function ToSite() {
+  const url = siteUrl()
+  useEffect(() => window.location.replace(url), [url])
+  return <p className="p-6 text-sm"><a href={url} className="text-accent underline">iapuru.com</a></p>
+}
 function Root() {
   const { pathname } = useLocation()
-  return !getToken() && pathname === '/' ? <Landing /> : <Layout />
+  return !getToken() && pathname === '/' ? <ToSite /> : <Layout />
 }
 
 // The backend enforces roles; Layout only decides what each role sees in the menu.
@@ -42,9 +46,6 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Signup />} />
-        <Route path="/inicio" element={<Landing />} />
-        <Route path="/terminos" element={<Legal kind="terms" />} />
-        <Route path="/privacidad" element={<Legal kind="privacy" />} />
         <Route path="/invitacion/:token" element={<Suspense><Invite /></Suspense>} />
         <Route path="/conectar" element={<Suspense><OAuthConsent /></Suspense>} />
         <Route path="/" element={<Root />}>

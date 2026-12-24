@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useOutletContext } from 'react-router'
+import { useOutletContext } from 'react-router'
 import { api, getToken, setToken } from './api/client.ts'
+import { siteUrl } from './site.ts'
 import type { Id, Me, Role, Tenant } from './api/types.ts'
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.me, enabled: !!getToken() })
@@ -19,12 +20,11 @@ export async function signup(email: string, password: string, human: boolean, we
 
 export function useLogout() {
   const qc = useQueryClient()
-  const navigate = useNavigate()
   return () => {
     setToken(null)
     localStorage.removeItem(TENANT_KEY)
     qc.clear()
-    navigate('/')
+    window.location.assign(siteUrl())
   }
 }
 

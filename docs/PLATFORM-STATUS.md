@@ -56,8 +56,9 @@ honeypot stop only naive bots. Before opening to the public:
 | [ ] | **Email verification**: a new account confirms its email before it can create a company or run AI (needs an email sender: SMTP or a transactional service, plus its key in back.env). |
 | [ ] | **Real bot protection** on sign-up (and login): a CAPTCHA such as Cloudflare Turnstile or hCaptcha, verified server-side; the checkbox goes. |
 | [ ] | **Forgot password**: reset link by email, single use, short expiry (same email sender). Also "change password" in Mi cuenta. |
-| [ ] | **Terms of use and privacy policy**: today `/terminos` and `/privacidad` are placeholder pages marked as drafts, linked from the landing footer and the sign-up page. Write the real texts (Ley 81 de Panamá: what data, documents and site text are stored, the AI provider, retention, deletion on request; plus **API and MCP terms**: acceptable use, quotas, key security, no resale), store the accepted version and date at sign-up, and ask existing users to accept on their next login. |
-| [ ] | Landing: replace the "Ejemplo" testimonials with real ones; review the paid-plan feature lists (several are not built yet) and the FAQ answer on cancelling. |
+| [ ] | **Terms of use and privacy policy**: the texts live on the homepage site (https://iapuru.com/terms/ and /privacy/, Spanish /es/terminos/ and /es/privacidad/, repo iapuru-website); the app links there from sign-up. Still to do: the real texts (Ley 81 de Panamá: what data, documents and site text are stored, the AI provider, retention, deletion on request; plus **API and MCP terms**: acceptable use, quotas, key security, no resale), store the accepted version and date at sign-up, and ask existing users to accept on their next login. |
+| [ ] | **Sign in with Google and Microsoft** (plan from the iapuru-website session, 2026-12-24, not approved yet). José registers a Google OAuth client (consent screen: homepage https://iapuru.com/, privacy https://iapuru.com/privacy/, verified domain; scopes openid, email, profile) and a Microsoft Entra app (`/common`; shows "unverified" until publisher verification). Redirect URIs `https://app.iapuru.com/api/auth/{google,microsoft}/callback`. Code: a `dsm_identities` table (user_id FK cascade, provider, subject, email, created_at, unique(provider, subject)), `password_hash` nullable; match by provider + subject, never by email alone; `GET /auth/:provider/start` (code flow, PKCE, state and nonce in a short-lived signed cookie) and `/callback` (verify the id_token; Microsoft `/common` means checking the issuer against the token's `tid`), find or create the user, `signFor`; auto-link to a password account only when the email is verified (Google `email_verified`, never Microsoft personal accounts); keep `SIGNUP_MAX_USERS`; the SPA gets its JWT through a one-time code exchanged by POST, never in the URL. Front: "Continue with Google / Microsoft" on /login, /registro (with `?lang`) and the OAuth consent page's login step; "set a password" in Mi cuenta for accounts without one. Client IDs and secrets in env and `config.ts`. The privacy policy on iapuru.com lists what is received (name, email) when it ships. Covers email verification for these users only. Apple only if an iOS app exists. |
+| [ ] | Homepage (now iapuru-website): real testimonials instead of examples, paid-plan feature lists that match what is built, the FAQ answer on cancelling. |
 
 ## Public API and MCP connector (read-only v1 built 2026-12-12)
 
@@ -183,6 +184,31 @@ Every assumption that needs a real service to confirm. File and line as of this 
 | `platform/back/src/connectors/audit/sources.ts:110` | PageSpeed `locale=es` gives Spanish audit titles |
 | `platform/back/src/connectors/audit/signals.ts:182` | PageSpeed response field names |
 | `marketing/brand/templates/README.md:127` | how Google crops a 1200x900 Business Profile post in Maps and Search |
+
+## TODO: Iapuru dogfooding leftovers (docs/reviews/dogfooding-notes.md, 2026-12-23)
+
+- [ ] **12** Under the company name field: "You can change it later" (es and en).
+- [ ] **20** The Gratis wizard-only note (`getUsage` in `back/src/api/service.ts`) names the plan that unlocks
+  the guide, its price and the plans page link, instead of "other plans unlock the rest".
+- [ ] **24** Tasks hidden because a network was not chosen (YouTube, X, Threads, Pinterest) say "reserve the
+  handle anyway", so they agree with `other-reserve-handle`, which lists every network.
+- [ ] **26** A date field type (repeatable per domain) so domain expiry can trigger a reminder. Do it with
+  the monthly re-scan and alerts launch gap.
+- [ ] **49** Move to app.iapuru.com (plan agreed with the dogfooding session 2026-12-23): DNS and stenmur host
+  and PUBLIC_URL are José's; then update docs, landing copy and the deploy health URL; keep
+  dsm.data-shuffle.com as a full alias (never redirect /api/* or /f/).
+- [ ] **50-54** (not yet prioritised): a check_dns tool to prefill the DNS task; subdomain products in the
+  DNS and hosting tasks; `list_tasks` with a bad section gives a clearer error and a smaller answer;
+  `check_domain` on domains the company already owns; `set_fields` answers less than the whole task.
+- [x] **Landing leaves** (built locally 2026-12-24, not pushed: `front/src/site.ts` holds the homepage URLs; `?lang` honoured; nginx robots and noindex) (José 2026-12-23: homepage moves to its own repo iapuru-website, Astro on Hostinger).
+  After the site is live on iapuru.com and app.iapuru.com is set up: delete `front/src/landing/`, `/inicio` and
+  the Legal routes; "/" without a token goes to /login; logout goes to https://iapuru.com; noindex and robots
+  `Disallow: /` on the app host; legal links point to iapuru.com/terminos and /privacidad. The site reads
+  prices from the public `GET /api/plans` at build time (finding 55, nothing to build).
+- [ ] **56** Decisions: a `decidedBy` (free text, for example "José") separate from `createdBy` (the actor),
+  optional `decided_by` in add_decision and update_decision, shown as "Decided by X, recorded by Y".
+- [ ] **6** A guide group after presence (pricing, payments, support, first customers). José: after the
+  launch gaps.
 
 ## Known gaps
 

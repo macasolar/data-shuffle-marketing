@@ -652,28 +652,14 @@ test('a group page shows only the plan; the rest is one click away and can be ad
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/business-profile', expect.objectContaining({ body: expect.stringContaining('"plan-add"') })))
 })
 
-test('logged-out "/" shows the landing with prices and no testimonials', async () => {
+test('logged-out "/" sends the visitor to the homepage site, in their language', async () => {
   mockApi({})
   renderAt('/')
-  expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
-  for (const p of ['$6', '$15', '$40']) expect(screen.getByText(p)).toBeInTheDocument()
-  // Only the sample chat of the AI section is labelled "Ejemplo": the testimonials stay hidden.
-  expect(screen.getAllByText('Ejemplo')).toHaveLength(1)
-  expect(screen.getByRole('heading', { name: 'Conecta tu negocio a tu asistente de IA' })).toBeInTheDocument()
-  expect(screen.getByText(`claude mcp add --transport http iapuru ${location.origin}/api/mcp`)).toBeInTheDocument()
-  expect(screen.queryByText(/Solo lectura/)).not.toBeInTheDocument()
-  expect(screen.queryByText(/eliges a qué empresas/)).not.toBeInTheDocument()
-  expect(screen.getAllByText('Pronto').length).toBeGreaterThan(0)
-  expect(screen.getByText(/Prompts listos para copiar/, { selector: 'li' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Ingresar' })).not.toBeInTheDocument()
-})
-
-test('the landing in English names every plan in English', async () => {
+  expect(await screen.findByRole('link', { name: 'iapuru.com' })).toHaveAttribute('href', 'https://iapuru.com/es/')
+  cleanup()
   localStorage.setItem('dsm.lang', 'en')
-  mockApi({})
   renderAt('/')
-  for (const name of ['Free', 'Essential', 'Pro', 'Agency']) expect(await screen.findByRole('heading', { name, level: 3 })).toBeInTheDocument()
-  expect(screen.queryByText('Agencia')).not.toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'iapuru.com' })).toHaveAttribute('href', 'https://iapuru.com/')
   localStorage.removeItem('dsm.lang')
 })
 
@@ -689,28 +675,12 @@ test('in English, a server error shows the English text for its code', async () 
   localStorage.removeItem('dsm.lang')
 })
 
-test('logged-in "/" does not show the landing', async () => {
+test('signing out clears the session; the sidebar links to the homepage site', async () => {
   setToken('tok')
   mockApi({ 'GET /me': meAs('platform_admin'), ...home() })
   renderAt('/')
-  await waitFor(() => expect(screen.queryByText('Precios')).not.toBeInTheDocument())
-  expect(screen.queryByText('$40')).not.toBeInTheDocument()
-})
-
-test('logged-in /inicio shows the landing with a link to the dashboard', async () => {
-  setToken('tok')
-  mockApi({})
-  renderAt('/inicio')
-  expect(await screen.findByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/presencia')
-  expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()
-})
-
-test('signing out lands on the landing page', async () => {
-  setToken('tok')
-  mockApi({ 'GET /me': meAs('platform_admin'), ...home() })
-  renderAt('/')
-  fireEvent.click(await screen.findByRole('button', { name: 'Salir' }))
-  expect(await screen.findByText('$40')).toBeInTheDocument()
+  expect((await screen.findAllByRole('link', { name: 'Página de inicio' }))[0]).toHaveAttribute('href', 'https://iapuru.com/es/')
+  fireEvent.click(screen.getAllByRole('button', { name: 'Salir' })[0]!)
   expect(getToken()).toBeNull()
 })
 
@@ -983,22 +953,20 @@ test('the platform admin changes a member plan', async () => {
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/admin/members/m1/plan', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ planId: 'esencial' }) })))
 })
 
-test('/terminos and /privacidad render the draft notice', async () => {
-  mockApi({})
-  renderAt('/terminos')
-  expect(await screen.findByRole('heading', { name: 'Términos de uso' })).toBeInTheDocument()
-  expect(screen.getByText(/Documento en preparación/)).toBeInTheDocument()
-  cleanup()
-  renderAt('/privacidad')
-  expect(await screen.findByRole('heading', { name: 'Política de privacidad' })).toBeInTheDocument()
-  expect(screen.getByText(/Esta versión es un borrador/)).toBeInTheDocument()
-})
-
 test('sign-up links to the terms and the privacy policy', async () => {
   mockApi({})
   renderAt('/registro')
-  expect(await screen.findByRole('link', { name: 'Términos de uso' })).toHaveAttribute('href', '/terminos')
-  expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', '/privacidad')
+  expect(await screen.findByRole('link', { name: 'Términos de uso' })).toHaveAttribute('href', 'https://iapuru.com/es/terminos/')
+  expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', 'https://iapuru.com/es/privacidad/')
+})
+
+test('?lang=en on /registro switches to English and is kept', async () => {
+  mockApi({})
+  window.history.pushState({}, '', '/registro?lang=en')
+  expect(initialLang()).toBe('en')
+  expect(localStorage.getItem('dsm.lang')).toBe('en')
+  window.history.pushState({}, '', '/')
+  localStorage.removeItem('dsm.lang')
 })
 
 test('a 402 plan_limit on creating a company shows the server message', async () => {
@@ -1217,16 +1185,6 @@ test('company webhooks: test shows Enviado, delete asks first', async () => {
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/companies/t1/webhooks/w1', expect.objectContaining({ method: 'DELETE' })))
 })
 
-test('the landing in English no longer says read-only', async () => {
-  localStorage.setItem('dsm.lang', 'en')
-  mockApi({})
-  renderAt('/')
-  expect(await screen.findByText(/Each key belongs to one company/)).toBeInTheDocument()
-  expect(screen.queryByText(/Read-only, with/)).not.toBeInTheDocument()
-  expect(screen.queryByText(/pick which companies/)).not.toBeInTheDocument()
-  localStorage.removeItem('dsm.lang')
-})
-
 test('API y MCP on the free plan shows the claude mcp add command, the next plan with its price and the reconnect sentence', async () => {
   setToken('t')
   mockApi({
@@ -1241,15 +1199,6 @@ test('API y MCP on the free plan shows the claude mcp add command, the next plan
   expect(await screen.findByText(/Con Esencial \(USD 19 al mes\) tu asistente usa toda la guía\./)).toBeInTheDocument()
   expect(screen.getByText(/Después de cambiar de plan, desconecta y vuelve a conectar tu asistente para que vea todas las herramientas\./)).toBeInTheDocument()
   expect(screen.getByText('Después de una actualización, si falta una herramienta nueva, quita el conector y agrégalo de nuevo.')).toBeInTheDocument()
-})
-
-test('the landing shows the iapuru wordmark and the maker line', async () => {
-  mockApi({})
-  renderAt('/')
-  expect(await screen.findByAltText('iapuru')).toBeInTheDocument()
-  expect(screen.getByText('iapuru')).toBeInTheDocument()
-  expect(screen.getByText('Hecho por Data-Shuffle')).toBeInTheDocument()
-  expect(document.title).toMatch(/^Iapuru \|/)
 })
 
 test('the default language follows the browser and a saved choice wins', () => {
