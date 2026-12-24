@@ -18,7 +18,9 @@ reads goes in Spanish of Panama.
 Same rule as the website repo, by role rather than by file type:
 
 - **English**: code, identifiers, code comments, commit messages, file and
-  folder names, scripts, workflows, config, and this file.
+  folder names, scripts, workflows, config, and this file. URLs are English
+  too: routes, API paths and query parameter names. A renamed path keeps a
+  redirect from the old one while live links use it.
 - **Spanish**: anything that becomes copy. `marketing/facts/`, `marketing/brand/`, `marketing/strategy/`,
   `marketing/content/`, `marketing/reports/`, the workflow prompts in
   `platform/workflows/*/v*/prompts/`, and the portal's Spanish texts. The prompts are
