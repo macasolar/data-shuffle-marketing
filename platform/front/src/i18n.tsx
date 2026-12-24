@@ -123,6 +123,7 @@ const es = {
     submit: 'Ingresar',
     noAccount: '¿No tienes cuenta?',
     createFree: 'Crear una gratis',
+    about: '¿Qué es Iapuru?',
   },
   home: {
     title: (tenant: string) => (tenant ? `Inicio: ${tenant}` : 'Inicio'),
@@ -949,7 +950,7 @@ const en: Dict = {
     firstCompanyHelp: 'Each company keeps its own data: the guide, the files and the brand kit. You can create several and switch between them in the side menu.',
     firstCompanyAi: 'Or let your AI assistant create it with you, in conversation.',
   },
-  login: { tagline: 'Content, approvals and results', email: 'Email', password: 'Password', submit: 'Sign in', noAccount: 'No account yet?', createFree: 'Create a free one' },
+  login: { tagline: 'Content, approvals and results', email: 'Email', password: 'Password', submit: 'Sign in', noAccount: 'No account yet?', createFree: 'Create a free one', about: 'What is Iapuru?' },
   home: {
     title: (tenant) => (tenant ? `Home: ${tenant}` : 'Home'),
     noLimit: 'This client has no monthly spending limit: jobs run uncapped. The platform administrator sets it under Administration.',

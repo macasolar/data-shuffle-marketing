@@ -652,14 +652,16 @@ test('a group page shows only the plan; the rest is one click away and can be ad
   await waitFor(() => expect(spy).toHaveBeenCalledWith('/api/checklist/business-profile', expect.objectContaining({ body: expect.stringContaining('"plan-add"') })))
 })
 
-test('logged-out "/" sends the visitor to the homepage site, in their language', async () => {
+test('logged-out "/" shows the login, with links to sign up and to the homepage site in their language', async () => {
   mockApi({})
   renderAt('/')
-  expect(await screen.findByRole('link', { name: 'iapuru.com' })).toHaveAttribute('href', 'https://iapuru.com/es/')
+  expect(await screen.findByRole('link', { name: '¿Qué es Iapuru?' })).toHaveAttribute('href', 'https://iapuru.com/es/')
+  expect(screen.getByRole('link', { name: 'Crear una gratis' })).toHaveAttribute('href', '/registro')
+  expect(screen.getByLabelText(/Contraseña/)).toBeInTheDocument()
   cleanup()
   localStorage.setItem('dsm.lang', 'en')
   renderAt('/')
-  expect(await screen.findByRole('link', { name: 'iapuru.com' })).toHaveAttribute('href', 'https://iapuru.com/')
+  expect(await screen.findByRole('link', { name: 'What is Iapuru?' })).toHaveAttribute('href', 'https://iapuru.com/')
   localStorage.removeItem('dsm.lang')
 })
 

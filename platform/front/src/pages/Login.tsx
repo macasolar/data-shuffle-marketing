@@ -4,13 +4,14 @@ import { formValues } from '../format.ts'
 import { login } from '../hooks.ts'
 import { safeNext } from '../logic.ts'
 import { useT } from '../i18n.tsx'
+import { siteUrl } from '../site.ts'
 import { Button, Card, ErrorText, Field, LangSwitch } from '../ui.tsx'
 
 export default function Login() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const { t } = useT()
+  const { t, lang } = useT()
   const m = useMutation({
     mutationFn: ({ email, password }: Record<string, string>) => login(email!, password!),
     onSuccess: () => {
@@ -52,6 +53,9 @@ export default function Login() {
         <Link to="/registro" className="text-accent underline">
           {t.login.createFree}
         </Link>
+      </p>
+      <p className="mt-2 text-center text-sm text-muted">
+        <a href={siteUrl('home', lang)} className="underline hover:text-ink">{t.login.about}</a>
       </p>
     </main>
   )
